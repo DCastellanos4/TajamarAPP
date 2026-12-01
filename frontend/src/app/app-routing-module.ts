@@ -1,9 +1,40 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { LoginComponent } from './components/login-component/login-component';
+import { HomeComponent } from './components/home-component/home-component';
+import { MiActividadComponent } from './components/mi-actividad-component/mi-actividad-component';
+import { AuthGuard } from './guards/auth-guard';
+import { TrayectosComponent } from './components/trayectos-component/trayectos-component';
+import { CrearEventoComponent } from './components/crear-evento-component/crear-evento-component';
+import { PerfilComponent } from './components/perfil-component/perfil-component';
+import { CrearUsuarioComponent } from './components/crear-usuario-component/crear-usuario-component';
+import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
 
 const routes: Routes = [
-  {path: "", component: LoginComponent}
+  {path: "", component: HomeComponent},
+  {path: "login", component: LoginComponent},
+  {path: "trayectos", component: TrayectosComponent},
+  {path: "crear-usuario", component: CrearUsuarioComponent},
+  {
+    path: "mi-actividad",
+    component: MiActividadComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: "perfil",
+    component: PerfilComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: "crear-evento", 
+    component: CrearEventoComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: "crear-trayecto",
+    component: CrearTrayectosComponent,
+    canActivate: [AuthGuard]
+  }
 ];
 
 @NgModule({
