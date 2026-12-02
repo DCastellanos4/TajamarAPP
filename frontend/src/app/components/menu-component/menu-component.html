@@ -78,10 +78,21 @@
               type="button" 
               class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-slate-700 text-sm font-medium text-slate-200 transition-all cursor-pointer"
             >
-              <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center text-xs font-bold text-indigo-300">
-                U
-              </span>
-              <span>Usuario</span>
+              @if (usuario()?.imagen && !imageError) {
+                <img 
+                  [src]="usuario()!.imagen" 
+                  [alt]="usuario()!.nombre"
+                  (error)="imageError = true"
+                  class="w-7 h-7 rounded-lg object-cover border border-indigo-500/30 bg-slate-800"
+                />
+              } @else {
+                <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center text-xs font-bold text-indigo-300 uppercase">
+                  {{ usuario()?.nombre?.charAt(0) || 'U' }}
+                </span>
+              }
+
+              <span>{{ usuario()?.nombre || 'Usuario' }}</span>
+
               <svg class="w-3.5 h-3.5 text-slate-400 group-hover:rotate-180 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>

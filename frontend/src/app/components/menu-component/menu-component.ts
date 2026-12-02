@@ -12,6 +12,8 @@ export class MenuComponent {
   private _serviceAuth: ServiceAuth =
     inject(ServiceAuth)
   public logged = this._serviceAuth.logged
+  public usuario = this._serviceAuth.currentUser
+  public imageError = false
 
   constructor(
     private _cdr: ChangeDetectorRef,
@@ -20,6 +22,7 @@ export class MenuComponent {
 
 
   logOut(): void {
+    this.imageError = false
     this._serviceAuth.logOut();
     this._router.navigate(['/login']);
   }

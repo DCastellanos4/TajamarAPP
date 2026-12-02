@@ -31,6 +31,7 @@ export class ServiceLogin {
         if(response && response.token) {
             this._authState.logIn(response)
         }
+        console.log(response.usuario.imagen)
         return response
     }
 }

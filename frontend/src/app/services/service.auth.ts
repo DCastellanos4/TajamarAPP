@@ -8,6 +8,7 @@ export class ServiceAuth {
     // tipo de valor y el valor que le asignamos
     public logged = signal<boolean>(false)
     public currentUser = signal<UsuarioSesion | null>(null)
+    public perfilCompletado = signal<boolean>(false)
     constructor(
         private _router: Router
     ){
@@ -26,10 +27,11 @@ export class ServiceAuth {
     }
 
     logIn(data: LoginResponse): void {
-    sessionStorage.setItem('Token', data.token);
-    sessionStorage.setItem('Usuario', JSON.stringify(data.usuario));
-    this.logged.set(true);
-    this.currentUser.set(data.usuario);
+        sessionStorage.setItem('Token', data.token);
+        sessionStorage.setItem('Usuario', JSON.stringify(data.usuario));
+        this.logged.set(true);
+        this.currentUser.set(data.usuario);
+        this.perfilCompletado.set(data.perfilCompletado)
     }
 
     logOut(): void {
@@ -37,5 +39,6 @@ export class ServiceAuth {
         sessionStorage.removeItem('Usuario');
         this.logged.set(false);
         this.currentUser.set(null);
+        this.perfilCompletado.set(false)
     }
 }
