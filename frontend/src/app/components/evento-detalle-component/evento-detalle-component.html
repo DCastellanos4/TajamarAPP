@@ -1,0 +1,76 @@
+<section class="detalle-container">
+
+  <a routerLink="/eventos" class="volver">
+    ← Volver a eventos
+  </a>
+
+  <p *ngIf="cargando" class="mensaje">
+    Cargando información del evento...
+  </p>
+
+  <p *ngIf="error" class="mensaje error">
+    {{ error }}
+  </p>
+
+  <article *ngIf="!cargando && !error && evento" class="detalle-card">
+
+    <img
+      *ngIf="evento.imagen"
+      [src]="evento.imagen"
+      [alt]="evento.nombre"
+      class="detalle-imagen">
+
+    <div class="detalle-imagen-placeholder" *ngIf="!evento.imagen">
+      <span>✦</span>
+    </div>
+
+    <div class="detalle-contenido">
+
+      <span class="etiqueta">COMUNIDAD TAJAMAR</span>
+
+      <h1>{{ evento.nombre }}</h1>
+
+      <div class="datos-evento">
+        <p>
+          <strong>Fecha:</strong>
+          {{ evento.inicio | date:'dd/MM/yyyy · HH:mm' }}
+        </p>
+
+        <p>
+          <strong>Lugar:</strong>
+          {{ evento.lugar }}
+        </p>
+
+        <p *ngIf="evento.organizador">
+          <strong>Organiza:</strong>
+          {{ evento.organizador.nombre }}
+        </p>
+
+        <p>
+          <strong>Asistentes:</strong>
+          {{ evento.totalAsistentes }}
+        </p>
+
+      </div>
+
+      <div class="descripcion">
+        <h2>Sobre el evento</h2>
+
+        <p *ngIf="evento.descripcion">
+          {{ evento.descripcion }}
+        </p>
+
+        <p *ngIf="!evento.descripcion">
+          Todavía no hay una descripción disponible para este evento.
+        </p>
+      </div>
+
+      <span class="estado" *ngIf="evento.activo">
+        Evento activo
+      </span>
+
+    </div>
+
+  </article>
+
+</section>

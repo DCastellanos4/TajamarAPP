@@ -16,45 +16,91 @@
     {{ error }}
   </p>
 
-  <div *ngIf="!cargando && !error && eventos.length === 0"
-       class="mensaje">
-    Todavía no hay eventos disponibles.
-  </div>
+  <ng-container *ngIf="!cargando && !error">
 
-  <div class="eventos-grid" *ngIf="!cargando && eventos.length > 0">
+    <!-- Buscador y filtro por fecha -->
+    <div class="filtros-eventos">
 
-    <article class="evento-card" *ngFor="let evento of eventos">
-
-      <img
-        *ngIf="evento.imagen"
-        [src]="evento.imagen"
-        [alt]="evento.nombre"
-        class="evento-imagen">
-
-      <div class="evento-imagen-placeholder" *ngIf="!evento.imagen">
-        <span>✦</span>
+      <div class="campo-busqueda">
+        <label for="buscarEvento">Buscar evento</label>
+        <input
+          id="buscarEvento"
+          type="text"
+          placeholder="Escribe el nombre del evento..."
+          [(ngModel)]="busqueda">
       </div>
 
-      <div class="evento-contenido">
+      <div class="campo-fecha">
+        <label for="filtrarFecha">Filtrar por fecha</label>
+        <input
+          id="filtrarFecha"
+          type="date"
+          [(ngModel)]="fechaSeleccionada">
+      </div>
 
-        <span class="evento-fecha">
-          {{ evento.inicio | date:'dd/MM/yyyy · HH:mm' }}
-        </span>
+      <button
+        type="button"
+        class="boton-limpiar"
+        (click)="busqueda = ''; fechaSeleccionada = ''">
+        Limpiar filtros
+      </button>
 
-        <h2>{{ evento.nombre }}</h2>
+    </div>
 
-        <p class="evento-lugar">
-          <span>⌖</span> {{ evento.lugar }}
-        </p>
+    <!-- Mensaje cuando no hay eventos -->
+    <div *ngIf="eventos.length === 0" class="mensaje">
+      Todavía no hay eventos disponibles.
+    </div>
 
-        <div class="evento-footer">
-          <span>{{ evento.totalAsistentes }} inscritos</span>
-          <span class="evento-activo" *ngIf="evento.activo">Próximo evento</span>
+    <!-- Mensaje cuando los filtros no encuentran resultados -->
+    <div
+      *ngIf="eventos.length > 0 && eventosFiltrados.length === 0"
+      class="mensaje">
+      No se han encontrado eventos con esos filtros.
+    </div>
+
+    <!-- Catálogo de eventos -->
+    <div class="eventos-grid" *ngIf="eventosFiltrados.length > 0">
+
+      <article
+        class="evento-card"
+        *ngFor="let evento of eventosFiltrados"
+        [routerLink]="['/eventos', evento.id]">
+
+        <img
+          *ngIf="evento.imagen"
+          [src]="evento.imagen"
+          [alt]="evento.nombre"
+          class="evento-imagen">
+
+        <div class="evento-imagen-placeholder" *ngIf="!evento.imagen">
+          <span>✦</span>
         </div>
 
-      </div>
-    </article>
+        <div class="evento-contenido">
 
-  </div>
+          <span class="evento-fecha">
+            {{ evento.inicio | date:'dd/MM/yyyy · HH:mm' }}
+          </span>
+
+          <h2>{{ evento.nombre }}</h2>
+
+          <p class="evento-lugar">
+            <span>⌖</span> {{ evento.lugar }}
+          </p>
+
+          <div class="evento-footer">
+            <span>{{ evento.totalAsistentes }} inscritos</span>
+            <span class="evento-activo" *ngIf="evento.activo">
+              Próximo evento
+            </span>
+          </div>
+
+        </div>
+      </article>
+
+    </div>
+
+  </ng-container>
 
 </section>

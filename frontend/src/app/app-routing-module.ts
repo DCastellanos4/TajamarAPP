@@ -10,6 +10,7 @@ import { PerfilComponent } from './components/perfil-component/perfil-component'
 import { CrearUsuarioComponent } from './components/crear-usuario-component/crear-usuario-component';
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
 import { EventosComponent } from './components/eventos-component/eventos-component';
+import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
 
 const routes: Routes = [
   {path: "", component: HomeComponent},
@@ -36,7 +37,11 @@ const routes: Routes = [
     path: "crear-trayecto",
     component: CrearTrayectosComponent,
     canActivate: [AuthGuard]
-  }
+  },
+  {
+    path: 'eventos/:id',
+    component: EventoDetalleComponent
+  },
 ];
 
 @NgModule({
