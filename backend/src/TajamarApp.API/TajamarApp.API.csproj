@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>tajamarapp-api-dev-secrets</UserSecretsId>
     <!-- Desactivar warnings por vulnerabilidades conocidas transitorias en paquetes preview -->
     <NoWarn>$(NoWarn);NU1902;NU1903</NoWarn>
   </PropertyGroup>

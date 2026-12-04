@@ -8,4 +8,5 @@ public interface INotificacionClient
     Task NuevaReserva(NotificacionDto notificacion);
     Task PromocionCola(NotificacionDto notificacion);
     Task TrayectoCancelado(NotificacionDto notificacion);
+    Task PlazasActualizadas(NotificacionDto notificacion);
 }
