@@ -5,6 +5,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using TajamarApp.API.Auth;
+using TajamarApp.API.Features.Alerts;
+using TajamarApp.API.Features.Demo;
+using TajamarApp.API.Features.Rankings;
 using TajamarApp.API.Features.Events;
 using TajamarApp.API.Features.Reservations;
 using TajamarApp.API.Hubs;
@@ -43,6 +46,7 @@ public static class TajamarApplication
         // 2. Servicios de Utilidad e Infraestructura
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<Database>();
+        builder.Services.AddHostedService<TrayectoLifeCycleBackgroundService>();
         builder.Services.AddProblemDetails();
 
         // 3. Inyección de Dependencias de Servicios de Negocio
@@ -108,6 +112,7 @@ public static class TajamarApplication
         // 5. Políticas de Autorización
         builder.Services.AddAuthorization(options =>
         {
+            options.AddPolicy("DemoAdmin", policy => policy.RequireAssertion(ctx => TeamJwt.IsAdmin(ctx.User)));
             options.AddPolicy("GestionEventos", policy =>
                 policy.RequireAssertion(ctx => TeamJwt.CanManageEvents(ctx.User)));
         });
@@ -164,6 +169,7 @@ public static class TajamarApplication
         {
             app.UseSwagger();
             app.UseSwaggerUI();
+            app.MapPost("/api/demo/seed", DemoSeed.Run).RequireAuthorization("DemoAdmin").WithTags("Demo");
         }
 
         app.UseCors("AllowAngular");
@@ -173,7 +179,10 @@ public static class TajamarApplication
         // Mapeo de Controladores, Minimal API y SignalR Hubs
         app.MapControllers();
         app.MapGroup("/api").MapEvents();
-        app.MapGroup("/api").RequireAuthorization().MapReservations();
+        var authenticatedApi = app.MapGroup("/api").RequireAuthorization();
+        authenticatedApi.MapReservations();
+        authenticatedApi.MapAlerts();
+        authenticatedApi.MapRankings();
         app.MapHub<NotificacionesHub>("/hubs/notificaciones");
 
         return app;
