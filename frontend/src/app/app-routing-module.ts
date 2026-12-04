@@ -7,14 +7,12 @@ import { AuthGuard } from './guards/auth-guard';
 import { TrayectosComponent } from './components/trayectos-component/trayectos-component';
 import { CrearEventoComponent } from './components/crear-evento-component/crear-evento-component';
 import { PerfilComponent } from './components/perfil-component/perfil-component';
-import { CrearUsuarioComponent } from './components/crear-usuario-component/crear-usuario-component';
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
 
 const routes: Routes = [
   {path: "", component: HomeComponent},
   {path: "login", component: LoginComponent},
   {path: "trayectos", component: TrayectosComponent},
-  {path: "crear-usuario", component: CrearUsuarioComponent},
   {
     path: "mi-actividad",
     component: MiActividadComponent,
