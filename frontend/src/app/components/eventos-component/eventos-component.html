@@ -1,0 +1,60 @@
+<section class="eventos-container">
+
+  <header class="eventos-header">
+    <div>
+      <span class="etiqueta">COMUNIDAD TAJAMAR</span>
+      <h1>Próximos eventos</h1>
+      <p>Descubre eventos, conecta con otros alumnos y comparte el viaje.</p>
+    </div>
+  </header>
+
+  <p *ngIf="cargando" class="mensaje">
+    Cargando eventos...
+  </p>
+
+  <p *ngIf="error" class="mensaje error">
+    {{ error }}
+  </p>
+
+  <div *ngIf="!cargando && !error && eventos.length === 0"
+       class="mensaje">
+    Todavía no hay eventos disponibles.
+  </div>
+
+  <div class="eventos-grid" *ngIf="!cargando && eventos.length > 0">
+
+    <article class="evento-card" *ngFor="let evento of eventos">
+
+      <img
+        *ngIf="evento.imagen"
+        [src]="evento.imagen"
+        [alt]="evento.nombre"
+        class="evento-imagen">
+
+      <div class="evento-imagen-placeholder" *ngIf="!evento.imagen">
+        <span>✦</span>
+      </div>
+
+      <div class="evento-contenido">
+
+        <span class="evento-fecha">
+          {{ evento.inicio | date:'dd/MM/yyyy · HH:mm' }}
+        </span>
+
+        <h2>{{ evento.nombre }}</h2>
+
+        <p class="evento-lugar">
+          <span>⌖</span> {{ evento.lugar }}
+        </p>
+
+        <div class="evento-footer">
+          <span>{{ evento.totalAsistentes }} inscritos</span>
+          <span class="evento-activo" *ngIf="evento.activo">Próximo evento</span>
+        </div>
+
+      </div>
+    </article>
+
+  </div>
+
+</section>

@@ -9,12 +9,14 @@ import { CrearEventoComponent } from './components/crear-evento-component/crear-
 import { PerfilComponent } from './components/perfil-component/perfil-component';
 import { CrearUsuarioComponent } from './components/crear-usuario-component/crear-usuario-component';
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
+import { EventosComponent } from './components/eventos-component/eventos-component';
 
 const routes: Routes = [
   {path: "", component: HomeComponent},
   {path: "login", component: LoginComponent},
   {path: "trayectos", component: TrayectosComponent},
   {path: "crear-usuario", component: CrearUsuarioComponent},
+  {path: "eventos", component: EventosComponent},
   {
     path: "mi-actividad",
     component: MiActividadComponent,

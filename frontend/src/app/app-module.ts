@@ -14,6 +14,7 @@ import { CrearEventoComponent } from './components/crear-evento-component/crear-
 import { PerfilComponent } from './components/perfil-component/perfil-component';
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
 import { CrearUsuarioComponent } from './components/crear-usuario-component/crear-usuario-component';
+import { EventosComponent } from './components/eventos-component/eventos-component';
 
 @NgModule({
   declarations: [
@@ -27,6 +28,7 @@ import { CrearUsuarioComponent } from './components/crear-usuario-component/crea
     PerfilComponent,
     CrearTrayectosComponent,
     CrearUsuarioComponent,
+    EventosComponent,
   ],
   imports: [BrowserModule, AppRoutingModule],
   providers: [provideBrowserGlobalErrorListeners(), provideHttpClient(), ServiceLogin, AuthGuard],
