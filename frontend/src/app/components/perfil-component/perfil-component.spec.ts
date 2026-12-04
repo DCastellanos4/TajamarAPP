@@ -146,6 +146,7 @@ describe('PerfilComponent', () => {
       telefono: '611223344',
       esConductor: true,
       marcaCoche: 'Seat',
+      marcaCochePersonalizada: '',
       modeloCoche: 'Ibiza',
       colorCoche: 'Gris',
       matricula: '1234xyz',
@@ -160,5 +161,106 @@ describe('PerfilComponent', () => {
     expect(component.perfilCompletado()).toBe(true);
     expect(component.showOnboardingForm()).toBe(false);
     expect(successSpy).toHaveBeenCalled();
+  });
+
+  it('should display updated data immediately even if POST returns null/message only', async () => {
+    const initialPerfil: PerfilApp = {
+      telefono: '600000000',
+      esConductor: false,
+      marcaCoche: null,
+      modeloCoche: null,
+      colorCoche: null,
+      matricula: null,
+      plazasCoche: 0,
+      bio: 'Inicial',
+    };
+    const updatedPerfil: PerfilApp = {
+      telefono: '611223344',
+      esConductor: true,
+      marcaCoche: 'Seat',
+      modeloCoche: 'Ibiza',
+      colorCoche: 'Gris',
+      matricula: '1234XYZ',
+      plazasCoche: 4,
+      bio: 'Actualizado',
+    };
+    mockServicePerfil.getMiPerfil
+      .mockResolvedValueOnce({
+        usuario: mockUser,
+        perfilCompletado: true,
+        perfilApp: initialPerfil,
+      })
+      .mockResolvedValueOnce({
+        usuario: mockUser,
+        perfilCompletado: true,
+        perfilApp: updatedPerfil,
+      });
+    mockServicePerfil.guardarPerfil.mockResolvedValue(null);
+    authService.setPerfilCompletado(true);
+
+    fixture = TestBed.createComponent(PerfilComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    component.activarEdicion();
+    component.perfilForm.setValue({
+      telefono: '611223344',
+      esConductor: true,
+      marcaCoche: 'Seat',
+      marcaCochePersonalizada: '',
+      modeloCoche: 'Ibiza',
+      colorCoche: 'Gris',
+      matricula: '1234xyz',
+      plazasCoche: 4,
+      bio: 'Actualizado',
+    });
+
+    await component.guardarPerfil();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.isEditing()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('611223344');
+    expect(fixture.nativeElement.textContent).toContain('Seat Ibiza');
+    expect(fixture.nativeElement.textContent).toContain('1234XYZ');
+  });
+
+  it('should support "OTRO" car brand with custom text input and preload uncommon brands', async () => {
+    const customPerfil: PerfilApp = {
+      telefono: '611223344',
+      esConductor: true,
+      marcaCoche: 'Alfa Romeo',
+      modeloCoche: 'Giulia',
+      colorCoche: 'Rojo',
+      matricula: '5678ABC',
+      plazasCoche: 4,
+      bio: 'Desde Getafe',
+    };
+    mockServicePerfil.getMiPerfil.mockResolvedValue({
+      usuario: mockUser,
+      perfilCompletado: true,
+      perfilApp: customPerfil,
+    });
+    mockServicePerfil.guardarPerfil.mockResolvedValue(customPerfil);
+    authService.setPerfilCompletado(true);
+
+    fixture = TestBed.createComponent(PerfilComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    expect(component.perfilForm.controls.marcaCoche.value).toBe(component.MARCA_OTRA);
+    expect(component.perfilForm.controls.marcaCochePersonalizada.value).toBe('Alfa Romeo');
+
+    component.activarEdicion();
+    component.perfilForm.controls.marcaCochePersonalizada.setValue('');
+    expect(component.perfilForm.controls.marcaCochePersonalizada.hasError('required')).toBe(true);
+
+    component.perfilForm.controls.marcaCochePersonalizada.setValue('Polestar');
+    await component.guardarPerfil();
+
+    expect(mockServicePerfil.guardarPerfil).toHaveBeenCalledWith({
+      ...customPerfil,
+      marcaCoche: 'Polestar',
+    });
   });
 });

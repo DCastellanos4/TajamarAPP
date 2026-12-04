@@ -35,10 +35,40 @@ export class PerfilComponent implements OnInit {
     () => this.perfilData()?.usuario ?? this._authState.currentUser()
   );
 
+  public readonly MARCA_OTRA = 'OTRO';
+  public readonly marcasComunes: readonly string[] = [
+    'Audi',
+    'BMW',
+    'Citroën',
+    'Cupra',
+    'Dacia',
+    'Fiat',
+    'Ford',
+    'Honda',
+    'Hyundai',
+    'Kia',
+    'Mazda',
+    'Mercedes-Benz',
+    'MG',
+    'Mini',
+    'Nissan',
+    'Opel',
+    'Peugeot',
+    'Renault',
+    'Seat',
+    'Škoda',
+    'Suzuki',
+    'Tesla',
+    'Toyota',
+    'Volkswagen',
+    'Volvo',
+  ];
+
   public readonly perfilForm = this._fb.group({
     telefono: ['', [Validators.required, Validators.pattern(/^[0-9+\s()-]{7,20}$/)]],
     esConductor: this._fb.nonNullable.control(false),
     marcaCoche: [''],
+    marcaCochePersonalizada: [''],
     modeloCoche: [''],
     colorCoche: [''],
     matricula: [''],
@@ -51,6 +81,12 @@ export class PerfilComponent implements OnInit {
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((esConductor) => {
         this.applyConductorValidators(esConductor);
+      });
+
+    this.perfilForm.controls.marcaCoche.valueChanges
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        this.applyMarcaPersonalizadaValidator(this.perfilForm.controls.esConductor.value);
       });
 
     this.applyConductorValidators(this.perfilForm.controls.esConductor.value);
@@ -128,11 +164,16 @@ export class PerfilComponent implements OnInit {
 
     const raw = this.perfilForm.getRawValue();
     const esConductor = raw.esConductor;
+    const marcaFinal = esConductor
+      ? raw.marcaCoche === this.MARCA_OTRA
+        ? raw.marcaCochePersonalizada?.trim() || null
+        : raw.marcaCoche?.trim() || null
+      : null;
 
     const payload: PerfilApp = {
       telefono: raw.telefono?.trim() || null,
       esConductor,
-      marcaCoche: esConductor ? raw.marcaCoche?.trim() || null : null,
+      marcaCoche: marcaFinal,
       modeloCoche: esConductor ? raw.modeloCoche?.trim() || null : null,
       colorCoche: esConductor ? raw.colorCoche?.trim() || null : null,
       matricula: esConductor ? raw.matricula?.trim().toUpperCase() || null : null,
@@ -144,18 +185,30 @@ export class PerfilComponent implements OnInit {
 
     try {
       const saved = await this._servicePerfil.guardarPerfil(payload);
+      const perfilActualizado = saved ?? payload;
       const user = this.usuarioResumen();
       if (user) {
         this.perfilData.set({
           usuario: user,
           perfilCompletado: true,
-          perfilApp: saved,
+          perfilApp: perfilActualizado,
         });
       }
-      this.patchFormFromPerfil(saved);
+      this.patchFormFromPerfil(perfilActualizado);
       this.isEditing.set(false);
       this.showOnboardingForm.set(false);
       this._toast.success('Tu perfil se ha guardado correctamente.', 'Perfil actualizado');
+
+      // Sincroniza silenciosamente con GET /api/perfil/me para reflejar exactamente el estado del servidor
+      try {
+        const fresh = await this._servicePerfil.getMiPerfil();
+        this.perfilData.set(fresh);
+        if (fresh.perfilApp) {
+          this.patchFormFromPerfil(fresh.perfilApp);
+        }
+      } catch {
+        // Si falla la resincronización, ya mostramos los datos recién guardados
+      }
     } catch (error: unknown) {
       const msg = this.extractErrorMessage(error, 'No se pudo guardar el perfil.');
       this._toast.error(msg, 'Error al guardar');
@@ -170,10 +223,23 @@ export class PerfilComponent implements OnInit {
   }
 
   private patchFormFromPerfil(perfil: PerfilApp): void {
+    const marcaGuardada = perfil.marcaCoche?.trim() ?? '';
+    const marcaCoincidente = this.marcasComunes.find(
+      (marca) => marca.toLowerCase() === marcaGuardada.toLowerCase()
+    );
+
+    const marcaSelect = !marcaGuardada
+      ? ''
+      : marcaCoincidente
+        ? marcaCoincidente
+        : this.MARCA_OTRA;
+    const marcaPersonalizada = marcaSelect === this.MARCA_OTRA ? marcaGuardada : '';
+
     this.perfilForm.patchValue({
       telefono: perfil.telefono ?? '',
       esConductor: perfil.esConductor,
-      marcaCoche: perfil.marcaCoche ?? '',
+      marcaCoche: marcaSelect,
+      marcaCochePersonalizada: marcaPersonalizada,
       modeloCoche: perfil.modeloCoche ?? '',
       colorCoche: perfil.colorCoche ?? '',
       matricula: perfil.matricula ?? '',
@@ -210,6 +276,23 @@ export class PerfilComponent implements OnInit {
       plazasControl.clearValidators();
       plazasControl.updateValueAndValidity({ emitEvent: false });
     }
+
+    this.applyMarcaPersonalizadaValidator(esConductor);
+  }
+
+  private applyMarcaPersonalizadaValidator(esConductor: boolean): void {
+    const customControl = this.perfilForm.controls.marcaCochePersonalizada;
+    const usaOtraMarca = esConductor && this.perfilForm.controls.marcaCoche.value === this.MARCA_OTRA;
+
+    if (usaOtraMarca) {
+      customControl.setValidators([Validators.required, Validators.maxLength(50)]);
+    } else {
+      customControl.clearValidators();
+      if (this.perfilForm.controls.marcaCoche.value !== this.MARCA_OTRA && customControl.value) {
+        customControl.setValue('', { emitEvent: false });
+      }
+    }
+    customControl.updateValueAndValidity({ emitEvent: false });
   }
 
   private extractErrorMessage(error: unknown, fallback: string): string {

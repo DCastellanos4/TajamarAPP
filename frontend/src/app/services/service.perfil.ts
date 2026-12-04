@@ -22,14 +22,31 @@ export class ServicePerfil {
     return response;
   }
 
-  async guardarPerfil(perfil: PerfilApp): Promise<PerfilApp> {
+  async guardarPerfil(perfil: PerfilApp): Promise<PerfilApp | null> {
     const headers = new HttpHeaders().set('content-type', 'application/json');
     const response = await firstValueFrom(
-      this._http.post<PerfilApp>(`${this.url}api/perfil`, JSON.stringify(perfil), {
-        headers,
-      })
+      this._http.post<PerfilApp | Record<string, unknown> | null>(
+        `${this.url}api/perfil`,
+        JSON.stringify(perfil),
+        { headers }
+      )
     );
     this._authState.setPerfilCompletado(true);
-    return response;
+    return this.extractPerfilFromResponse(response);
+  }
+
+  private extractPerfilFromResponse(response: PerfilApp | Record<string, unknown> | null): PerfilApp | null {
+    if (!response || typeof response !== 'object') {
+      return null;
+    }
+    if ('esConductor' in response) {
+      return response as PerfilApp;
+    }
+    const record = response as Record<string, unknown>;
+    const nested = record['perfilApp'] ?? record['perfil'] ?? record['data'];
+    if (nested && typeof nested === 'object' && 'esConductor' in nested) {
+      return nested as PerfilApp;
+    }
+    return null;
   }
 }
