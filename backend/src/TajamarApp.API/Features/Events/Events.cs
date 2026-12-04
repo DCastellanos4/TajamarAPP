@@ -39,7 +39,7 @@ public static class Events
     private static Task<IResult> Detail(int id, HttpContext http, Database db, TimeProvider clock, CancellationToken ct) =>
         db.Read<IResult>(async connection =>
         {
-            var showAttendees = http.User.IsInRole("GestorEventos") || http.User.IsInRole("Administrador");
+            var showAttendees = TeamJwt.CanManageEvents(http.User);
             using var command = Database.Command(connection, null, """
                 SELECT (SELECT e.Id AS id, e.Titulo AS nombre, TODATETIMEOFFSET(e.FechaHora, '+00:00') AS inicio, e.Ubicacion AS lugar,
                     e.Imagen AS imagen, CONVERT(bit, CASE WHEN e.FechaHora >= @now THEN 1 ELSE 0 END) AS activo, e.Descripcion AS descripcion, e.CreadorId AS [organizador.id],
@@ -88,7 +88,7 @@ public static class Events
             using var command = Database.Command(connection, transaction, sql,
                 ("@nombre", name), ("@inicio", start.UtcDateTime), ("@lugar", location), ("@imagen", image),
                 ("@usuario", userId), ("@descripcion", description), ("@id", id),
-                ("@admin", http.User.IsInRole("Administrador")));
+                ("@admin", TeamJwt.IsAdmin(http.User)));
             if (id.HasValue)
                 return await command.ExecuteNonQueryAsync(ct) == 1 ? Results.NoContent() : Missing();
 

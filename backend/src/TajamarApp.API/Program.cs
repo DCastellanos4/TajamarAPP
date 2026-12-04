@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using TajamarApp.API.Auth;
 using TajamarApp.API.Features.Events;
 using TajamarApp.API.Features.Reservations;
 using TajamarApp.API.Hubs;
@@ -107,8 +108,8 @@ public static class TajamarApplication
         // 5. Políticas de Autorización
         builder.Services.AddAuthorization(options =>
         {
-            options.AddPolicy("GestionEventos", policy => 
-                policy.RequireRole("GestorEventos", "Administrador"));
+            options.AddPolicy("GestionEventos", policy =>
+                policy.RequireAssertion(ctx => TeamJwt.CanManageEvents(ctx.User)));
         });
 
         // 6. Controladores y Enrutamiento (URLs en minúsculas estándar para frontend)

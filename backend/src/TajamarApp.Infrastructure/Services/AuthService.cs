@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using TajamarApp.Core.DTOs.Auth;
 using TajamarApp.Core.Interfaces;
@@ -9,9 +11,6 @@ public class AuthService : IAuthService
 {
     private readonly TajamarAppContext _context;
     private readonly IJwtService _jwtService;
-
-    // Hash oficial de Paco para la contraseña por defecto "12345"
-    private const string PACO_DEFAULT_HASH = "OFi9W3uf5kGsaxyTqF1ZFQ==";
 
     public AuthService(TajamarAppContext context, IJwtService jwtService)
     {
@@ -29,16 +28,16 @@ public class AuthService : IAuthService
             .Include(u => u.PerfilApp)
             .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
 
-        if (usuario == null)
+        if (usuario == null || !usuario.Estado || string.IsNullOrEmpty(usuario.Password) || string.IsNullOrEmpty(request.Password))
         {
-            return null; // Usuario no existe
+            return null; // Usuario no existe, inactivo o sin credenciales válidas
         }
 
-        // 2. Validar contraseña
-        // Soporta la clave por defecto '12345' (hash OFi9W3uf5kGsaxyTqF1ZFQ==) o coincidencia directa
-        bool passwordValida = (request.Password == "12345" && usuario.Password == PACO_DEFAULT_HASH)
-                           || (request.Password == usuario.Password)
-                           || (request.Password == PACO_DEFAULT_HASH);
+        // 2. Validar contraseña mediante Base64(SHA256(UTF-16LE(password)))
+        var passwordHash = Convert.ToBase64String(SHA256.HashData(Encoding.Unicode.GetBytes(request.Password)));
+        bool passwordValida = CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(passwordHash),
+            Encoding.UTF8.GetBytes(usuario.Password));
 
         if (!passwordValida)
         {
