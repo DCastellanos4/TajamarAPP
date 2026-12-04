@@ -18,4 +18,15 @@ public static class TeamJwt
 
         return id;
     }
+
+    public static bool HasRole(ClaimsPrincipal user, params string[] allowedRoles) =>
+        user.FindAll(ClaimTypes.Role)
+            .Select(c => c.Value)
+            .Any(role => allowedRoles.Any(allowed => string.Equals(role, allowed, StringComparison.OrdinalIgnoreCase)));
+
+    public static bool IsAdmin(ClaimsPrincipal user) =>
+        HasRole(user, "Administrador");
+
+    public static bool CanManageEvents(ClaimsPrincipal user) =>
+        HasRole(user, "GestorEventos", "Administrador");
 }

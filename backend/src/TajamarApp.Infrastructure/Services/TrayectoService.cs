@@ -363,20 +363,41 @@ public class TrayectoService : ITrayectoService
         }
 
         trayecto.Estado = "Cancelado";
+
+        // Cancelar en cascada reservas confirmadas y entradas en cola de espera
+        var reservasActivas = await _context.ReservasTrayecto
+            .Where(r => r.TrayectoId == idTrayecto && r.Estado == "Confirmada")
+            .ToListAsync();
+
+        foreach (var reserva in reservasActivas)
+        {
+            reserva.Estado = "Cancelada";
+        }
+
+        var colasActivas = await _context.ColasEspera
+            .Where(c => c.TrayectoId == idTrayecto && c.Estado == "EnEspera")
+            .ToListAsync();
+
+        foreach (var cola in colasActivas)
+        {
+            cola.Estado = "Cancelado";
+        }
+
         await _context.SaveChangesAsync();
 
-        // Notificar a los pasajeros confirmados en tiempo real con SignalR
+        // Notificar a los pasajeros confirmados y usuarios en cola en tiempo real con SignalR
         if (_notificacionService != null)
         {
-            var pasajerosIds = await _context.ReservasTrayecto
-                .Where(r => r.TrayectoId == idTrayecto && r.Estado == "Confirmada")
+            var afectadosIds = reservasActivas
                 .Select(r => r.PasajeroUsuarioId)
-                .ToListAsync();
+                .Concat(colasActivas.Select(c => c.UsuarioTajamarId))
+                .Distinct()
+                .ToList();
 
-            if (pasajerosIds.Any())
+            if (afectadosIds.Any())
             {
                 await _notificacionService.NotificarTrayectoCanceladoAsync(
-                    pasajerosIds, idTrayecto, trayecto.Origen, trayecto.Destino);
+                    afectadosIds, idTrayecto, trayecto.Origen, trayecto.Destino);
             }
         }
 
@@ -385,11 +406,15 @@ public class TrayectoService : ITrayectoService
 
     public async Task<ResultadoPaginadoDto<TrayectoResumenDto>> BuscarTrayectosAsync(FiltroTrayectosDto filtro)
     {
+        var ahoraUtc = DateTime.UtcNow;
         var query = _context.Trayectos
             .AsNoTracking()
             .Include(t => t.Conductor)
                 .ThenInclude(c => c.UsuarioTajamar)
-            .Where(t => t.Estado == "Activo");
+            .Where(t => t.FechaHoraSalida > ahoraUtc &&
+                        (filtro.SoloConPlazas == true
+                            ? t.Estado == "Activo"
+                            : (t.Estado == "Activo" || t.Estado == "Completo")));
 
         // 1. Filtro por Origen (parcial)
         if (!string.IsNullOrWhiteSpace(filtro.Origen))

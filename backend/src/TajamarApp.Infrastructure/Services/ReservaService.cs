@@ -127,66 +127,6 @@ public class ReservaService : IReservaService
         return resultado.OrderBy(x => x.FechaHoraSalida).ToList();
     }
 
-    public async Task<bool> CancelarReservaAsync(int idUsuario, int idReserva)
-    {
-        var reserva = await _context.ReservasTrayecto
-            .Include(r => r.Trayecto)
-            .FirstOrDefaultAsync(r => r.Id == idReserva && r.PasajeroUsuarioId == idUsuario && r.Estado == "Confirmada");
-
-        if (reserva == null)
-        {
-            return false;
-        }
-
-        reserva.Estado = "Cancelada";
-
-        var trayecto = reserva.Trayecto;
-
-        // Comprobar si hay alumnos esperando en la cola FIFO para este trayecto
-        var siguienteEnCola = await _context.ColasEspera
-            .Where(c => c.TrayectoId == reserva.TrayectoId && c.Estado == "EnEspera")
-            .OrderBy(c => c.Posicion)
-            .ThenBy(c => c.Id)
-            .FirstOrDefaultAsync();
-
-        if (siguienteEnCola != null && trayecto.FechaHoraSalida > DateTime.UtcNow && trayecto.Estado != "Cancelado")
-        {
-            // Promocionar al primer alumno de la lista de espera
-            siguienteEnCola.Estado = "Promocionado";
-
-            var nuevaReserva = new ReservaTrayecto
-            {
-                TrayectoId = reserva.TrayectoId,
-                PasajeroUsuarioId = siguienteEnCola.UsuarioTajamarId,
-                FechaReserva = DateTime.UtcNow,
-                Estado = "Confirmada"
-            };
-            _context.ReservasTrayecto.Add(nuevaReserva);
-
-            // Reajustar las posiciones de los alumnos restantes en la cola
-            var restantesEnCola = await _context.ColasEspera
-                .Where(c => c.TrayectoId == reserva.TrayectoId && c.Estado == "EnEspera" && c.Posicion > siguienteEnCola.Posicion)
-                .ToListAsync();
-
-            foreach (var r in restantesEnCola)
-            {
-                r.Posicion -= 1;
-            }
-        }
-        else
-        {
-            // Si no hay nadie en cola, liberar la plaza al inventario
-            trayecto.PlazasDisponibles += 1;
-            if (trayecto.Estado == "Completo")
-            {
-                trayecto.Estado = "Activo";
-            }
-        }
-
-        await _context.SaveChangesAsync();
-        return true;
-    }
-
     public async Task<bool> CancelarColaAsync(int idUsuario, int idCola)
     {
         var entradaCola = await _context.ColasEspera
