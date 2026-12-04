@@ -1,10 +1,13 @@
 import { NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
 import { LoginComponent } from './components/login-component/login-component';
 import { HomeComponent } from './components/home-component/home-component';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideToastService } from 'ngx-yet-another-toast-library';
+import { authInterceptor } from './interceptors/auth.interceptor';
 import { ServiceLogin } from './services/service.login';
 import { AuthGuard } from './guards/auth-guard';
 import { MenuComponent } from './components/menu-component/menu-component';
@@ -28,8 +31,21 @@ import { CrearUsuarioComponent } from './components/crear-usuario-component/crea
     CrearTrayectosComponent,
     CrearUsuarioComponent,
   ],
-  imports: [BrowserModule, AppRoutingModule],
-  providers: [provideBrowserGlobalErrorListeners(), provideHttpClient(), ServiceLogin, AuthGuard],
+  imports: [BrowserModule, AppRoutingModule, ReactiveFormsModule],
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideHttpClient(withInterceptors([authInterceptor])),
+    provideToastService({
+      position: 'top-right',
+      offsetY: '5rem',
+      defaultOptions: {
+        duration: 4000,
+        progressBar: true,
+      },
+    }),
+    ServiceLogin,
+    AuthGuard,
+  ],
   bootstrap: [App],
 })
 export class AppModule {}

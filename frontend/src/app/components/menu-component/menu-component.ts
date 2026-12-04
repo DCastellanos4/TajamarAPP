@@ -13,6 +13,7 @@ export class MenuComponent {
     inject(ServiceAuth)
   public logged = this._serviceAuth.logged
   public usuario = this._serviceAuth.currentUser
+  public perfilCompletado = this._serviceAuth.perfilCompletado
   public imageError = false
 
   constructor(

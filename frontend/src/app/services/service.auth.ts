@@ -5,40 +5,62 @@ import { UsuarioSesion } from "../models/usuarioSession";
 
 @Injectable({providedIn: 'root'})
 export class ServiceAuth {
+    private readonly TOKEN_KEY = 'Token';
+    private readonly USUARIO_KEY = 'Usuario';
+    private readonly PERFIL_COMPLETADO_KEY = 'PerfilCompletado';
+
     // tipo de valor y el valor que le asignamos
-    public logged = signal<boolean>(false)
-    public currentUser = signal<UsuarioSesion | null>(null)
-    public perfilCompletado = signal<boolean>(false)
+    public logged = signal<boolean>(false);
+    public currentUser = signal<UsuarioSesion | null>(null);
+    public perfilCompletado = signal<boolean>(false);
+
     constructor(
         private _router: Router
     ){
-        this.checkInitialState()
+        this.checkInitialState();
     }
 
     private checkInitialState(): void {
-        const token = sessionStorage.getItem('Token')
-        const usuarioRaw = sessionStorage.getItem('Usuario')
+        const token = sessionStorage.getItem(this.TOKEN_KEY);
+        const usuarioRaw = sessionStorage.getItem(this.USUARIO_KEY);
+        const perfilCompletadoRaw = sessionStorage.getItem(this.PERFIL_COMPLETADO_KEY);
+
         if (token) {
-            this.logged.set(true)
+            this.logged.set(true);
         }
         if (usuarioRaw) {
-            this.currentUser.set(JSON.parse(usuarioRaw))
+            try {
+                this.currentUser.set(JSON.parse(usuarioRaw));
+            } catch {
+                sessionStorage.removeItem(this.USUARIO_KEY);
+            }
+        }
+        if (perfilCompletadoRaw !== null) {
+            this.perfilCompletado.set(perfilCompletadoRaw === 'true');
         }
     }
 
     logIn(data: LoginResponse): void {
-        sessionStorage.setItem('Token', data.token);
-        sessionStorage.setItem('Usuario', JSON.stringify(data.usuario));
+        const completado = Boolean(data.perfilCompletado);
+        sessionStorage.setItem(this.TOKEN_KEY, data.token);
+        sessionStorage.setItem(this.USUARIO_KEY, JSON.stringify(data.usuario));
+        sessionStorage.setItem(this.PERFIL_COMPLETADO_KEY, String(completado));
         this.logged.set(true);
         this.currentUser.set(data.usuario);
-        this.perfilCompletado.set(data.perfilCompletado)
+        this.perfilCompletado.set(completado);
+    }
+
+    setPerfilCompletado(completado: boolean): void {
+        sessionStorage.setItem(this.PERFIL_COMPLETADO_KEY, String(completado));
+        this.perfilCompletado.set(completado);
     }
 
     logOut(): void {
-        sessionStorage.removeItem('Token');
-        sessionStorage.removeItem('Usuario');
+        sessionStorage.removeItem(this.TOKEN_KEY);
+        sessionStorage.removeItem(this.USUARIO_KEY);
+        sessionStorage.removeItem(this.PERFIL_COMPLETADO_KEY);
         this.logged.set(false);
         this.currentUser.set(null);
-        this.perfilCompletado.set(false)
+        this.perfilCompletado.set(false);
     }
 }
