@@ -294,3 +294,10 @@ Permite a la comunidad de Tajamar compartir gastos de viaje de manera justa y cu
 - **Integración Bizum:** Formatea el concepto automático (`"TajamarApp [Origen] - [Fecha]"`) y expone el teléfono del conductor para agilizar pagos inmediatos.
 - **Métricas Verdes y Ahorro Colectivo:** Cuantifica la reducción de emisiones ($120\text{ g CO}_2/\text{km}$ por plaza compartida) y el ahorro frente a la tarifa de taxi de Madrid ($4.00\text{ €} + 1.25\text{ €/km}$).
 - Documento técnico específico: [BE-D10: Calculadora Automática de Coste de Combustible, Bizum y Ahorro](back/BE-D10_CALCULADORA_COSTE.md).
+
+### 7.3. Ciclo de Vida, Alertas S.O.S., Rankings y Seeder Demo (BE-M06 a BE-M09)
+- **Ciclo de Vida (`TrayectoLifeCycleBackgroundService`):** `BackgroundService` registrado como `IHostedService` con `PeriodicTimer` configurable (`TrayectoLifeCycle:IntervaloMinutos`, 5 min por defecto). Marca como `Finalizado` los trayectos `Activo`/`Completo` pasados y desactiva (`Activo = 0`) los eventos caducados.
+- **Alertas S.O.S. (`Features/Alerts/Alerts.cs`):** Permite crear alertas por zona/hora límite, consultar alertas compatibles con trayectos propios del conductor y rescatar atómicamente al alumno (`UPDLOCK, HOLDLOCK`) emitiendo `NotificarPlazasActualizadasAsync`.
+- **Rankings y Medallas (`Features/Rankings/Rankings.cs`):** Clasificación de conductores (mensual, zona horaria `Europe/Madrid`) y pasajeros sobre trayectos `Finalizado` reales (`ClaveDemo IS NULL`), más adjudicación automática de medallas (`SALVADOR_EXAMENES`, `PUNTUALIDAD_SUIZA`, `COCHE_ESCOBA`).
+- **Seeder Demo (`Features/Demo/DemoSeed.cs`):** Endpoint `POST /api/demo/seed` habilitado únicamente en `Development` bajo política `DemoAdmin` e idempotente mediante `sys.sp_getapplock` y `TRAYECTOS.ClaveDemo`.
+- **Migración SQL asociada:** [backend/sql/004-mario-sprint2.sql](../backend/sql/004-mario-sprint2.sql).

@@ -9,7 +9,7 @@ namespace TajamarApp.API.Features.Reservations;
 
 public static class Reservations
 {
-    private sealed record Trip(int DriverId, int Available, string State, DateTime Start, string Origen, string Destino);
+    internal sealed record Trip(int DriverId, int Available, string State, DateTime Start, string Origen, string Destino);
 
     public static void MapReservations(this RouteGroupBuilder api)
     {
@@ -147,7 +147,7 @@ public static class Reservations
         return result;
     }
 
-    private static async Task<Trip?> LockTrip(SqlConnection connection, SqlTransaction transaction, int id,
+    internal static async Task<Trip?> LockTrip(SqlConnection connection, SqlTransaction transaction, int id,
         CancellationToken ct)
     {
         using var command = Database.Command(connection, transaction, """
@@ -162,7 +162,7 @@ public static class Reservations
             : null;
     }
 
-    private static async Task ChangeAvailability(SqlConnection connection, SqlTransaction transaction,
+    internal static async Task ChangeAvailability(SqlConnection connection, SqlTransaction transaction,
         int tripId, int delta, CancellationToken ct)
     {
         using var command = Database.Command(connection, transaction, """
@@ -175,7 +175,7 @@ public static class Reservations
         await command.ExecuteNonQueryAsync(ct);
     }
 
-    private static async Task<int> InsertReservation(SqlConnection connection, SqlTransaction transaction,
+    internal static async Task<int> InsertReservation(SqlConnection connection, SqlTransaction transaction,
         int tripId, int userId, CancellationToken ct)
     {
         using var command = Database.Command(connection, transaction, """

@@ -1,0 +1,43 @@
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF COL_LENGTH('dbo.EVENTOS_APP', 'Activo') IS NULL
+    ALTER TABLE dbo.EVENTOS_APP ADD Activo bit NOT NULL CONSTRAINT DF_EVENTOS_APP_Activo DEFAULT (1);
+
+IF COL_LENGTH('dbo.TRAYECTOS', 'ClaveDemo') IS NULL
+BEGIN
+    ALTER TABLE dbo.TRAYECTOS ADD ClaveDemo varchar(20) NULL;
+    EXEC ('CREATE UNIQUE INDEX UX_TRAYECTOS_ClaveDemo ON dbo.TRAYECTOS(ClaveDemo) WHERE ClaveDemo IS NOT NULL');
+END;
+
+IF OBJECT_ID('dbo.ALERTAS_SOS', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ALERTAS_SOS (
+        Id int IDENTITY PRIMARY KEY,
+        AlumnoId int NOT NULL REFERENCES dbo.USUARIOSTAJAMAR(IDUSUARIO),
+        Zona nvarchar(200) NOT NULL,
+        HoraLimiteUtc datetime2 NOT NULL,
+        CreadaUtc datetime2 NOT NULL,
+        ReservaId int NULL REFERENCES dbo.RESERVAS_TRAYECTO(Id) ON DELETE SET NULL,
+        RescatadaUtc datetime2 NULL,
+        ConductorId int NULL REFERENCES dbo.USUARIOSTAJAMAR(IDUSUARIO)
+    );
+    CREATE INDEX IX_ALERTAS_SOS_Activas ON dbo.ALERTAS_SOS(HoraLimiteUtc) WHERE RescatadaUtc IS NULL;
+END;
+
+IF OBJECT_ID('dbo.MEDALLAS_APP', 'U') IS NULL
+    CREATE TABLE dbo.MEDALLAS_APP (
+        UsuarioId int NOT NULL REFERENCES dbo.USUARIOSTAJAMAR(IDUSUARIO),
+        Codigo varchar(30) NOT NULL,
+        OtorgadaUtc datetime2 NOT NULL,
+        PRIMARY KEY (UsuarioId, Codigo)
+    );
+
+IF DATABASE_PRINCIPAL_ID('tajamar_mario_api') IS NOT NULL
+BEGIN
+    GRANT SELECT, INSERT, UPDATE ON OBJECT::dbo.ALERTAS_SOS TO [tajamar_mario_api];
+    GRANT SELECT, INSERT ON OBJECT::dbo.MEDALLAS_APP TO [tajamar_mario_api];
+    GRANT INSERT ON OBJECT::dbo.TRAYECTOS TO [tajamar_mario_api];
+END;
+
+COMMIT TRANSACTION;
