@@ -788,3 +788,122 @@ Devuelve el promedio de estrellas redondeado a 1 decimal, total de reseñas, des
   "timestamp": "2026-11-20T11:30:54.580Z"
 }
 ```
+
+---
+
+## 10. Alertas S.O.S. y Rescate Express (`BE-M08`)
+
+### 10.1. Crear alerta S.O.S.
+Permite a un alumno activo publicar una emergencia de movilidad indicando su zona y la hora límite de llegada a Tajamar.
+
+- **Método:** `POST`
+- **Ruta:** `/api/alertas/sos`
+- **Acceso:** Autenticado (`Bearer`)
+- **Body (JSON):**
+```json
+{
+  "zona": "Vallecas",
+  "horaLimite": "2026-12-07T08:15:00+01:00"
+}
+```
+- **Respuestas:**
+  - **`201 Created`:**
+    ```json
+    {
+      "id": 12,
+      "zona": "Vallecas",
+      "horaLimite": "2026-12-07T07:15:00+00:00"
+    }
+    ```
+  - **`400 Bad Request` (`SOS_INVALIDA`):** Si falta la zona, supera 200 caracteres o `horaLimite` no es futura.
+
+### 10.2. Listar alertas activas compatibles para el conductor
+Devuelve las alertas S.O.S. abiertas que coinciden con trayectos activos del conductor autenticado (mismo `Origen`/`Zona`, destino `Tajamar`, plazas disponibles y salida anterior a `horaLimite`).
+
+- **Método:** `GET`
+- **Ruta:** `/api/alertas/activas`
+- **Acceso:** Autenticado (`Bearer`)
+- **Respuesta `200 OK`:**
+```json
+[
+  {
+    "id": 12,
+    "alumnoId": 195,
+    "zona": "Vallecas",
+    "horaLimite": "2026-12-07T07:15:00+00:00",
+    "trayectos": [
+      { "id": 14 }
+    ]
+  }
+]
+```
+
+### 10.3. Rescatar alerta S.O.S.
+El conductor confirma la recogida asignando uno de sus trayectos compatibles. Reserva la plaza atómicamente (`UPDLOCK, HOLDLOCK`), cierra la alerta y notifica por SignalR (`PlazasActualizadas`).
+
+- **Método:** `POST`
+- **Ruta:** `/api/alertas/{id}/rescatar`
+- **Acceso:** Autenticado (`Bearer`)
+- **Body (JSON):**
+```json
+{
+  "trayectoId": 14
+}
+```
+- **Respuestas:**
+  - **`200 OK`:** `{ "reservaId": 45, "trayectoId": 14 }`
+  - **`403 Forbidden`:** Si el trayecto no pertenece al conductor o intenta rescatarse a sí mismo.
+  - **`404 Not Found` (`SOS_NO_ENCONTRADA` / `TRAYECTO_NO_ENCONTRADO`):** Si no existe la alerta o el trayecto.
+  - **`409 Conflict` (`SOS_NO_RESCATABLE`):** Si la alerta ya fue rescatada, caducó o el trayecto no es compatible.
+
+---
+
+## 11. Rankings y Medallas (`BE-M09`)
+
+### 11.1. Top mensual de conductores
+- **Método:** `GET`
+- **Ruta:** `/api/ranking/conductores`
+- **Acceso:** Autenticado (`Bearer`)
+- **Respuesta `200 OK`:** Top 10 de conductores del mes actual (hora `Europe/Madrid`) ordenados por pasajeros distintos transportados a `Tajamar` en trayectos `Finalizado` (excluye datos demo).
+```json
+[
+  {
+    "usuarioId": 212,
+    "nombre": "David Castellanos",
+    "total": 8
+  }
+]
+```
+
+### 11.2. Top de pasajeros
+- **Método:** `GET`
+- **Ruta:** `/api/ranking/pasajeros`
+- **Acceso:** Autenticado (`Bearer`)
+- **Respuesta `200 OK`:** Top 10 de alumnos ordenados por trayectos `Finalizado` distintos hacia `Tajamar` con reserva `Confirmada`.
+
+### 11.3. Medallas del usuario autenticado
+Evalúa los hitos del usuario, otorga las medallas nuevas pendientes y devuelve su medallero completo (`SALVADOR_EXAMENES`, `PUNTUALIDAD_SUIZA`, `COCHE_ESCOBA`).
+
+- **Método:** `GET`
+- **Ruta:** `/api/medallas/me`
+- **Acceso:** Autenticado (`Bearer`)
+- **Respuesta `200 OK`:**
+```json
+[
+  {
+    "codigo": "PUNTUALIDAD_SUIZA",
+    "nombre": "Puntualidad Suiza",
+    "otorgadaUtc": "2026-12-06T13:40:00+00:00"
+  }
+]
+```
+
+---
+
+## 12. Seeder de Demostración (`BE-M07`)
+
+- **Método:** `POST`
+- **Ruta:** `/api/demo/seed`
+- **Acceso:** Solo en entorno `Development` con rol `Administrador` (`DemoAdmin`).
+- **Descripción:** Inserta de forma idempotente (bloqueo `sp_getapplock` + `ClaveDemo`) 12 trayectos de demostración hacia Tajamar en turnos de mañana y tarde con plazas variadas y cola de espera.
+- **Respuesta `200 OK`:** `{ "insertados": 12 }` (o `{ "insertados": 0 }` si ya estaban sembrados).
