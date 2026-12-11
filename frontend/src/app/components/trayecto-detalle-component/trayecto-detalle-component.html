@@ -1,0 +1,359 @@
+<div class="min-h-[calc(100vh-4.25rem)] w-full bg-[#0b0f19] text-white py-8 px-4 sm:px-6 lg:px-8 font-sans">
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Volver -->
+    <div>
+      <a
+        [routerLink]="['/trayectos']"
+        class="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-white transition-colors"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>Volver al listado de trayectos</span>
+      </a>
+    </div>
+
+    <!-- Cargando -->
+    @if (isLoading()) {
+      <section class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-8 animate-pulse space-y-6">
+        <div class="h-7 w-64 bg-slate-800 rounded-lg"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="h-36 bg-slate-800/70 rounded-2xl"></div>
+          <div class="h-36 bg-slate-800/70 rounded-2xl"></div>
+        </div>
+      </section>
+    } @else if (notFound()) {
+      <!-- 404 Trayecto no encontrado -->
+      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 p-10 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-indigo-400 text-xl font-bold">
+          404
+        </div>
+        <div class="space-y-1">
+          <h1 class="text-2xl font-extrabold text-white">Trayecto no encontrado</h1>
+          <p class="text-sm text-slate-400">
+            El trayecto que buscas no existe o ya no está disponible.
+          </p>
+        </div>
+        <a
+          [routerLink]="['/trayectos']"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold shadow-lg shadow-indigo-500/20"
+        >
+          Ver todos los trayectos
+        </a>
+      </section>
+    } @else if (loadError()) {
+      <!-- Error de carga -->
+      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-rose-500/30 p-8 text-center space-y-4">
+        <p class="text-sm text-rose-300">{{ loadError() }}</p>
+        <button
+          type="button"
+          (click)="reintentar()"
+          class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold transition-colors cursor-pointer"
+        >
+          Reintentar
+        </button>
+      </section>
+    } @else if (trayecto(); as t) {
+      <!-- Cabecera principal del trayecto -->
+      <section class="bg-[#111827]/85 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-2xl p-6 sm:p-8 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-5">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class="px-3 py-1 rounded-full border text-xs font-semibold"
+                [class]="getEstadoInfo(t.estado, t.plazasDisponibles).classes"
+              >
+                {{ getEstadoInfo(t.estado, t.plazasDisponibles).label }}
+              </span>
+              <span class="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-300">
+                {{ t.tipoTrayecto }}
+              </span>
+              <span class="px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/70 text-xs font-medium text-slate-300">
+                {{ getModalidadTexto(t.modalidad) }}
+              </span>
+              @if (t.turno) {
+                <span class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-xs font-medium text-purple-300">
+                  Turno {{ t.turno }}
+                </span>
+              }
+            </div>
+
+            <div class="space-y-1">
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex flex-wrap items-center gap-2.5">
+                <span>{{ t.origen }}</span>
+                <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+                <span>{{ t.destino }}</span>
+              </h1>
+              <p class="text-sm text-slate-400 capitalize">
+                Salida: <span class="text-slate-200 font-medium">{{ formatFecha(t.fechaHoraSalida) }}</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Plazas y acciones de propietario -->
+          <div class="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
+            <div
+              class="px-4 py-2 rounded-2xl border text-sm font-bold"
+              [class]="
+                t.plazasDisponibles === 0
+                  ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                  : t.plazasDisponibles === 1
+                    ? 'bg-orange-500/15 border-orange-500/30 text-orange-300'
+                    : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+              "
+            >
+              {{ t.plazasDisponibles }} de {{ t.plazasTotales }} plazas libres
+            </div>
+
+            @if (esPropietario()) {
+              <div class="flex items-center gap-2">
+                <a
+                  [routerLink]="['/trayectos', t.id, 'editar']"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition-colors"
+                >
+                  <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                  </svg>
+                  <span>Editar</span>
+                </a>
+                <button
+                  type="button"
+                  (click)="abrirModalEliminar()"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-sm font-semibold text-rose-300 transition-colors cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  <span>Eliminar</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Días recurrentes y evento vinculado -->
+        @if (t.diasSemana || t.eventoId !== null) {
+          <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center gap-4 text-sm">
+            @if (t.diasSemana) {
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Días:</span>
+                @for (dia of getDiasBadges(t.diasSemana); track dia) {
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/70 text-xs font-medium text-slate-200">
+                    {{ dia }}
+                  </span>
+                }
+              </div>
+            }
+
+            @if (t.eventoId !== null) {
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-300 text-xs font-semibold">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>
+                  Evento vinculado: {{ t.eventoTitulo || ('#' + t.eventoId) }}
+                  @if (t.eventoTitulo) {
+                    <span class="text-orange-200/70">(#{{ t.eventoId }})</span>
+                  }
+                </span>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Tarjetas secundarias: Conductor y Estimación de coste -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Conductor y vehículo -->
+        <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-xl p-6 space-y-5">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Conductor y vehículo</span>
+          </h2>
+
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-4 min-w-0">
+              @if (t.conductor.imagen && !imageError()) {
+                <img
+                  [src]="t.conductor.imagen"
+                  [alt]="t.conductor.nombre"
+                  (error)="imageError.set(true)"
+                  class="w-14 h-14 rounded-2xl object-cover border border-indigo-500/35 bg-slate-800 shrink-0"
+                />
+              } @else {
+                <span class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500/25 to-purple-500/25 border border-indigo-500/35 flex items-center justify-center text-lg font-bold text-indigo-200 uppercase shrink-0">
+                  {{ t.conductor.nombre.charAt(0) || 'C' }}
+                </span>
+              }
+
+              <div class="min-w-0">
+                <p class="text-lg font-bold text-white truncate">
+                  {{ t.conductor.nombre }} {{ t.conductor.apellidos }}
+                </p>
+                <p class="text-xs text-slate-400">
+                  {{ t.conductor.bio || 'Conductor verificado de la comunidad Tajamar.' }}
+                </p>
+              </div>
+            </div>
+
+            @if (t.conductor.totalResenas > 0 && t.conductor.puntuacionMedia !== null) {
+              <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold shrink-0">
+                <svg class="w-3.5 h-3.5 fill-amber-400 text-amber-400" viewBox="0 0 20 20">
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span>{{ t.conductor.puntuacionMedia | number: '1.1-1' }}</span>
+                <span class="text-amber-200/70">({{ t.conductor.totalResenas }})</span>
+              </div>
+            }
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Vehículo</p>
+              <p class="text-white font-medium mt-0.5">
+                {{ t.conductor.marcaCoche || '-' }} {{ t.conductor.modeloCoche || '' }}
+              </p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Color</p>
+              <p class="text-white font-medium mt-0.5">{{ t.conductor.colorCoche || '-' }}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80 col-span-2">
+              <p class="text-xs text-slate-400 uppercase tracking-wider">Matrícula</p>
+              <p class="text-white font-mono font-semibold mt-0.5">{{ t.conductor.matricula || '-' }}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Estimación de coste y Bizum -->
+        <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-xl p-6 space-y-5">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Estimación de coste y Bizum</span>
+          </h2>
+
+          @if (t.estimacionCoste; as coste) {
+            <div class="grid grid-cols-2 gap-3 text-sm">
+              <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Aportación por plaza</p>
+                <p class="text-xl font-extrabold text-indigo-300 mt-0.5">
+                  {{ coste.costePorPlaza | number: '1.2-2' }} €
+                </p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Distancia / Total</p>
+                <p class="text-white font-semibold mt-0.5">
+                  {{ coste.distanciaKm | number: '1.1-1' }} km · {{ coste.costeTotalTrayecto | number: '1.2-2' }} €
+                </p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+                <p class="text-xs text-emerald-300/80 uppercase tracking-wider">Ahorro vs. taxi</p>
+                <p class="text-emerald-300 font-bold mt-0.5">
+                  {{ coste.ahorroEstimadoVsTaxi | number: '1.2-2' }} €
+                </p>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
+                <p class="text-xs text-emerald-300/80 uppercase tracking-wider">CO₂ ahorrado</p>
+                <p class="text-emerald-300 font-bold mt-0.5">
+                  {{ coste.co2AhorradoKg | number: '1.2-2' }} kg
+                </p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2 text-sm">
+              <div>
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Concepto sugerido Bizum</p>
+                <p class="text-slate-100 font-medium mt-0.5">{{ coste.conceptoBizum || 'No disponible' }}</p>
+              </div>
+
+              <div class="pt-2 border-t border-slate-800/80">
+                <p class="text-xs text-slate-400 uppercase tracking-wider">Teléfono Bizum</p>
+                @if (logged()) {
+                  <p class="text-white font-mono font-semibold mt-0.5">
+                    {{ coste.telefonoBizum || 'El conductor no ha facilitado teléfono' }}
+                  </p>
+                } @else {
+                  <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                    <span>Inicia sesión para ver el teléfono Bizum del conductor.</span>
+                    <a
+                      [routerLink]="['/login']"
+                      [queryParams]="{ returnUrl: currentUrl() }"
+                      class="text-indigo-400 hover:text-indigo-300 font-semibold"
+                    >
+                      Iniciar sesión
+                    </a>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-sm text-slate-400">
+              No hay estimación de coste disponible para este trayecto.
+            </div>
+          }
+        </section>
+      </div>
+    }
+
+  </div>
+</div>
+
+<!-- Modal propio dark mode de confirmación de borrado -->
+@if (mostrarModalEliminar() && trayecto(); as t) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalEliminarTitulo"
+  >
+    <div class="w-full max-w-md bg-[#111827] rounded-3xl border border-slate-800 shadow-2xl p-6 space-y-5">
+      <div class="flex items-start gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/35 flex items-center justify-center text-rose-400 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div class="space-y-1">
+          <h2 id="modalEliminarTitulo" class="text-lg font-bold text-white">
+            ¿Eliminar este trayecto?
+          </h2>
+          <p class="text-xs text-slate-400">
+            Esta acción es irreversible y cancelará el viaje publicado para los pasajeros.
+          </p>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 text-sm space-y-1">
+        <p class="font-semibold text-white">{{ t.origen }} → {{ t.destino }}</p>
+        <p class="text-xs text-slate-400 capitalize">{{ formatFecha(t.fechaHoraSalida) }}</p>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-1">
+        <button
+          type="button"
+          (click)="cerrarModalEliminar()"
+          [disabled]="isDeleting()"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors cursor-pointer disabled:opacity-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="confirmarEliminacion()"
+          [disabled]="isDeleting()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-sm font-semibold shadow-lg shadow-rose-950/40 transition-colors cursor-pointer"
+        >
+          {{ isDeleting() ? 'Eliminando...' : 'Eliminar trayecto' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

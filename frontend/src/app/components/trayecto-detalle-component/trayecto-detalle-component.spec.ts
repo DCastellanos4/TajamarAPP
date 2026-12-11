@@ -1,0 +1,149 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, RouterModule, convertToParamMap } from '@angular/router';
+import { ToastService, provideToastService } from 'ngx-yet-another-toast-library';
+import { BehaviorSubject } from 'rxjs';
+import { vi } from 'vitest';
+import { TrayectoDetalleDto } from '../../models/trayecto';
+import { UsuarioSesion } from '../../models/usuarioSession';
+import { ServiceAuth } from '../../services/service.auth';
+import { ServiceTrayectos } from '../../services/service.trayectos';
+import { TrayectoDetalleComponent } from './trayecto-detalle-component';
+
+describe('TrayectoDetalleComponent', () => {
+  let component: TrayectoDetalleComponent;
+  let fixture: ComponentFixture<TrayectoDetalleComponent>;
+  let paramMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let mockService: {
+    getTrayectoPorId: ReturnType<typeof vi.fn>;
+    eliminarTrayecto: ReturnType<typeof vi.fn>;
+  };
+  let authService: ServiceAuth;
+  let toastService: ToastService;
+  let router: Router;
+
+  const sampleDetalle: TrayectoDetalleDto = {
+    id: 10,
+    origen: 'Atocha',
+    destino: 'Tajamar',
+    fechaHoraSalida: '2026-12-14T16:20:00',
+    plazasTotales: 4,
+    plazasDisponibles: 3,
+    tipoTrayecto: 'Puntual',
+    modalidad: 'IdaYVuelta',
+    diasSemana: null,
+    turno: 'Tarde',
+    estado: 'Activo',
+    eventoId: 7,
+    eventoTitulo: 'Charla Cloud',
+    fechaCreacion: '2026-12-01T10:00:00',
+    conductorPuntuacionMedia: 4.5,
+    conductorTotalResenas: 2,
+    conductor: {
+      idPerfil: 1,
+      idUsuario: 212,
+      nombre: 'David',
+      apellidos: 'Castellanos',
+      imagen: null,
+      telefono: '611223344',
+      marcaCoche: 'Seat',
+      modeloCoche: 'Ibiza',
+      colorCoche: 'Negro',
+      matricula: '1234XYZ',
+      bio: 'Estudiante',
+      puntuacionMedia: 4.5,
+      totalResenas: 2,
+    },
+    estimacionCoste: {
+      distanciaKm: 6.5,
+      costeTotalTrayecto: 0.9,
+      plazasOcupadas: 1,
+      costePorPlaza: 0.45,
+      conceptoBizum: 'TajamarApp Atocha - 14/12',
+      telefonoBizum: '611223344',
+      ahorroEstimadoVsTaxi: 14.5,
+      co2AhorradoKg: 1.2,
+    },
+  };
+
+  beforeEach(async () => {
+    sessionStorage.clear();
+    paramMap$ = new BehaviorSubject(convertToParamMap({ id: '10' }));
+    mockService = {
+      getTrayectoPorId: vi.fn().mockResolvedValue(sampleDetalle),
+      eliminarTrayecto: vi.fn().mockResolvedValue({ mensaje: 'Eliminado' }),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [RouterModule.forRoot([])],
+      declarations: [TrayectoDetalleComponent],
+      providers: [
+        provideToastService(),
+        { provide: ServiceTrayectos, useValue: mockService },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: paramMap$.asObservable() },
+        },
+      ],
+    }).compileComponents();
+
+    authService = TestBed.inject(ServiceAuth);
+    toastService = TestBed.inject(ToastService);
+    router = TestBed.inject(Router);
+  });
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('should hide telefonoBizum and owner actions when user is logged out', async () => {
+    fixture = TestBed.createComponent(TrayectoDetalleComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Inicia sesión para ver el teléfono Bizum del conductor');
+    expect(text).not.toContain('611223344');
+    expect(component.esPropietario()).toBe(false);
+  });
+
+  it('should show telefonoBizum and delete via custom modal for owner', async () => {
+    authService.logged.set(true);
+    authService.currentUser.set(
+      new UsuarioSesion(212, 'David', 'Castellanos', 'david@tajamar365.com', '', 'Alumno')
+    );
+
+    fixture = TestBed.createComponent(TrayectoDetalleComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.esPropietario()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('611223344');
+
+    const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const toastSpy = vi.spyOn(toastService, 'success');
+
+    component.abrirModalEliminar();
+    expect(component.mostrarModalEliminar()).toBe(true);
+
+    await component.confirmarEliminacion();
+
+    expect(mockService.eliminarTrayecto).toHaveBeenCalledWith(10);
+    expect(toastSpy).toHaveBeenCalled();
+    expect(navSpy).toHaveBeenCalledWith(['/trayectos']);
+  });
+
+  it('should render 404 state when backend returns 404', async () => {
+    mockService.getTrayectoPorId.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+
+    fixture = TestBed.createComponent(TrayectoDetalleComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.notFound()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Trayecto no encontrado');
+  });
+});

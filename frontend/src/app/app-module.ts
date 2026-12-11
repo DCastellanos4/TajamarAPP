@@ -16,6 +16,7 @@ import { TrayectosComponent } from './components/trayectos-component/trayectos-c
 import { CrearEventoComponent } from './components/crear-evento-component/crear-evento-component';
 import { PerfilComponent } from './components/perfil-component/perfil-component';
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
+import { TrayectoDetalleComponent } from './components/trayecto-detalle-component/trayecto-detalle-component';
 @NgModule({
   declarations: [
     App,
@@ -27,6 +28,7 @@ import { CrearTrayectosComponent } from './components/crear-trayectos-component/
     CrearEventoComponent,
     PerfilComponent,
     CrearTrayectosComponent,
+    TrayectoDetalleComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, ReactiveFormsModule],
   providers: [

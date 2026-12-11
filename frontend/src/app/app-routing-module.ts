@@ -8,31 +8,39 @@ import { TrayectosComponent } from './components/trayectos-component/trayectos-c
 import { CrearEventoComponent } from './components/crear-evento-component/crear-evento-component';
 import { PerfilComponent } from './components/perfil-component/perfil-component';
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
+import { TrayectoDetalleComponent } from './components/trayecto-detalle-component/trayecto-detalle-component';
 
 const routes: Routes = [
   {path: "", component: HomeComponent},
   {path: "login", component: LoginComponent},
-  {path: "trayectos", component: TrayectosComponent},
+  { path: 'trayectos', component: TrayectosComponent },
   {
-    path: "mi-actividad",
-    component: MiActividadComponent,
-    canActivate: [AuthGuard]
-  },
-  {
-    path: "perfil",
-    component: PerfilComponent,
-    canActivate: [AuthGuard]
-  },
-  {
-    path: "crear-evento", 
-    component: CrearEventoComponent,
-    canActivate: [AuthGuard]
-  },
-  {
-    path: "crear-trayecto",
+    path: 'trayectos/nuevo',
     component: CrearTrayectosComponent,
-    canActivate: [AuthGuard]
-  }
+    canActivate: [AuthGuard],
+  },
+  {
+    path: 'trayectos/:id/editar',
+    component: CrearTrayectosComponent,
+    canActivate: [AuthGuard],
+  },
+  { path: 'trayectos/:id', component: TrayectoDetalleComponent },
+  { path: 'publicar', redirectTo: '/trayectos/nuevo', pathMatch: 'full' },
+  {
+    path: 'mi-actividad',
+    component: MiActividadComponent,
+    canActivate: [AuthGuard],
+  },
+  {
+    path: 'perfil',
+    component: PerfilComponent,
+    canActivate: [AuthGuard],
+  },
+  {
+    path: 'crear-evento',
+    component: CrearEventoComponent,
+    canActivate: [AuthGuard],
+  },
 ];
 
 @NgModule({
