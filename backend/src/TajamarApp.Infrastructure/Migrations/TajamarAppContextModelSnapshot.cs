@@ -385,6 +385,52 @@ namespace TajamarApp.Infrastructure.Migrations
                     b.ToTable("USUARIOSTAJAMAR", (string)null);
                 });
 
+            modelBuilder.Entity("TajamarApp.Core.Entities.ValoracionApp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comentario")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ConductorPerfilId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int>("PasajeroUsuarioId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Puntuacion")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tags")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("TrayectoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConductorPerfilId");
+
+                    b.HasIndex("PasajeroUsuarioId");
+
+                    b.HasIndex("TrayectoId", "PasajeroUsuarioId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Valoracion_Trayecto_Pasajero");
+
+                    b.ToTable("VALORACIONES_APP", (string)null);
+                });
+
             modelBuilder.Entity("TajamarApp.Core.Entities.ColaEspera", b =>
                 {
                     b.HasOne("TajamarApp.Core.Entities.Trayecto", "Trayecto")
@@ -497,6 +543,36 @@ namespace TajamarApp.Infrastructure.Migrations
                     b.Navigation("Conductor");
 
                     b.Navigation("Evento");
+                });
+
+            modelBuilder.Entity("TajamarApp.Core.Entities.ValoracionApp", b =>
+                {
+                    b.HasOne("TajamarApp.Core.Entities.PerfilApp", "Conductor")
+                        .WithMany()
+                        .HasForeignKey("ConductorPerfilId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VALORACIONES_CONDUCTOR");
+
+                    b.HasOne("TajamarApp.Core.Entities.UsuarioTajamar", "Pasajero")
+                        .WithMany()
+                        .HasForeignKey("PasajeroUsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VALORACIONES_PASAJERO");
+
+                    b.HasOne("TajamarApp.Core.Entities.Trayecto", "Trayecto")
+                        .WithMany()
+                        .HasForeignKey("TrayectoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_VALORACIONES_TRAYECTO");
+
+                    b.Navigation("Conductor");
+
+                    b.Navigation("Pasajero");
+
+                    b.Navigation("Trayecto");
                 });
 
             modelBuilder.Entity("TajamarApp.Core.Entities.CursoTajamar", b =>

@@ -22,4 +22,4 @@ backend/
     └── TajamarApp.Tests/          # Pruebas unitarias y de integración
 ```
 
-Consulta el backlog completo de tareas en [docs/KANBAN_TASKS.md](../docs/KANBAN_TASKS.md).
+Consulta el backlog completo de tareas en [docs/KANBAN_TASKS.md](../docs/KANBAN_TASKS.md) y los scripts SQL incrementales en `backend/sql/` (incluyendo `004-mario-sprint2.sql` para Alertas S.O.S., Medallas y Ciclo de Vida).

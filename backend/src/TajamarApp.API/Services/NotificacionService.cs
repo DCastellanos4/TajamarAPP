@@ -97,4 +97,31 @@ public class NotificacionService : INotificacionService
             );
         }
     }
+
+    public async Task NotificarPlazasActualizadasAsync(int trayectoId, int plazasDisponibles, string estadoTrayecto)
+    {
+        var notificacion = new NotificacionDto
+        {
+            Tipo = "PLAZAS_ACTUALIZADAS",
+            Titulo = "Plazas actualizadas",
+            Mensaje = $"El trayecto #{trayectoId} tiene ahora {plazasDisponibles} plaza(s) disponible(s) ({estadoTrayecto}).",
+            Fecha = DateTime.UtcNow,
+            Datos = new Dictionary<string, object?>
+            {
+                ["trayectoId"] = trayectoId,
+                ["plazasDisponibles"] = plazasDisponibles,
+                ["estadoTrayecto"] = estadoTrayecto
+            }
+        };
+
+        _logger.LogInformation(
+            "SignalR: Enviando 'PlazasActualizadas' al grupo trayecto_{TrayectoId} ({Plazas} plazas, {Estado})",
+            trayectoId, plazasDisponibles, estadoTrayecto);
+
+        var target = _hubContext.Clients.Group($"trayecto_{trayectoId}");
+        await Task.WhenAll(
+            target.RecibirNotificacion(notificacion),
+            target.PlazasActualizadas(notificacion)
+        );
+    }
 }

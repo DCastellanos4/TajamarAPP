@@ -235,30 +235,30 @@ Este documento contiene la definición completa de las tareas iniciales repartid
 #### [BE-M06] Servicio en Segundo Plano para Ciclo de Vida de Viajes (IHostedService) (#32)
 - **Descripción:** Servicio en segundo plano (`BackgroundService`) que actualiza a `Finalizado` trayectos pasados y archiva eventos caducados.
 - **Criterios de Aceptación:**
-  - [ ] Clase `TrayectoLifeCycleBackgroundService` registrada como `IHostedService`.
-  - [ ] Temporizador periódico que actualiza trayectos con `FechaHoraSalida < UtcNow` a `Finalizado`.
-  - [ ] Desactiva o archiva eventos pasados (`Activo = false`).
+  - [x] Clase `TrayectoLifeCycleBackgroundService` registrada como `IHostedService`.
+  - [x] Temporizador periódico que actualiza trayectos con `FechaHoraSalida < UtcNow` a `Finalizado`.
+  - [x] Desactiva o archiva eventos pasados (`Activo = false`).
 
 #### [BE-M07] Endpoint Seeder de Datos de Demostración para Pruebas (#33)
 - **Descripción:** Endpoint `POST /api/demo/seed` para poblar de forma controlada la base de datos con viajes realistas por Madrid.
 - **Criterios de Aceptación:**
-  - [ ] Inserta al menos 10-12 trayectos con diversos orígenes hacia Tajamar.
-  - [ ] Mezcla turnos de mañana y tarde con conductores reales de `USUARIOSTAJAMAR`.
-  - [ ] Plazas variadas (llenos con cola de espera, 1 plaza libre, 3 plazas libres).
+  - [x] Inserta al menos 10-12 trayectos con diversos orígenes hacia Tajamar.
+  - [x] Mezcla turnos de mañana y tarde con conductores reales de `USUARIOSTAJAMAR`.
+  - [x] Plazas variadas (llenos con cola de espera, 1 plaza libre, 3 plazas libres).
 
 #### [BE-M08] Motor de Alertas S.O.S y Matching de Rutas (#37)
 - **Descripción:** Endpoints para gestión de emergencias matinales y emparejamiento con conductores cercanos.
 - **Criterios de Aceptación:**
-  - [ ] `POST /api/alertas/sos`: Crea alerta con zona del alumno y hora máxima de llegada a clase.
-  - [ ] `GET /api/alertas/activas`: Filtra alertas abiertas para los conductores que salen de esa misma zona.
-  - [ ] `POST /api/alertas/{id}/rescatar`: El conductor confirma la recogida, reservando automáticamente la plaza.
+  - [x] `POST /api/alertas/sos`: Crea alerta con zona del alumno y hora máxima de llegada a clase.
+  - [x] `GET /api/alertas/activas`: Filtra alertas abiertas para los conductores que salen de esa misma zona.
+  - [x] `POST /api/alertas/{id}/rescatar`: El conductor confirma la recogida, reservando automáticamente la plaza.
 
 #### [BE-M09] Motor de Leaderboard del Campus y Medallas de Alumnos (#38)
 - **Descripción:** Endpoints de clasificación general y adjudicación de medallas según hitos de movilidad.
 - **Criterios de Aceptación:**
-  - [ ] `GET /api/ranking/conductores`: Top mensual de alumnos que más compañeros han transportado a clase.
-  - [ ] `GET /api/ranking/pasajeros`: Top de alumnos más activos en coche compartido.
-  - [ ] `GET /api/medallas/me`: Evaluación y entrega automática de medallas (*Salvador de Exámenes*, *Puntualidad Suiza*, *El Coche Escoba*).
+  - [x] `GET /api/ranking/conductores`: Top mensual de alumnos que más compañeros han transportado a clase.
+  - [x] `GET /api/ranking/pasajeros`: Top de alumnos más activos en coche compartido.
+  - [x] `GET /api/medallas/me`: Evaluación y entrega automática de medallas (*Salvador de Exámenes*, *Puntualidad Suiza*, *El Coche Escoba*).
 
 ---
 

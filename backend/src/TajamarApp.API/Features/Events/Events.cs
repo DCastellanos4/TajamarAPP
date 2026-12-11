@@ -28,21 +28,21 @@ public static class Events
     {
         using var command = Database.Command(connection, null, """
             SELECT (SELECT e.Id AS id, e.Titulo AS nombre, TODATETIMEOFFSET(e.FechaHora, '+00:00') AS inicio, e.Ubicacion AS lugar,
-                e.Imagen AS imagen, CONVERT(bit, CASE WHEN e.FechaHora >= @now THEN 1 ELSE 0 END) AS activo,
+                e.Imagen AS imagen, CONVERT(bit, CASE WHEN e.Activo = 1 AND e.FechaHora >= @now THEN 1 ELSE 0 END) AS activo,
                 (SELECT COUNT(*) FROM dbo.EVENTO_ASISTENTES a WHERE a.EventoId = e.Id) AS totalAsistentes
-            FROM dbo.EVENTOS_APP e WHERE e.FechaHora >= @now
+            FROM dbo.EVENTOS_APP e WHERE e.Activo = 1 AND e.FechaHora >= @now
             ORDER BY e.FechaHora, e.Id FOR JSON PATH);
             """, ("@now", clock.GetUtcNow().UtcDateTime));
-        return Results.Content((string)(await command.ExecuteScalarAsync(ct) ?? "[]"), "application/json");
+        return Results.Content(await command.ExecuteScalarAsync(ct) as string ?? "[]", "application/json");
     }, ct);
 
     private static Task<IResult> Detail(int id, HttpContext http, Database db, TimeProvider clock, CancellationToken ct) =>
         db.Read<IResult>(async connection =>
         {
-            var showAttendees = http.User.IsInRole("GestorEventos") || http.User.IsInRole("Administrador");
+            var showAttendees = TeamJwt.CanManageEvents(http.User);
             using var command = Database.Command(connection, null, """
                 SELECT (SELECT e.Id AS id, e.Titulo AS nombre, TODATETIMEOFFSET(e.FechaHora, '+00:00') AS inicio, e.Ubicacion AS lugar,
-                    e.Imagen AS imagen, CONVERT(bit, CASE WHEN e.FechaHora >= @now THEN 1 ELSE 0 END) AS activo, e.Descripcion AS descripcion, e.CreadorId AS [organizador.id],
+                    e.Imagen AS imagen, CONVERT(bit, CASE WHEN e.Activo = 1 AND e.FechaHora >= @now THEN 1 ELSE 0 END) AS activo, e.Descripcion AS descripcion, e.CreadorId AS [organizador.id],
                     CONCAT(u.NOMBRE, N' ', u.APELLIDOS) AS [organizador.nombre],
                     (SELECT COUNT(*) FROM dbo.EVENTO_ASISTENTES a WHERE a.EventoId = e.Id) AS totalAsistentes,
                     JSON_QUERY(CASE WHEN @showAttendees = 1 THEN
@@ -78,17 +78,17 @@ public static class Events
             var sql = id.HasValue
                 ? """
                   UPDATE dbo.EVENTOS_APP SET Titulo = @nombre, FechaHora = @inicio, Ubicacion = @lugar,
-                      Imagen = @imagen, Descripcion = @descripcion
+                      Imagen = @imagen, Descripcion = @descripcion, Activo = @activo
                   WHERE Id = @id AND (@admin = 1 OR CreadorId = @usuario);
                   """
                 : """
-                  INSERT dbo.EVENTOS_APP (Titulo, FechaHora, Ubicacion, Imagen, CreadorId, Descripcion, FechaCreacion)
-                  OUTPUT INSERTED.Id VALUES (@nombre, @inicio, @lugar, @imagen, @usuario, @descripcion, SYSUTCDATETIME());
+                  INSERT dbo.EVENTOS_APP (Titulo, FechaHora, Ubicacion, Imagen, CreadorId, Descripcion, FechaCreacion, Activo)
+                  OUTPUT INSERTED.Id VALUES (@nombre, @inicio, @lugar, @imagen, @usuario, @descripcion, SYSUTCDATETIME(), @activo);
                   """;
             using var command = Database.Command(connection, transaction, sql,
                 ("@nombre", name), ("@inicio", start.UtcDateTime), ("@lugar", location), ("@imagen", image),
                 ("@usuario", userId), ("@descripcion", description), ("@id", id),
-                ("@admin", http.User.IsInRole("Administrador")));
+                ("@activo", start >= clock.GetUtcNow()), ("@admin", TeamJwt.IsAdmin(http.User)));
             if (id.HasValue)
                 return await command.ExecuteNonQueryAsync(ct) == 1 ? Results.NoContent() : Missing();
 
@@ -101,13 +101,13 @@ public static class Events
         CancellationToken ct) => db.Write<IResult>(async (connection, transaction) =>
     {
         using var lookup = Database.Command(connection, transaction, """
-            SELECT FechaHora FROM dbo.EVENTOS_APP WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;
+            SELECT FechaHora, Activo FROM dbo.EVENTOS_APP WITH (UPDLOCK, HOLDLOCK) WHERE Id = @id;
             """, ("@id", id));
         await using (var reader = await lookup.ExecuteReaderAsync(CommandBehavior.SingleRow, ct))
         {
             if (!await reader.ReadAsync(ct))
                 return Missing();
-            if (reader.GetDateTime(0) <= clock.GetUtcNow().UtcDateTime)
+            if (!reader.GetBoolean(1) || reader.GetDateTime(0) <= clock.GetUtcNow().UtcDateTime)
                 return ApiError.Result(409, "EVENTO_CERRADO", "El evento ya no admite inscripciones.");
         }
 
