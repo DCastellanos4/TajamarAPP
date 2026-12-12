@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { ToastService } from 'ngx-yet-another-toast-library';
+import { ToastService } from '../../services/service.toast';
 import { PerfilApp, PerfilMeResponse } from '../../models/perfil';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/service.perfil';

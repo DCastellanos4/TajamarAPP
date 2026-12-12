@@ -1,11 +1,12 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToastService } from 'ngx-yet-another-toast-library';
 import { MiReservaDto, PasajerosTrayectoDto } from '../../models/reserva';
 import { TrayectoResumenDto } from '../../models/trayecto';
 import { ServiceReservas } from '../../services/service.reservas';
+import { ServiceSignalR } from '../../services/service.signalr';
 import { ServiceTrayectos } from '../../services/service.trayectos';
+import { ToastService } from '../../services/service.toast';
 import {
   buildWhatsAppUrl,
   extractApiErrorMessage,
@@ -32,13 +33,16 @@ interface ModalActividadState {
   standalone: false,
   templateUrl: './mi-actividad-component.html',
 })
-export class MiActividadComponent implements OnInit {
+export class MiActividadComponent implements OnInit, OnDestroy {
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
   private readonly _serviceReservas = inject(ServiceReservas);
   private readonly _serviceTrayectos = inject(ServiceTrayectos);
+  private readonly _signalr = inject(ServiceSignalR);
   private readonly _toast = inject(ToastService);
+
+  private readonly _trayectosSuscritos = new Set<number>();
 
   public readonly activeTab = signal<ActivityTab>('reservas');
   public readonly mostrarHistoricoReservas = signal(false);
@@ -135,6 +139,53 @@ export class MiActividadComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this._signalr.onPlazasActualizadas
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((evento) => {
+        this.viajes.update((prev) =>
+          prev.map((v) =>
+            v.id === evento.trayectoId
+              ? {
+                  ...v,
+                  plazasDisponibles: evento.plazasDisponibles,
+                  estado: evento.estadoTrayecto,
+                }
+              : v
+          )
+        );
+        this.reservas.update((prev) =>
+          prev.map((r) =>
+            r.trayectoId === evento.trayectoId
+              ? {
+                  ...r,
+                  plazasDisponibles: evento.plazasDisponibles,
+                  estadoTrayecto: evento.estadoTrayecto,
+                }
+              : r
+          )
+        );
+      });
+
+    this._signalr.onNuevaReserva
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        void this.cargarViajes(false);
+      });
+
+    this._signalr.onPromocionCola
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        void this.cargarReservas(false);
+        void this.cargarViajes(false);
+      });
+
+    this._signalr.onTrayectoCancelado
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        void this.cargarReservas(false);
+        void this.cargarViajes(false);
+      });
+
     this._route.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
       const tab = params.get('tab');
       this.activeTab.set(tab === 'viajes' ? 'viajes' : 'reservas');
@@ -142,6 +193,13 @@ export class MiActividadComponent implements OnInit {
 
     void this.cargarReservas();
     void this.cargarViajes();
+  }
+
+  ngOnDestroy(): void {
+    this._trayectosSuscritos.forEach((id) => {
+      void this._signalr.salirDeTrayecto(id);
+    });
+    this._trayectosSuscritos.clear();
   }
 
   cambiarTab(tab: ActivityTab): void {
@@ -171,6 +229,7 @@ export class MiActividadComponent implements OnInit {
       const data = await this._serviceReservas.getMisReservas();
       this.reservas.set(data);
       this.errorReservas.set('');
+      this.sincronizarSuscripcionesSignalR();
     } catch (error: unknown) {
       const msg = extractApiErrorMessage(error, 'No se pudieron cargar tus reservas.');
       if (showLoader || this.reservas().length === 0) {
@@ -202,6 +261,7 @@ export class MiActividadComponent implements OnInit {
       this.errorViajes.set('');
       this.pasajerosCache.set({});
       this.errorPasajeros.set({});
+      this.sincronizarSuscripcionesSignalR();
 
       if (expandedId !== null && data.some((v) => v.id === expandedId)) {
         void this.cargarPasajeros(expandedId);
@@ -436,5 +496,35 @@ export class MiActividadComponent implements OnInit {
 
   getDiasBadges(diasSemana: string | null): string[] {
     return getDiasSemanaLabels(diasSemana);
+  }
+
+  private sincronizarSuscripcionesSignalR(): void {
+    const nextIds = new Set<number>();
+
+    this.reservas().forEach((r) => {
+      if (this.esReservaActiva(r)) {
+        nextIds.add(r.trayectoId);
+      }
+    });
+
+    this.viajes().forEach((v) => {
+      if (this.esViajeActivo(v)) {
+        nextIds.add(v.id);
+      }
+    });
+
+    this._trayectosSuscritos.forEach((id) => {
+      if (!nextIds.has(id)) {
+        this._trayectosSuscritos.delete(id);
+        void this._signalr.salirDeTrayecto(id);
+      }
+    });
+
+    nextIds.forEach((id) => {
+      if (!this._trayectosSuscritos.has(id)) {
+        this._trayectosSuscritos.add(id);
+        void this._signalr.unirseATrayecto(id);
+      }
+    });
   }
 }

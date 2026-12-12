@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { ToastService, provideToastService } from 'ngx-yet-another-toast-library';
+import { ToastService } from '../../services/service.toast';
 import { vi } from 'vitest';
 import { PerfilApp, PerfilMeResponse } from '../../models/perfil';
 import { UsuarioSesion } from '../../models/usuarioSession';
@@ -35,7 +35,6 @@ describe('PerfilComponent', () => {
       imports: [ReactiveFormsModule, RouterModule.forRoot([])],
       declarations: [PerfilComponent],
       providers: [
-        provideToastService(),
         { provide: ServicePerfil, useValue: mockServicePerfil },
         {
           provide: ActivatedRoute,

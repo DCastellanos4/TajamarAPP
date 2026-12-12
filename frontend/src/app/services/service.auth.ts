@@ -9,8 +9,8 @@ export class ServiceAuth {
     private readonly USUARIO_KEY = 'Usuario';
     private readonly PERFIL_COMPLETADO_KEY = 'PerfilCompletado';
 
-    // tipo de valor y el valor que le asignamos
     public logged = signal<boolean>(false);
+    public token = signal<string | null>(null);
     public currentUser = signal<UsuarioSesion | null>(null);
     public perfilCompletado = signal<boolean>(false);
 
@@ -26,6 +26,7 @@ export class ServiceAuth {
         const perfilCompletadoRaw = sessionStorage.getItem(this.PERFIL_COMPLETADO_KEY);
 
         if (token) {
+            this.token.set(token);
             this.logged.set(true);
         }
         if (usuarioRaw) {
@@ -40,11 +41,16 @@ export class ServiceAuth {
         }
     }
 
+    getToken(): string | null {
+        return this.token();
+    }
+
     logIn(data: LoginResponse): void {
         const completado = Boolean(data.perfilCompletado);
         sessionStorage.setItem(this.TOKEN_KEY, data.token);
         sessionStorage.setItem(this.USUARIO_KEY, JSON.stringify(data.usuario));
         sessionStorage.setItem(this.PERFIL_COMPLETADO_KEY, String(completado));
+        this.token.set(data.token);
         this.logged.set(true);
         this.currentUser.set(data.usuario);
         this.perfilCompletado.set(completado);
@@ -59,6 +65,7 @@ export class ServiceAuth {
         sessionStorage.removeItem(this.TOKEN_KEY);
         sessionStorage.removeItem(this.USUARIO_KEY);
         sessionStorage.removeItem(this.PERFIL_COMPLETADO_KEY);
+        this.token.set(null);
         this.logged.set(false);
         this.currentUser.set(null);
         this.perfilCompletado.set(false);

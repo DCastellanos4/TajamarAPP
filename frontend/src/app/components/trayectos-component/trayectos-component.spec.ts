@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule, convertToParamMap } from '@angular/router';
-import { provideToastService } from 'ngx-yet-another-toast-library';
+import { ToastService } from '../../services/service.toast';
 import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { TrayectoResumenDtoResultadoPaginadoDto } from '../../models/trayecto';
@@ -73,7 +73,6 @@ describe('TrayectosComponent', () => {
       imports: [ReactiveFormsModule, RouterModule.forRoot([])],
       declarations: [TrayectosComponent],
       providers: [
-        provideToastService(),
         { provide: ServiceTrayectos, useValue: mockService },
         {
           provide: ActivatedRoute,

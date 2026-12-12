@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, ViewChild, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToastService } from 'ngx-yet-another-toast-library';
+import { ToastService } from '../../services/service.toast';
 import { Usuario } from '../../models/usuario';
 import { ServiceLogin } from '../../services/service.login';
 

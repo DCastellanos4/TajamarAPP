@@ -1,0 +1,119 @@
+<div
+  class="pointer-events-none fixed top-20 right-4 z-[100] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-3"
+  aria-live="polite"
+  aria-atomic="false"
+>
+  @for (toast of toasts(); track toast.id) {
+    <div
+      class="toast-card pointer-events-auto relative overflow-hidden rounded-xl border shadow-2xl backdrop-blur-md transition-colors"
+      [class]="getCardClasses(toast.variant)"
+      [class.animate-toast-in]="!toast.closing"
+      [class.animate-toast-out]="toast.closing"
+      [class.cursor-pointer]="!!toast.route"
+      [attr.role]="toast.variant === 'error' || toast.variant === 'warning' ? 'alert' : 'status'"
+      (mouseenter)="pausar(toast.id)"
+      (mouseleave)="reanudar(toast.id)"
+      (click)="onToastClick(toast)"
+    >
+      <div class="flex items-start gap-3 p-4 pb-3.5">
+        <div
+          class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border"
+          [class]="getAccentClasses(toast.variant)"
+        >
+          @if (toast.variant === 'success') {
+            <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          } @else if (toast.variant === 'error') {
+            <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z" />
+            </svg>
+          } @else if (toast.variant === 'warning') {
+            <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          } @else {
+            <svg class="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          }
+        </div>
+
+        <div class="min-w-0 flex-1">
+          @if (toast.live) {
+            <div class="mb-1 flex items-center gap-2">
+              <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-800/80 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-slate-200 uppercase">
+                <span class="relative flex h-1.5 w-1.5">
+                  <span
+                    class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
+                    [class]="getDotClasses(toast.variant)"
+                  ></span>
+                  <span
+                    class="relative inline-flex h-1.5 w-1.5 rounded-full"
+                    [class]="getDotClasses(toast.variant)"
+                  ></span>
+                </span>
+                {{ toast.badge || 'En vivo' }}
+              </span>
+            </div>
+          }
+
+          @if (toast.title) {
+            <p class="text-sm font-semibold text-white">{{ toast.title }}</p>
+          }
+          <p class="mt-0.5 text-xs leading-relaxed text-slate-300">{{ toast.message }}</p>
+
+          @if (toast.actionLabel && toast.route) {
+            <span class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-indigo-300 hover:text-indigo-200">
+              {{ toast.actionLabel }}
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </span>
+          }
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1">
+          @if (toast.live) {
+            <button
+              type="button"
+              class="rounded-md p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+              [attr.aria-label]="soundEnabled() ? 'Silenciar alertas en vivo' : 'Activar sonido de alertas'"
+              [title]="soundEnabled() ? 'Silenciar alertas' : 'Activar sonido'"
+              (click)="toggleSonido($event)"
+            >
+              @if (soundEnabled()) {
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+                </svg>
+              } @else {
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+                </svg>
+              }
+            </button>
+          }
+
+          <button
+            type="button"
+            class="rounded-md p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            aria-label="Cerrar notificación"
+            (click)="cerrar(toast.id, $event)"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="h-0.5 w-full bg-slate-800/80">
+        <div
+          class="toast-progress-bar h-full w-full"
+          [class]="getProgressClasses(toast.variant)"
+          [style.animation-duration.ms]="toast.duration"
+        ></div>
+      </div>
+    </div>
+  }
+</div>

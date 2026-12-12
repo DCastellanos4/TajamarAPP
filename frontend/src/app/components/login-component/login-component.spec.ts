@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { ToastService, provideToastService } from 'ngx-yet-another-toast-library';
+import { ToastService } from '../../services/service.toast';
 import { vi } from 'vitest';
 import { LoginResponse } from '../../models/loginResponse';
 import { UsuarioSesion } from '../../models/usuarioSession';
@@ -26,7 +26,6 @@ describe('LoginComponent', () => {
       imports: [RouterModule.forRoot([])],
       declarations: [LoginComponent],
       providers: [
-        provideToastService(),
         { provide: ServiceLogin, useValue: mockServiceLogin },
         {
           provide: ActivatedRoute,

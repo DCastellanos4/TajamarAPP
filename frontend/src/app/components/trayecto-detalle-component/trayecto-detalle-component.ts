@@ -1,13 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToastService } from 'ngx-yet-another-toast-library';
 import { MiReservaDto } from '../../models/reserva';
 import { TrayectoDetalleDto } from '../../models/trayecto';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServiceReservas } from '../../services/service.reservas';
+import { ServiceSignalR } from '../../services/service.signalr';
 import { ServiceTrayectos } from '../../services/service.trayectos';
+import { ToastService } from '../../services/service.toast';
 import {
   extractApiErrorCode,
   extractApiErrorMessage,
@@ -26,14 +27,18 @@ type AccionModalDetalle = 'ELIMINAR_TRAYECTO' | 'CANCELAR_RESERVA' | 'SALIR_COLA
   styleUrl: './trayecto-detalle-component.css',
   templateUrl: './trayecto-detalle-component.html',
 })
-export class TrayectoDetalleComponent implements OnInit {
+export class TrayectoDetalleComponent implements OnInit, OnDestroy {
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
   private readonly _serviceTrayectos = inject(ServiceTrayectos);
   private readonly _serviceReservas = inject(ServiceReservas);
+  private readonly _signalr = inject(ServiceSignalR);
   private readonly _authState = inject(ServiceAuth);
   private readonly _toast = inject(ToastService);
+
+  private _trayectoSuscritoId: number | null = null;
+  private _pulseTimer: ReturnType<typeof setTimeout> | null = null;
 
   public readonly logged = this._authState.logged;
   public readonly currentUser = this._authState.currentUser;
@@ -44,6 +49,7 @@ export class TrayectoDetalleComponent implements OnInit {
   public readonly loadError = signal('');
   public readonly imageError = signal(false);
   public readonly trayecto = signal<TrayectoDetalleDto | null>(null);
+  public readonly seatsJustUpdated = signal(false);
 
   public readonly miReservaActiva = signal<MiReservaDto | null>(null);
   public readonly isProcessingAction = signal(false);
@@ -163,9 +169,49 @@ export class TrayectoDetalleComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this._signalr.onPlazasActualizadas
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((evento) => {
+        if (evento.trayectoId !== this.trayectoId()) {
+          return;
+        }
+        this.trayecto.update((actual) =>
+          actual
+            ? {
+                ...actual,
+                plazasDisponibles: evento.plazasDisponibles,
+                estado: evento.estadoTrayecto,
+              }
+            : actual
+        );
+        this.activarPulsoPlazas();
+        void this.refrescarDetalleSilencioso(evento.trayectoId);
+      });
+
+    this._signalr.onPromocionCola
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((notificacion) => {
+        const rawId = notificacion.datos['trayectoId'];
+        const id = typeof rawId === 'number' ? rawId : Number(rawId);
+        if (id === this.trayectoId()) {
+          void this.refrescarEstado(id);
+        }
+      });
+
+    this._signalr.onTrayectoCancelado
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((notificacion) => {
+        const rawId = notificacion.datos['trayectoId'];
+        const id = typeof rawId === 'number' ? rawId : Number(rawId);
+        if (id === this.trayectoId()) {
+          void this.refrescarEstado(id);
+        }
+      });
+
     this._route.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
       const id = Number(params.get('id'));
       if (!Number.isInteger(id) || id <= 0) {
+        this.actualizarSuscripcionSignalR(null);
         this.trayectoId.set(null);
         this.trayecto.set(null);
         this.miReservaActiva.set(null);
@@ -175,8 +221,17 @@ export class TrayectoDetalleComponent implements OnInit {
       }
 
       this.trayectoId.set(id);
+      this.actualizarSuscripcionSignalR(id);
       void this.cargarDetalle(id);
     });
+  }
+
+  ngOnDestroy(): void {
+    if (this._pulseTimer) {
+      clearTimeout(this._pulseTimer);
+      this._pulseTimer = null;
+    }
+    this.actualizarSuscripcionSignalR(null);
   }
 
   async cargarDetalle(id: number): Promise<void> {
@@ -211,11 +266,48 @@ export class TrayectoDetalleComponent implements OnInit {
   async refrescarEstado(id: number): Promise<void> {
     try {
       const detalle = await this._serviceTrayectos.getTrayectoPorId(id);
-      this.trayecto.set(detalle);
-      await this.cargarEstadoReservaUsuario(id);
+      if (this.trayectoId() === id) {
+        this.trayecto.set(detalle);
+        await this.cargarEstadoReservaUsuario(id);
+      }
     } catch {
       await this.cargarDetalle(id);
     }
+  }
+
+  private async refrescarDetalleSilencioso(id: number): Promise<void> {
+    try {
+      const detalle = await this._serviceTrayectos.getTrayectoPorId(id);
+      if (this.trayectoId() === id) {
+        this.trayecto.set(detalle);
+      }
+    } catch {
+      return;
+    }
+  }
+
+  private actualizarSuscripcionSignalR(nuevoId: number | null): void {
+    if (this._trayectoSuscritoId === nuevoId) {
+      return;
+    }
+    if (this._trayectoSuscritoId !== null) {
+      void this._signalr.salirDeTrayecto(this._trayectoSuscritoId);
+    }
+    this._trayectoSuscritoId = nuevoId;
+    if (nuevoId !== null) {
+      void this._signalr.unirseATrayecto(nuevoId);
+    }
+  }
+
+  private activarPulsoPlazas(): void {
+    if (this._pulseTimer) {
+      clearTimeout(this._pulseTimer);
+    }
+    this.seatsJustUpdated.set(true);
+    this._pulseTimer = setTimeout(() => {
+      this._pulseTimer = null;
+      this.seatsJustUpdated.set(false);
+    }, 1000);
   }
 
   private async cargarEstadoReservaUsuario(trayectoId: number): Promise<void> {

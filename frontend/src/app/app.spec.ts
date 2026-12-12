@@ -1,18 +1,25 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { RouterModule } from '@angular/router';
+import { RouterModule, provideRouter } from '@angular/router';
 import { App } from './app';
+import { ServiceSignalR } from './services/service.signalr';
 
 describe('App', () => {
+  const mockSignalR = {
+    iniciarConexion: () => Promise.resolve(),
+    detenerConexion: () => Promise.resolve(),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [
-        RouterModule.forRoot([])
+      declarations: [App],
+      imports: [RouterModule],
+      providers: [
+        provideRouter([]),
+        { provide: ServiceSignalR, useValue: mockSignalR },
       ],
-      declarations: [
-        App
-      ],
-    })
-      .compileComponents();
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
   });
 
   it('should create the app', () => {
@@ -21,10 +28,12 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('should render layout shell', () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
+    fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, tajamarAPP');
+    expect(compiled.querySelector('app-menu-component')).toBeTruthy();
+    expect(compiled.querySelector('app-toast-container-component')).toBeTruthy();
+    expect(compiled.querySelector('router-outlet')).toBeTruthy();
   });
 });

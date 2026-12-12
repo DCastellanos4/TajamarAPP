@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, RouterModule, convertToParamMap } from '@angular/router';
-import { ToastService, provideToastService } from 'ngx-yet-another-toast-library';
+import { ToastService } from '../../services/service.toast';
 import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { TrayectoDetalleDto } from '../../models/trayecto';
@@ -94,7 +94,6 @@ describe('TrayectoDetalleComponent', () => {
       imports: [RouterModule.forRoot([])],
       declarations: [TrayectoDetalleComponent, ConfirmModalComponent],
       providers: [
-        provideToastService(),
         { provide: ServiceTrayectos, useValue: mockService },
         { provide: ServiceReservas, useValue: mockReservasService },
         {

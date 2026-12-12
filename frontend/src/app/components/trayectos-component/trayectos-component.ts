@@ -1,8 +1,7 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Params, Router } from '@angular/router';
-import { ToastService } from 'ngx-yet-another-toast-library';
 import {
   FiltroTrayectos,
   MODALIDAD_OPCIONES,
@@ -10,7 +9,9 @@ import {
   TURNO_OPCIONES,
   TrayectoResumenDtoResultadoPaginadoDto,
 } from '../../models/trayecto';
+import { ServiceSignalR } from '../../services/service.signalr';
 import { ServiceTrayectos } from '../../services/service.trayectos';
+import { ToastService } from '../../services/service.toast';
 import {
   extractApiErrorMessage,
   formatFechaHoraEs,
@@ -26,13 +27,17 @@ import {
   styleUrl: './trayectos-component.css',
   templateUrl: './trayectos-component.html',
 })
-export class TrayectosComponent implements OnInit {
+export class TrayectosComponent implements OnInit, OnDestroy {
   private readonly _fb = inject(FormBuilder);
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
   private readonly _serviceTrayectos = inject(ServiceTrayectos);
+  private readonly _signalr = inject(ServiceSignalR);
   private readonly _toast = inject(ToastService);
+
+  private readonly _trayectosSuscritos = new Set<number>();
+  private readonly _pulseTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
   public readonly tipoTrayectoOpciones = TIPO_TRAYECTO_OPCIONES;
   public readonly modalidadOpciones = MODALIDAD_OPCIONES;
@@ -46,6 +51,7 @@ export class TrayectosComponent implements OnInit {
   public readonly paginaActual = signal(1);
   public readonly tamanoPagina = signal(9);
   public readonly failedImages = signal<Set<number>>(new Set());
+  public readonly updatedTrayectoIds = signal<Set<number>>(new Set());
 
   public readonly filtrosForm = this._fb.group({
     Origen: [''],
@@ -67,12 +73,37 @@ export class TrayectosComponent implements OnInit {
       this.actualizarContadorFiltrosAvanzados();
     });
 
+    this._signalr.onPlazasActualizadas
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((evento) => {
+        this.aplicarCambioPlazas(evento.trayectoId, evento.plazasDisponibles, evento.estadoTrayecto);
+      });
+
+    this._signalr.onTrayectoCancelado
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe((notificacion) => {
+        const rawId = notificacion.datos['trayectoId'];
+        const trayectoId = typeof rawId === 'number' ? rawId : Number(rawId);
+        if (Number.isInteger(trayectoId) && trayectoId > 0) {
+          this.aplicarEstadoTrayecto(trayectoId, 'Cancelado');
+        }
+      });
+
     this._route.queryParamMap
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((params) => {
         this.hidratarDesdeQueryParams(params);
         void this.cargarTrayectos();
       });
+  }
+
+  ngOnDestroy(): void {
+    this._pulseTimers.forEach((timer) => clearTimeout(timer));
+    this._pulseTimers.clear();
+    this._trayectosSuscritos.forEach((id) => {
+      void this._signalr.salirDeTrayecto(id);
+    });
+    this._trayectosSuscritos.clear();
   }
 
   aplicarFiltros(): void {
@@ -133,6 +164,7 @@ export class TrayectosComponent implements OnInit {
       const res = await this._serviceTrayectos.buscarTrayectos(filtro);
       this.resultado.set(res);
       this.failedImages.set(new Set());
+      this.sincronizarSuscripcionesTrayectos(res.elementos.map((t) => t.id));
     } catch (error: unknown) {
       const msg = extractApiErrorMessage(error, 'No se pudieron cargar los trayectos.');
       this.loadError.set(msg);
@@ -140,6 +172,10 @@ export class TrayectosComponent implements OnInit {
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  isRecentlyUpdated(idTrayecto: number): boolean {
+    return this.updatedTrayectoIds().has(idTrayecto);
   }
 
   marcarImagenFallida(idTrayecto: number): void {
@@ -172,6 +208,103 @@ export class TrayectosComponent implements OnInit {
 
   getTurnoTexto(turno: string | null): string {
     return getTurnoLabel(turno);
+  }
+
+  private sincronizarSuscripcionesTrayectos(idsVisibles: number[]): void {
+    const nextIds = new Set(idsVisibles);
+
+    this._trayectosSuscritos.forEach((id) => {
+      if (!nextIds.has(id)) {
+        this._trayectosSuscritos.delete(id);
+        void this._signalr.salirDeTrayecto(id);
+      }
+    });
+
+    nextIds.forEach((id) => {
+      if (!this._trayectosSuscritos.has(id)) {
+        this._trayectosSuscritos.add(id);
+        void this._signalr.unirseATrayecto(id);
+      }
+    });
+  }
+
+  private aplicarCambioPlazas(
+    trayectoId: number,
+    plazasDisponibles: number,
+    estadoTrayecto: string
+  ): void {
+    let matched = false;
+
+    this.resultado.update((actual) => {
+      if (!actual) {
+        return actual;
+      }
+      const elementos = actual.elementos.map((item) => {
+        if (item.id !== trayectoId) {
+          return item;
+        }
+        matched = true;
+        return {
+          ...item,
+          plazasDisponibles,
+          estado: estadoTrayecto,
+        };
+      });
+      return matched ? { ...actual, elementos } : actual;
+    });
+
+    if (matched) {
+      this.activarPulso(trayectoId);
+    }
+  }
+
+  private aplicarEstadoTrayecto(trayectoId: number, estado: string): void {
+    let matched = false;
+
+    this.resultado.update((actual) => {
+      if (!actual) {
+        return actual;
+      }
+      const elementos = actual.elementos.map((item) => {
+        if (item.id !== trayectoId) {
+          return item;
+        }
+        matched = true;
+        return {
+          ...item,
+          estado,
+        };
+      });
+      return matched ? { ...actual, elementos } : actual;
+    });
+
+    if (matched) {
+      this.activarPulso(trayectoId);
+    }
+  }
+
+  private activarPulso(trayectoId: number): void {
+    const prevTimer = this._pulseTimers.get(trayectoId);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+    }
+
+    this.updatedTrayectoIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(trayectoId);
+      return next;
+    });
+
+    const timer = setTimeout(() => {
+      this._pulseTimers.delete(trayectoId);
+      this.updatedTrayectoIds.update((prev) => {
+        const next = new Set(prev);
+        next.delete(trayectoId);
+        return next;
+      });
+    }, 1000);
+
+    this._pulseTimers.set(trayectoId, timer);
   }
 
   private hidratarDesdeQueryParams(params: ParamMap): void {

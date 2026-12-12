@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ToastService } from 'ngx-yet-another-toast-library';
+import { ToastService } from '../../services/service.toast';
 import {
   CrearTrayectoDto,
   DIAS_SEMANA_OPCIONES,
