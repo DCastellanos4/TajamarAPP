@@ -182,7 +182,7 @@
             } @else if (t.plazasDisponibles > 0 && t.estado === 'Activo') {
               <button
                 type="button"
-                (click)="reservarPlaza()"
+                (click)="abrirModal('RESERVAR_PLAZA')"
                 [disabled]="isProcessingAction()"
                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 disabled:opacity-60 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-all cursor-pointer"
               >

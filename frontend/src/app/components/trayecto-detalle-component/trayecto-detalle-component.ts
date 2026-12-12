@@ -18,7 +18,7 @@ import {
   getTurnoLabel,
 } from '../../utils/trayecto.helpers';
 
-type AccionModalDetalle = 'ELIMINAR_TRAYECTO' | 'CANCELAR_RESERVA' | 'SALIR_COLA' | 'UNIRSE_COLA' | null;
+type AccionModalDetalle = 'ELIMINAR_TRAYECTO' | 'CANCELAR_RESERVA' | 'SALIR_COLA' | 'UNIRSE_COLA' | 'RESERVAR_PLAZA' | null;
 
 @Component({
   selector: 'app-trayecto-detalle-component',
@@ -76,6 +76,36 @@ export class TrayectoDetalleComponent implements OnInit {
     const t = this.trayecto();
     const highlightTitle = t ? `${t.origen} → ${t.destino}` : '';
     const highlightSubtitle = t ? this.formatFecha(t.fechaHoraSalida) : '';
+
+    if (accion === 'RESERVAR_PLAZA') {
+      const infoItems: string[] = [];
+      if (t?.estimacionCoste) {
+        const costeFormateado = new Intl.NumberFormat('es-ES', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(t.estimacionCoste.costePorPlaza);
+        infoItems.push(
+          `Aportación estimada por plaza: ${costeFormateado} € (acordada por Bizum con el conductor).`
+        );
+      }
+      infoItems.push(
+        'Se bloqueará 1 plaza a tu nombre y se actualizará el contador de plazas disponibles.'
+      );
+      infoItems.push(
+        'Podrás consultar los datos de contacto o cancelar tu reserva en cualquier momento desde Mi actividad.'
+      );
+
+      return {
+        title: '¿Confirmar tu reserva de plaza?',
+        description: 'Revisa los detalles antes de reservar tu plaza en este trayecto:',
+        highlightTitle,
+        highlightSubtitle,
+        infoItems,
+        confirmText: 'Confirmar reserva',
+        loadingText: 'Reservando...',
+        variant: 'info' as const,
+      };
+    }
 
     if (accion === 'UNIRSE_COLA') {
       return {
@@ -208,38 +238,6 @@ export class TrayectoDetalleComponent implements OnInit {
     }
   }
 
-  async reservarPlaza(): Promise<void> {
-    const t = this.trayecto();
-    if (!t || this.isProcessingAction() || this.esPropietario()) {
-      return;
-    }
-
-    this.isProcessingAction.set(true);
-
-    try {
-      await this._serviceReservas.reservarPlaza(t.id);
-      this._toast.success('Tu plaza ha quedado confirmada en este trayecto.', 'Plaza reservada');
-      await this.refrescarEstado(t.id);
-    } catch (error: unknown) {
-      const code = extractApiErrorCode(error);
-      const msg = extractApiErrorMessage(error, 'No se pudo completar la reserva.');
-
-      if (code === 'PLAZAS_AGOTADAS') {
-        this._toast.warning(msg, 'Sin plazas disponibles');
-        await this.refrescarEstado(t.id);
-      } else if (code === 'RESERVA_DUPLICADA') {
-        this._toast.warning(msg, 'Reserva existente');
-        await this.refrescarEstado(t.id);
-      } else if (code === 'TRAYECTO_PROPIO') {
-        this._toast.warning(msg, 'Acción no permitida');
-      } else {
-        this._toast.error(msg, 'Error al reservar');
-      }
-    } finally {
-      this.isProcessingAction.set(false);
-    }
-  }
-
   reintentar(): void {
     const id = this.trayectoId();
     if (id) {
@@ -269,6 +267,18 @@ export class TrayectoDetalleComponent implements OnInit {
     this.isProcessingAction.set(true);
 
     try {
+      if (accion === 'RESERVAR_PLAZA') {
+        if (this.esPropietario()) {
+          this.modalAccion.set(null);
+          return;
+        }
+        await this._serviceReservas.reservarPlaza(t.id);
+        this.modalAccion.set(null);
+        this._toast.success('Tu plaza ha quedado confirmada en este trayecto.', 'Plaza reservada');
+        await this.refrescarEstado(t.id);
+        return;
+      }
+
       if (accion === 'UNIRSE_COLA') {
         if (this.esPropietario()) {
           this.modalAccion.set(null);
@@ -313,11 +323,31 @@ export class TrayectoDetalleComponent implements OnInit {
         await this.refrescarEstado(t.id);
       }
     } catch (error: unknown) {
+      if (accion === 'RESERVAR_PLAZA') {
+        const code = extractApiErrorCode(error);
+        const msg = extractApiErrorMessage(error, 'No se pudo completar la reserva.');
+        this.modalAccion.set(null);
+
+        if (code === 'PLAZAS_AGOTADAS') {
+          this._toast.warning(msg, 'Sin plazas disponibles');
+          await this.refrescarEstado(t.id);
+        } else if (code === 'RESERVA_DUPLICADA') {
+          this._toast.warning(msg, 'Reserva existente');
+          await this.refrescarEstado(t.id);
+        } else if (code === 'TRAYECTO_PROPIO') {
+          this._toast.warning(msg, 'Acción no permitida');
+        } else {
+          this._toast.error(msg, 'Error al reservar');
+        }
+        return;
+      }
+
       const fallbacks: Record<Exclude<AccionModalDetalle, null>, string> = {
         ELIMINAR_TRAYECTO: 'No se pudo eliminar el trayecto.',
         CANCELAR_RESERVA: 'No se pudo cancelar tu reserva.',
         SALIR_COLA: 'No se pudo salir de la lista de espera.',
         UNIRSE_COLA: 'No se pudo entrar en la lista de espera.',
+        RESERVAR_PLAZA: 'No se pudo completar la reserva.',
       };
       const msg = extractApiErrorMessage(error, fallbacks[accion]);
       this._toast.error(msg, 'Error');
