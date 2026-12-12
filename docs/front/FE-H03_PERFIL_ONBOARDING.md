@@ -10,7 +10,7 @@
 | :--- | :--- |
 | `frontend/src/app/models/perfil.ts` | Interfaces `PerfilApp` y `PerfilMeResponse`. |
 | `frontend/src/app/services/service.perfil.ts` | Consumo de `GET api/perfil/me` y `POST api/perfil`, extracción flexible de respuesta y sincronización de `ServiceAuth.setPerfilCompletado()`. |
-| `frontend/src/app/components/perfil-component/perfil-component.ts` | Lógica reactiva (`FormBuilder`, signals, validadores dinámicos, carga/guardado y resincronización). |
+| `frontend/src/app/components/perfil-component/perfil-component.ts` / `.spec.ts` | Lógica reactiva (`FormBuilder`, signals, validadores dinámicos, carga/guardado, resincronización y migración al `ToastService` propio). |
 | `frontend/src/app/components/perfil-component/perfil-component.html` | Cabecera de usuario, estado skeleton, tarjeta de bienvenida onboarding, formulario con selector de marca + `"Otro"`, y vista de lectura en tarjetas. |
 | `frontend/src/app/components/menu-component/menu-component.html` | Enlace desde dropdown (`Perfil`) y banner superior (`Completar registro` → `/perfil?completar=1`). |
 
@@ -90,6 +90,7 @@ stateDiagram-v2
   - El desplegable `marcaCoche` incluye 25 marcas comunes (`marcasComunes`) más `MARCA_OTRA = 'OTRO'`.
   - Al seleccionar `'OTRO'`, se muestra `marcaCochePersonalizada` con validación obligatoria (`maxLength(50)` cuando `esConductor === true`), enviando su texto en `marcaCoche` al guardar.
   - Al precargar un perfil existente (`patchFormFromPerfil`), compara sin distinguir mayúsculas/minúsculas con `marcasComunes`; si la marca guardada no está en la lista, preselecciona `'OTRO'` y rellena `marcaCochePersonalizada`.
+- **Toasts y tests:** `perfil-component.ts` y `perfil-component.spec.ts` importan `ToastService` desde `../../services/service.toast` (sin `provideToastService`).
 - **Fallback de avatar:** si `usuarioResumen()?.imagen` falla al cargar o no existe, muestra la inicial del nombre.
 
 ---
@@ -104,3 +105,4 @@ stateDiagram-v2
 | Marca de coche personalizada | Elegir `Otro (especificar marca)`, escribir `"Polestar"` y guardar | Aparece el campo extra obligatorio y el `POST` envía `"marcaCoche": "Polestar"`. |
 | Guardado sin recarga | Editar perfil existente y pulsar **Guardar perfil** | La vista de lectura muestra al instante los datos actualizados (teléfono, bio y coche), desaparece el banner del menú y se muestra `ToastService.success`. |
 | Recarga de marca poco común | Cargar perfil guardado con `marcaCoche: "Alfa Romeo"` y abrir edición | El `<select>` queda en `"Otro (especificar marca)"` y el input muestra `"Alfa Romeo"`. |
+| Tests del componente | Ejecutar `npx ng test --watch=false` | `perfil-component.spec.ts` supera los 6 tests en Vitest. |

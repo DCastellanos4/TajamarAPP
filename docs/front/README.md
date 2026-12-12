@@ -10,11 +10,12 @@ Documentación técnica del frontend de **TajamarAPP** (marca visible en la inte
 
 | Código | Documento | Estado | Descripción |
 | :--- | :--- | :--- | :--- |
-| **FE-H01** | [Setup, Arquitectura y Transversales](FE-H01_SETUP_ARQUITECTURA.md) | ✅ Completada | Stack Angular `NgModule`, Signals, Tailwind v4 dark mode, entornos, rutas, `AuthGuard`, `authInterceptor`, `SKIP_TOKEN`, `ToastService` y `ConfirmModalComponent`. |
-| **FE-H02** | [Autenticación, Login y Navegación](FE-H02_AUTH_LOGIN_MENU.md) | ✅ Completada | `ServiceAuth` (persistencia en `sessionStorage`), `ServiceLogin`, `LoginComponent` (`returnUrl`, errores y toggle de contraseña) y `MenuComponent` (sesión y banner de onboarding). |
+| **FE-H01** | [Setup, Arquitectura y Transversales](FE-H01_SETUP_ARQUITECTURA.md) | ✅ Completada | Stack Angular `NgModule`, Signals, Tailwind v4 dark mode, animaciones globales, entornos, rutas, `AuthGuard`, `authInterceptor`, `SKIP_TOKEN`, `ToastService` propio, `ToastContainerComponent`, `notification-sound.ts` y `ConfirmModalComponent`. |
+| **FE-H02** | [Autenticación, Login y Navegación](FE-H02_AUTH_LOGIN_MENU.md) | ✅ Completada | `ServiceAuth` (persistencia en `sessionStorage` + `token` / `getToken()`), `ServiceLogin`, `LoginComponent` (`returnUrl`, errores y toggle de contraseña) y `MenuComponent` (sesión y banner de onboarding). |
 | **FE-H03** | [Perfil Extendido y Onboarding](FE-H03_PERFIL_ONBOARDING.md) | ✅ Completada | `ServicePerfil`, `PerfilApp` / `PerfilMeResponse`, `PerfilComponent` (onboarding, lectura, edición, validadores dinámicos de conductor y selector de marca con opción `"Otro"`). |
-| **FE-H04** | [Módulo de Trayectos (CRUD y Buscador)](FE-H04_MODULO_TRAYECTOS.md) | ✅ Completada | `ServiceTrayectos` (incluidos `mis-viajes` y `pasajeros`), DTOs y helpers (`Manana`, `getTurnoLabel`, `extractApiErrorCode`), listado paginado con sync en URL (`/trayectos`), detalle con privacidad Bizum y `ConfirmModalComponent` (`/trayectos/:id`), y formulario crear/editar (`/trayectos/nuevo`, `/trayectos/:id/editar`). |
-| **FE-H05** | [Reservas, Cola de Espera FIFO y Mi Actividad](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md) | ✅ Completada | `ServiceReservas`, modelos de reserva/pasajeros, `ConfirmModalComponent` (`danger`/`warning`/`info`), reserva/cola con modal informativo previo en `/trayectos/:id` y panel `/mi-actividad` con pestañas, histórico, desplegable de pasajeros y refresco sincronizado. |
+| **FE-H04** | [Módulo de Trayectos (CRUD y Buscador)](FE-H04_MODULO_TRAYECTOS.md) | ✅ Completada | `ServiceTrayectos` (incluidos `mis-viajes` y `pasajeros`), DTOs y helpers (`Manana`, `getTurnoLabel`, `extractApiErrorCode`), listado paginado con sync en URL y plazas en vivo (`/trayectos`), detalle con privacidad Bizum, pulso reactivo y `ConfirmModalComponent` (`/trayectos/:id`), y formulario crear/editar (`/trayectos/nuevo`, `/trayectos/:id/editar`). |
+| **FE-H05** | [Reservas, Cola de Espera FIFO y Mi Actividad](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md) | ✅ Completada | `ServiceReservas`, modelos de reserva/pasajeros, `ConfirmModalComponent` (`danger`/`warning`/`info`), reserva/cola con modal de confirmación en `/trayectos/:id` y panel `/mi-actividad` con pestañas, histórico, desplegable de pasajeros y sincronización reactiva con SignalR. |
+| **FE-H06** | [Notificaciones en Tiempo Real (SignalR), Toasts y Audio](FE-H06_SIGNALR_NOTIFICACIONES_TOASTS.md) | ✅ Completada | `ServiceSignalR` (conexión automática por sesión, reconexión y re-suscripción con conteo de referencias), `ToastService` propio, `ToastContainerComponent` animado, chime Web Audio API silenciable (`localStorage`) y pulso visual de plazas en vivo. |
 
 ---
 
@@ -23,12 +24,15 @@ Documentación técnica del frontend de **TajamarAPP** (marca visible en la inte
 | Tecnología / Librería | Versión (`package.json`) | Uso en el proyecto |
 | :--- | :--- | :--- |
 | **Angular** (`@angular/core`, `common`, `forms`, `router`, `platform-browser`) | `^22.2.0` | Framework SPA con arquitectura `NgModule` (`standalone: false`), `signal()`, `computed()` y `ReactiveFormsModule`. |
-| **RxJS** | `~7.8.0` | Manejo reactivo de rutas/formularios y conversión a promesas con `firstValueFrom`. |
-| **Tailwind CSS** (`tailwindcss`, `@tailwindcss/postcss`) | `^4.1.12` | Sistema de estilos utility-first importado vía `@import 'tailwindcss';` en `frontend/src/styles.css`. |
-| **ngx-yet-another-toast-library** | `^22.1.0` | Notificaciones toast globales (`provideToastService` + `ToastService`) adaptadas con `data-bs-theme="dark"`. |
+| **RxJS** | `~7.8.0` | Manejo reactivo de rutas/formularios, streams de eventos SignalR y conversión a promesas con `firstValueFrom`. |
+| **Tailwind CSS** (`tailwindcss`, `@tailwindcss/postcss`) | `^4.1.12` | Sistema de estilos utility-first importado vía `@import 'tailwindcss';` en `frontend/src/styles.css`, junto a `@keyframes` propios para toasts y pulso de plazas. |
+| **@microsoft/signalr** | *(instalado vía npm)* | Cliente WebSocket / SSE / Long Polling para `/hubs/notificaciones` con autenticación JWT y reconexión automática. |
+| **Web Audio API** | Nativa del navegador | Síntesis de *chime* sutil para alertas en vivo sin ficheros `.mp3` (`utils/notification-sound.ts`). |
 | **TypeScript** | `~6.0.2` | Tipado estricto (`noImplicitOverride`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `strictInjectionParameters`, `strictInputAccessModifiers`). |
-| **Vitest & jsdom** | `^5.0.0` / `^30.0.0` | Tests unitarios ejecutados mediante `@angular/build:unit-test` (`ng test`). |
+| **Vitest & jsdom** | `^5.0.0` *(runtime `5.1.1`)* / `^30.0.0` | Tests unitarios ejecutados mediante `@angular/build:unit-test` (`ng test`). |
 | **Prettier** | `^3.8.1` | Formateo (`printWidth: 100`, `singleQuote: true`, parser `angular` para `.html`). |
+
+> **`ngx-yet-another-toast-library` fue desinstalada** y reemplazada completamente por `ToastService` (`services/service.toast.ts`) y `ToastContainerComponent` (`components/toast-container-component/`).
 
 ---
 
@@ -45,14 +49,19 @@ npm start
 # o: npx ng serve
 
 # 3. Compilación de producción (salida en frontend/dist/tajamarAPP)
-npm run build
+npx ng build
 
 # 4. Ejecutar tests unitarios (Vitest)
 npm test
+# o una sola pasada sin watch:
+npx ng test --watch=false
 ```
 
 - **URL local habitual de desarrollo:** `http://localhost:4200/`
 - **Backend esperado (`apiPropia`):** `http://localhost:5050/` (configurado en `frontend/src/environments/environment.ts` y `environment.development.ts`).
+- **Hub SignalR derivado de `apiPropia`:** `ws://localhost:5050/hubs/notificaciones` (en producción debe ir sobre `https://` / `wss://`).
+- **Último build verificado:** `660.41 kB` iniciales (`main`: `592.37 kB`, `styles`: `68.04 kB`) — *warning* por superar el presupuesto inicial de `500.00 kB` en `160.41 kB` (límite de error: `1 MB`).
+- **Tests unitarios:** `16` archivos `.spec.ts` / `37` tests en Vitest.
 
 ---
 
@@ -60,15 +69,15 @@ npm test
 
 | Módulo / Funcionalidad | Estado real | Notas sobre el código actual |
 | :--- | :--- | :--- |
-| **Arquitectura base, HTTP Interceptor, Toasts y Modal reutilizable** | ✅ Implementado | `AppModule`, `AppRoutingModule`, `AuthGuard`, `authInterceptor`, `SKIP_TOKEN`, `ToastService`, `ConfirmModalComponent` (`danger`, `warning`, `info`). |
+| **Arquitectura base, HTTP Interceptor, Toasts propios y Modal reutilizable** | ✅ Implementado | `AppModule`, `AppRoutingModule`, `AuthGuard`, `authInterceptor`, `SKIP_TOKEN`, `ToastService`, `ToastContainerComponent`, `notification-sound.ts`, `ConfirmModalComponent` (`danger`, `warning`, `info`). |
 | **Autenticación, Login y Menú** | ✅ Implementado | `ServiceAuth`, `ServiceLogin`, `LoginComponent`, `MenuComponent`. *(Detalle: el enlace `/crear-usuario` en `login-component.html` apunta a una ruta no definida).* |
 | **Perfil Extendido y Onboarding** | ✅ Implementado | `ServicePerfil`, `PerfilComponent` (soporta perfil nuevo, lectura y edición con datos de vehículo). |
-| **Trayectos (Listado, Detalle, Crear, Editar, Borrar)** | ✅ Implementado | `ServiceTrayectos`, `TrayectosComponent`, `TrayectoDetalleComponent`, `CrearTrayectosComponent`. |
-| **Reservas y Cola de Espera FIFO** | ✅ Implementado | `ServiceReservas`, `models/reserva.ts`, acciones en `TrayectoDetalleComponent` (incluye manejo de errores `409` y modal informativo previo antes de unirse a la cola) y gestión en `/mi-actividad`. |
-| **Mi Actividad** (`/mi-actividad`, `mis-viajes`, `pasajeros`) | ✅ Implementado | `MiActividadComponent` con pestañas `?tab=reservas|viajes`, toggle Activas/Histórico, desplegable de pasajeros y cola con contacto rápido y refresco sincronizado sin F5. |
+| **Trayectos (Listado, Detalle, Crear, Editar, Borrar)** | ✅ Implementado | `ServiceTrayectos`, `TrayectosComponent`, `TrayectoDetalleComponent`, `CrearTrayectosComponent` con suscripción reactiva a plazas y estado. |
+| **Reservas y Cola de Espera FIFO** | ✅ Implementado | `ServiceReservas`, `models/reserva.ts`, acciones en `TrayectoDetalleComponent` (incluye manejo de errores `409` y modales de confirmación para reserva y cola) y gestión en `/mi-actividad`. |
+| **Mi Actividad** (`/mi-actividad`, `mis-viajes`, `pasajeros`) | ✅ Implementado | `MiActividadComponent` con pestañas `?tab=reservas|viajes`, toggle Activas/Histórico, desplegable de pasajeros/cola con contacto rápido y refresco automático vía SignalR. |
+| **Notificaciones SignalR (`/hubs/notificaciones`)** | ✅ Implementado | `ServiceSignalR`, conexión/desconexión automática en `App` (`effect()`), reconexión transparente, re-suscripción a grupos `trayecto_{id}`, toasts animados en vivo con sonido silenciable y pulso visual de plazas sin recargar. *(Pendientes en backend: emitir `PlazasActualizadas` al cancelar o editar `PlazasTotales` en `TrayectoService.cs`).* |
 | **Home / Eventos** (`/`, `/crear-evento`) | ⏳ Pendiente / No implementado | `HomeComponent` y `CrearEventoComponent` solo contienen plantilla scaffold (`works!`). No existe consumo de `/api/eventos`. |
 | **Valoraciones y Reseñas** | ⏳ Pendiente / No implementado | Solo se muestran los campos de media y total recibidos en `TrayectoResumenDto` y `TrayectoDetalleDto`. |
-| **Notificaciones SignalR (`/hubs/notificaciones`)** | ⏳ Pendiente / No implementado | `@microsoft/signalr` no está instalado ni integrado; la actualización en *Mi actividad* es manual o por acción del usuario. |
 | **Alertas S.O.S / Rankings / Medallas** | ⏳ Pendiente / No implementado | Sin implementación en el frontend. |
 
 ---
@@ -79,9 +88,9 @@ npm test
 | :--- | :--- | :--- | :--- |
 | `/` (`""`) | `HomeComponent` | Pública | ⏳ Pendiente / No implementado (scaffold) |
 | `/login` | `LoginComponent` | Pública | ✅ Implementado |
-| `/trayectos` | `TrayectosComponent` | Pública | ✅ Implementado |
+| `/trayectos` | `TrayectosComponent` | Pública *(escucha plazas en vivo si hay sesión)* | ✅ Implementado |
 | `/trayectos/nuevo` | `CrearTrayectosComponent` (creación) | `AuthGuard` | ✅ Implementado |
-| `/trayectos/:id` | `TrayectoDetalleComponent` | Pública *(acciones de reserva/cola/propietario requieren sesión)* | ✅ Implementado |
+| `/trayectos/:id` | `TrayectoDetalleComponent` | Pública *(acciones de reserva/cola/propietario y SignalR requieren sesión)* | ✅ Implementado |
 | `/trayectos/:id/editar` | `CrearTrayectosComponent` (edición) | `AuthGuard` | ✅ Implementado |
 | `/publicar` | Redirección → `/trayectos/nuevo` | — | ✅ Implementado (`pathMatch: 'full'`) |
 | `/perfil` | `PerfilComponent` | `AuthGuard` | ✅ Implementado |
@@ -92,9 +101,9 @@ npm test
 
 ---
 
-## 🌐 Resumen de Endpoints Consumidos por el Frontend
+## 🌐 Resumen de Endpoints y Hub Consumidos por el Frontend
 
-| Método | Endpoint | Servicio | Autenticación | Estado |
+| Protocolo / Método | Endpoint | Servicio | Autenticación | Estado |
 | :--- | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/login` | `ServiceLogin` | `Público / SKIP_TOKEN` | ✅ Integrado |
 | `GET` | `/api/perfil/me` | `ServicePerfil` | `Bearer JWT` | ✅ Integrado |
@@ -112,3 +121,4 @@ npm test
 | `GET` | `/api/reservas/mis-reservas` | `ServiceReservas` | `Bearer JWT` | ✅ Integrado |
 | `DELETE` | `/api/reservas/{id}` | `ServiceReservas` | `Bearer JWT` | ✅ Integrado |
 | `DELETE` | `/api/reservas/cola/{idCola}` | `ServiceReservas` | `Bearer JWT` | ✅ Integrado |
+| `WS` / `SSE` / `LP` | `/hubs/notificaciones` | `ServiceSignalR` | `Bearer JWT` (`negotiate`) + `?access_token=` | ✅ Integrado |

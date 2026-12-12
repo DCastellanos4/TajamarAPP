@@ -2,8 +2,8 @@
 
 ## 📌 Resumen de la Tarea
 - **Responsable:** Harry Floresca
-- **Estado:** ✅ Completada *(los flujos de reservas, cola FIFO y vista `/mi-actividad` están documentados en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md))*
-- **Objetivo:** Permitir a cualquier usuario explorar trayectos diarios de clase o desplazamientos a eventos con filtros sincronizados en la URL y consultar su detalle (incluida estimación de coste y Bizum), y permitir a los conductores autenticados publicar, editar y cancelar sus propios trayectos, además de exponer los métodos de consulta de sus viajes publicados y pasajeros.
+- **Estado:** ✅ Completada *(reservas/cola FIFO y `/mi-actividad` en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md); actualizaciones reactivas SignalR y toasts propios en [FE-H06](FE-H06_SIGNALR_NOTIFICACIONES_TOASTS.md))*
+- **Objetivo:** Permitir a cualquier usuario explorar trayectos diarios de clase o desplazamientos a eventos con filtros sincronizados en la URL, ver cambios de plazas y estado en tiempo real sin recargar, consultar el detalle (incluida estimación de coste y Bizum), y permitir a los conductores autenticados publicar, editar y cancelar sus propios trayectos.
 
 ### Archivos principales
 | Archivo | Responsabilidad |
@@ -12,10 +12,9 @@
 | `frontend/src/app/utils/trayecto.helpers.ts` | Extracción de errores API (con mensaje `404` parametrizable), `extractApiErrorCode`, formateo de fechas (`es-ES`), conversión ISO local sin `Z`, parseo/serialización de `diasSemana`, `getTurnoLabel`, `getReservaEstadoBadge` y `buildWhatsAppUrl`. |
 | `frontend/src/app/services/service.trayectos.ts` | Cliente HTTP para búsqueda paginada, detalle, cálculo de coste, creación, edición, borrado, `getMisViajes()` y `getPasajerosTrayecto(id)`. |
 | `frontend/src/app/components/confirm-modal-component/` | Modal dark mode reutilizable usado para eliminar trayectos y gestionar confirmaciones/información de reservas y cola. |
-| `frontend/src/app/components/trayectos-component/trayectos-component.ts` / `.html` | Listado paginado `/trayectos`, filtros básicos + panel avanzado, sync con `queryParams`, etiqueta de turno formateada con `getTurnoTexto()` y tarjetas enlazadas al detalle. |
-| `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.ts` / `.html` | Detalle `/trayectos/:id`, privacidad de `telefonoBizum`, vista `404`, acciones de propietario (incluyendo enlace a *Ver pasajeros*), integración de reservas/cola (`ServiceReservas`) y `ConfirmModalComponent` controlado por `modalAccion`. |
-| `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.spec.ts` | Tests Vitest actualizados con `ConfirmModalComponent`, mock de `ServiceReservas` y llamadas a `abrirModal('ELIMINAR_TRAYECTO')`, `modalAccion()` y `confirmarModal()`. |
-| `frontend/src/app/components/crear-trayectos-component/crear-trayectos-component.ts` / `.html` | Formulario único para `/trayectos/nuevo` (validación previa de perfil conductor) y `/trayectos/:id/editar` (propiedad, campos bloqueados y calculadora manual). |
+| `frontend/src/app/components/trayectos-component/trayectos-component.ts` / `.html` / `.spec.ts` | Listado paginado `/trayectos`, filtros básicos + panel avanzado, sync con `queryParams`, suscripción SignalR a grupos `trayecto_{id}` visibles, pulso visual `.animate-seat-pulse` (`isRecentlyUpdated(trayecto.id)`) y migración a `ToastService` propio. |
+| `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.ts` / `.html` / `.spec.ts` | Detalle `/trayectos/:id`, privacidad de `telefonoBizum`, vista `404`, acciones de propietario, reservas/cola (`ServiceReservas`), `ConfirmModalComponent` (`modalAccion` incl. `'RESERVAR_PLAZA'`), suscripción SignalR al trayecto abierto, pulso `seatsJustUpdated()` y refresco silencioso. |
+| `frontend/src/app/components/crear-trayectos-component/crear-trayectos-component.ts` / `.html` / `.spec.ts` | Formulario único para `/trayectos/nuevo` (validación previa de perfil conductor) y `/trayectos/:id/editar` (propiedad, campos bloqueados y calculadora manual). Migrado a `ToastService` propio. |
 | `frontend/src/app/app-routing-module.ts` | Rutas `/trayectos`, `/trayectos/nuevo`, `/trayectos/:id`, `/trayectos/:id/editar` y redirección `/publicar` → `/trayectos/nuevo`. |
 
 ---
@@ -26,22 +25,30 @@
 Las opciones de selección y estados están centralizados en `models/trayecto.ts`:
 - `TIPO_TRAYECTO_OPCIONES`: `'Puntual'`, `'Recurrente'`.
 - `MODALIDAD_OPCIONES`: `'SoloIda'`, `'SoloVuelta'`, `'IdaYVuelta'`.
-- `TURNO_OPCIONES`: `{ value: 'Manana', label: 'Mañana' }`, `{ value: 'Tarde', label: 'Tarde' }`. *(Se cambió `value` a `'Manana'` sin `ñ` para coincidir con el backend en los filtros).*
+- `TURNO_OPCIONES`: `{ value: 'Manana', label: 'Mañana' }`, `{ value: 'Tarde', label: 'Tarde' }`. *(Se usa `'Manana'` sin `ñ` para coincidir con el backend en los filtros).*
 - `DIAS_SEMANA_OPCIONES`: códigos `'L'`, `'M'`, `'X'`, `'J'`, `'V'`, `'S'`, `'D'` (`Lunes`..`Domingo`).
 - `ESTADO_TRAYECTO_ESTILOS`: estilos para `'Activo'`, `'Completo'`, `'Cancelado'`, `'Finalizado'`, `'NoDisponible'` y fallback neutro en `getEstadoBadge()`.
 
 Para la presentación visual, `getTurnoLabel()` (expuesto en componentes como `getTurnoTexto()`) normaliza tanto `'Manana'` como `'Mañana'` a `'Mañana'`.
 
-### 2. Listado y sincronización con la URL (`TrayectosComponent`)
+### 2. Listado, URL y plazas en vivo (`TrayectosComponent`)
 - `ngOnInit()` se suscribe a `this._route.queryParamMap` (`takeUntilDestroyed`) para hidratar el `FormGroup` de filtros (`Origen`, `Destino`, `Fecha`, `SoloConPlazas`, `TipoTrayecto`, `Modalidad`, `Turno`, `EventoId`), `paginaActual` (mínimo `1`, default `1`) y `tamanoPagina` (`1..100`, default `9`).
-- Cualquier búsqueda, cambio de toggle `SoloConPlazas`, limpieza o cambio de página actualiza la URL con `this._router.navigate([], { relativeTo: this._route, queryParams })`, manteniendo sincronizada la barra de direcciones y el historial del navegador.
+- Cualquier búsqueda, cambio de toggle `SoloConPlazas`, limpieza o cambio de página actualiza la URL con `this._router.navigate([], { relativeTo: this._route, queryParams })`.
 - El botón **Más filtros** muestra el contador de filtros avanzados activos (`filtrosAvanzadosActivos()`) y se abre automáticamente si la URL llega con alguno de ellos aplicado.
+- **Tiempo real (SignalR):**
+  - `sincronizarSuscripcionesTrayectos(ids)` se une a los grupos `trayecto_{id}` visibles y sale de los que desaparecen al filtrar, paginar o destruir el componente (`ngOnDestroy()`).
+  - Escucha `onPlazasActualizadas` (actualiza `plazasDisponibles` y `estado` de forma inmutable) y `onTrayectoCancelado` (actualiza `estado` a `'Cancelado'`).
+  - Dispara `activarPulso(trayectoId)` (1 s) para aplicar `[class.animate-seat-pulse]="isRecentlyUpdated(trayecto.id)"` al badge de plazas en `trayectos-component.html`.
 
-### 3. Detalle, privacidad, acciones y borrado (`TrayectoDetalleComponent`)
+### 3. Detalle, privacidad, acciones y tiempo real (`TrayectoDetalleComponent`)
 - Lee `:id` desde `ActivatedRoute.paramMap`. Si no es un entero positivo o el backend responde `404`, activa `notFound` y muestra la pantalla `404`.
 - Calcula `esPropietario` con `computed()`: `Boolean(this.logged() && t && user && user.idUsuario === t.conductor.idUsuario)`.
-- Sustituye el antiguo modal embebido (`mostrarModalEliminar`) por el componente compartido `<app-confirm-modal-component>` gestionado mediante el signal `modalAccion` (`'ELIMINAR_TRAYECTO' | 'CANCELAR_RESERVA' | 'SALIR_COLA' | 'UNIRSE_COLA' | null`), `abrirModal()`, `cerrarModal()`, `confirmarModal()` y `modalConfig`.
-- Para el propietario oculta los botones de *Reservar* y *Cola de espera* y muestra *Editar*, *Eliminar* (solo si `trayectoDisponibleParaReservas()`) y *Ver pasajeros* (`/mi-actividad?tab=viajes`). El flujo de reservas y cola para pasajeros se detalla en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md).
+- Usa `<app-confirm-modal-component>` gestionado mediante el signal `modalAccion` (`'ELIMINAR_TRAYECTO' | 'CANCELAR_RESERVA' | 'SALIR_COLA' | 'UNIRSE_COLA' | 'RESERVAR_PLAZA' | null`), `abrirModal()`, `cerrarModal()`, `confirmarModal()` y `modalConfig`.
+- Para el propietario oculta *Reservar* y *Cola de espera* y muestra *Editar*, *Eliminar* (solo si `trayectoDisponibleParaReservas()`) y *Ver pasajeros* (`/mi-actividad?tab=viajes`).
+- **Tiempo real (SignalR):**
+  - Mantiene suscripción al grupo `trayecto_{id}` abierto (`actualizarSuscripcionSignalR`).
+  - Ante `onPlazasActualizadas` coincidente con `trayectoId()`, actualiza `plazasDisponibles`/`estado` al instante, activa el pulso `[class.animate-seat-pulse]="seatsJustUpdated()"` y lanza `refrescarDetalleSilencioso(id)`.
+  - Ante `onPromocionCola` o `onTrayectoCancelado` coincidentes, ejecuta `refrescarEstado(id)` para sincronizar también `miReservaActiva`.
 
 ### 4. Formulario dual Crear / Editar (`CrearTrayectosComponent`)
 ```mermaid
@@ -79,26 +86,25 @@ flowchart TD
   - Toda la tarjeta enlaza a `/trayectos/:id`. No incluye botones de *Editar* ni *Eliminar* porque `TrayectoResumenDto` no expone `conductorIdUsuario`.
   - Oculta la insignia de estrellas si `conductorTotalResenas === 0 || conductorPuntuacionMedia === null`.
   - Muestra el turno con `getTurnoTexto()` (`'Manana'` → `'Mañana'`).
-  - Estados cubiertos: skeleton de carga (6 tarjetas), error con reintento, estado vacío con acciones rápidas (*Limpiar filtros* / *Publicar trayecto*) y paginación *Anterior* / *Siguiente*.
+  - Estados cubiertos: skeleton de carga (6 tarjetas), error con reintento, estado vacío con acciones rápidas y paginación *Anterior* / *Siguiente*.
 - **Detalle (`/trayectos/:id`):**
   - **Privacidad de `telefonoBizum`:** si `!logged()`, oculta el teléfono y muestra un aviso con enlace a `/login?returnUrl=/trayectos/:id`.
   - **Acciones de propietario:** solo visibles cuando `logged()` y `currentUser()?.idUsuario === trayecto.conductor.idUsuario`.
-  - **Reservas y cola de espera:** integradas con `ServiceReservas` y `ConfirmModalComponent` (documentadas en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md)).
+  - **Binding pendiente detectado en `trayecto-detalle-component.html`:** `<app-confirm-modal-component>` debe enlazar `[infoItems]="modalConfig().infoItems"` para renderizar la lista informativa en los modales `RESERVAR_PLAZA` y `UNIRSE_COLA`.
 - **Helpers de error (`trayecto.helpers.ts`):**
-  - `extractApiErrorMessage(error, fallback, notFoundMessage)` parametriza el mensaje para HTTP `404` (por defecto `'No se ha encontrado el recurso solicitado.'`) para no mostrar textos específicos de trayectos al fallar reservas o salidas de cola.
-  - `extractApiErrorCode(error)` devuelve `body['code']` si existe (usado para los conflictos `409` en reservas).
+  - `extractApiErrorMessage(error, fallback, notFoundMessage)` parametriza el mensaje para HTTP `404`.
+  - `extractApiErrorCode(error)` devuelve `body['code']` si existe (usado para conflictos `409` en reservas).
 - **Formulario Crear / Editar (`/trayectos/nuevo` y `/trayectos/:id/editar`):**
   - `origen`: obligatorio, máx. 150 caracteres; botón rápido `"Usar Tajamar"`.
   - `destino`: opcional (`null` si queda vacío) en creación; **obligatorio** (máx. 150 caracteres) en edición; botón rápido `"Usar Tajamar"`.
   - `fechaHoraSalida`: `datetime-local`; en creación bloquea fechas anteriores (`fechaFuturaValidator` y atributo `min`); siempre se serializa como ISO local sin `Z` (`YYYY-MM-DDTHH:mm:ss`).
-  - `plazasTotales`: entero entre `1` y `9` (precargado con `perfilApp.plazasCoche` en creación; el máximo real del vehículo lo valida el backend devolviendo `400` con `mensaje`).
+  - `plazasTotales`: entero entre `1` y `9` (precargado con `perfilApp.plazasCoche` en creación).
   - `diasSemana`: chips interactivos (`L`..`D`), visibles y obligatorios (`>= 1` día) solo cuando `tipoTrayecto !== 'Puntual'`; serializados en formato `"L,M,X,J,V"` (y `null` si es `'Puntual'`).
-  - **Campos bloqueados en edición:** `tipoTrayecto`, `eventoId` y `estado` no pertenecen a `EditarTrayectoDto`, por lo que se muestran como chips informativos de solo lectura.
+  - **Campos bloqueados en edición:** `tipoTrayecto`, `eventoId` y `estado` se muestran como chips informativos de solo lectura.
   - **Cálculo de coste estimado:** botón manual *Calcular coste estimado* deshabilitado si falta `origen` o `destino`.
-- **Tests unitarios (`trayecto-detalle-component.spec.ts`):**
-  - Configura `declarations: [TrayectoDetalleComponent, ConfirmModalComponent]` y provee un mock de `ServiceReservas`.
-  - Verifica privacidad de `telefonoBizum` sin sesión, estado `404` y flujo de borrado del propietario mediante `abrirModal('ELIMINAR_TRAYECTO')`, `modalAccion()` y `confirmarModal()`.
-- **Pendiente explícito (fuera de alcance actual):** reseñas/valoraciones, alertas S.O.S., SignalR y selector dinámico desde `/api/eventos` (`eventoId` es un input numérico manual).
+- **Tests unitarios:** `trayectos-component.spec.ts`, `crear-trayectos-component.spec.ts` y `trayecto-detalle-component.spec.ts` actualizados sin `provideToastService` y usando `services/service.toast.ts`.
+- **Observación backend (pendiente de David):** `EditarTrayectoAsync` en `TrayectoService.cs` no emite `NotificarPlazasActualizadasAsync` al cambiar `PlazasTotales` ni recalcula `Estado` si estaba en `Completo`; `CancelarTrayectoAsync` avisa con `NotificarTrayectoCanceladoAsync` a pasajeros/cola, pero tampoco emite `NotificarPlazasActualizadasAsync` al grupo `trayecto_{id}`.
+- **Pendiente explícito (fuera de alcance actual):** reseñas/valoraciones, alertas S.O.S. y selector dinámico desde `/api/eventos` (`eventoId` es un input numérico manual).
 
 ---
 
@@ -107,10 +113,11 @@ flowchart TD
 | Escenario | Acción / Entrada | Resultado esperado |
 | :--- | :--- | :--- |
 | Búsqueda con filtros y URL | Filtrar en `/trayectos` por origen, turno *Mañana* y activar *Solo con plazas* | La URL envía `Turno=Manana`, las tarjetas muestran `Turno Mañana`, el contador de *Más filtros* refleja el número activo y al recargar mantiene resultados y página. |
+| Actualización reactiva en listado | Dejar al conductor en `/trayectos` y reservar/liberar plaza (sin cola) desde otra ventana | El badge de plazas de la tarjeta se actualiza al instante y muestra el pulso visual `.animate-seat-pulse` sin recargar. |
+| Actualización reactiva en detalle | Dejar una ventana en `/trayectos/:id` y reservar/cancelar desde otra | El contador de plazas libres se actualiza con `.animate-seat-pulse` y refresca el detalle en segundo plano. |
 | Privacidad de `telefonoBizum` | Abrir `/trayectos/:id` sin sesión iniciada y luego con sesión | Sin sesión oculta `telefonoBizum` y enlaza a `/login?returnUrl=/trayectos/:id`; autenticado lo muestra. |
 | Creación sin perfil de conductor | Entrar a `/trayectos/nuevo` con `esConductor: false` o sin perfil | El formulario queda bloqueado y muestra CTA hacia `/perfil?completar=1`. |
 | Trayecto recurrente con chips | Seleccionar `Recurrente`, elegir días `L`, `X`, `V` y fecha futura | Si no hay días seleccionados bloquea el envío; al seleccionar envía `diasSemana: "L,X,V"` y `fechaHoraSalida` sin `Z`. |
-| Exceder plazas del coche | Indicar `plazasTotales` superior a `plazasCoche` del perfil | El backend responde `400` y la UI muestra el `mensaje` exacto en alerta inline y `ToastService.error`. |
 | Edición con campos bloqueados | Abrir `/trayectos/:id/editar` siendo el propietario | Muestra `tipoTrayecto`, `estado` y `eventoId` bloqueados, exige `destino` obligatorio y guarda mediante `PUT`. |
-| Borrado con `ConfirmModalComponent` | Pulsar *Eliminar* en `/trayectos/:id` siendo propietario y confirmar | Se abre el modal reutilizable en variante `danger` con ruta y fecha; al confirmar ejecuta `DELETE`, muestra toast y redirige a `/trayectos`. |
-| Tests del componente de detalle | Ejecutar `npm test` en `frontend/` | `trayecto-detalle-component.spec.ts` compila y supera los 3 tests en Vitest. |
+| Borrado con `ConfirmModalComponent` | Pulsar *Eliminar* en `/trayectos/:id` siendo propietario y confirmar | Se abre el modal `danger`; al confirmar ejecuta `DELETE`, muestra toast y redirige a `/trayectos`. |
+| Tests del módulo | Ejecutar `npx ng test --watch=false` en `frontend/` | `trayectos-component.spec.ts`, `crear-trayectos-component.spec.ts` y `trayecto-detalle-component.spec.ts` pasan en Vitest. |
