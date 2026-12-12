@@ -10,7 +10,7 @@ export const MODALIDAD_OPCIONES = [
 ] as const;
 
 export const TURNO_OPCIONES = [
-  { value: 'Mañana', label: 'Mañana' },
+  { value: 'Manana', label: 'Mañana' },
   { value: 'Tarde', label: 'Tarde' },
 ] as const;
 

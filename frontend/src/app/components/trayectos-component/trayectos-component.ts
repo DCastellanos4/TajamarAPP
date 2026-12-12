@@ -17,6 +17,7 @@ import {
   getDiasSemanaLabels,
   getEstadoBadge,
   getModalidadLabel,
+  getTurnoLabel,
 } from '../../utils/trayecto.helpers';
 
 @Component({
@@ -167,6 +168,10 @@ export class TrayectosComponent implements OnInit {
 
   getDiasBadges(diasSemana: string | null): string[] {
     return getDiasSemanaLabels(diasSemana);
+  }
+
+  getTurnoTexto(turno: string | null): string {
+    return getTurnoLabel(turno);
   }
 
   private hidratarDesdeQueryParams(params: ParamMap): void {

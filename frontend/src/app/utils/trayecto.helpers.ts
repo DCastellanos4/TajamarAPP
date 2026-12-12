@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ESTADO_RESERVA_ESTILOS } from '../models/reserva';
 import {
   DIAS_SEMANA_OPCIONES,
   ESTADO_TRAYECTO_ESTILOS,
@@ -20,7 +21,11 @@ const MODALIDAD_LABELS = new Map<string, string>(
   MODALIDAD_OPCIONES.map((m) => [m.value.toLowerCase(), m.label])
 );
 
-export function extractApiErrorMessage(error: unknown, fallback: string): string {
+export function extractApiErrorMessage(
+  error: unknown,
+  fallback: string,
+  notFoundMessage = 'No se ha encontrado el recurso solicitado.'
+): string {
   if (error instanceof HttpErrorResponse) {
     if (typeof error.error === 'string' && error.error.trim()) {
       return error.error;
@@ -50,10 +55,18 @@ export function extractApiErrorMessage(error: unknown, fallback: string): string
       return 'No tienes permisos para realizar esta acción.';
     }
     if (error.status === 404) {
-      return 'No se ha encontrado el trayecto solicitado.';
+      return notFoundMessage;
     }
   }
   return fallback;
+}
+
+export function extractApiErrorCode(error: unknown): string | null {
+  if (error instanceof HttpErrorResponse && error.error && typeof error.error === 'object') {
+    const code = (error.error as Record<string, unknown>)['code'];
+    return typeof code === 'string' && code.trim() ? code.trim() : null;
+  }
+  return null;
 }
 
 export function formatFechaHoraEs(isoString: string | null | undefined): string {
@@ -108,6 +121,21 @@ export function getModalidadLabel(modalidad: string | null | undefined): string 
   return MODALIDAD_LABELS.get(modalidad.toLowerCase()) ?? modalidad;
 }
 
+export function getTurnoLabel(turno: string | null | undefined): string {
+  const value = turno?.trim() ?? '';
+  if (!value) {
+    return '';
+  }
+  const lower = value.toLowerCase();
+  if (lower === 'manana' || lower === 'mañana') {
+    return 'Mañana';
+  }
+  if (lower === 'tarde') {
+    return 'Tarde';
+  }
+  return value;
+}
+
 export function getEstadoBadge(
   estado: string | null | undefined,
   plazasDisponibles?: number
@@ -118,6 +146,19 @@ export function getEstadoBadge(
   }
   if (plazasDisponibles === 0) {
     return ESTADO_TRAYECTO_ESTILOS['Completo'];
+  }
+  return {
+    label: key || 'Desconocido',
+    classes: 'bg-slate-800/80 border-slate-700/80 text-slate-300',
+  };
+}
+
+export function getReservaEstadoBadge(
+  estado: string | null | undefined
+): { label: string; classes: string } {
+  const key = estado?.trim() || '';
+  if (key && ESTADO_RESERVA_ESTILOS[key]) {
+    return ESTADO_RESERVA_ESTILOS[key];
   }
   return {
     label: key || 'Desconocido',
@@ -156,4 +197,20 @@ export function getDiasSemanaLabels(raw: string | null | undefined): string[] {
       return code ? (CODIGO_A_DIA_LABEL.get(code) ?? trimmed) : trimmed;
     })
     .filter(Boolean);
+}
+
+export function buildWhatsAppUrl(
+  telefono: string | null | undefined,
+  texto?: string
+): string | null {
+  if (!telefono?.trim()) {
+    return null;
+  }
+  const digits = telefono.replace(/\D+/g, '');
+  if (!digits) {
+    return null;
+  }
+  const normalized = digits.length === 9 ? `34${digits}` : digits;
+  const base = `https://wa.me/${normalized}`;
+  return texto ? `${base}?text=${encodeURIComponent(texto)}` : base;
 }

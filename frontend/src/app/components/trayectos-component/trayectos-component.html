@@ -321,7 +321,7 @@
                 </span>
                 @if (trayecto.turno) {
                   <span class="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] text-purple-300">
-                    Turno {{ trayecto.turno }}
+                    Turno {{ getTurnoTexto(trayecto.turno) }}
                   </span>
                 }
                 @if (trayecto.eventoId !== null) {

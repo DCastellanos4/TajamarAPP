@@ -8,9 +8,11 @@ import {
   EstimacionCosteDto,
   FiltroTrayectos,
   TrayectoDetalleDto,
+  TrayectoResumenDto,
   TrayectoResumenDtoResultadoPaginadoDto,
 } from '../models/trayecto';
 import { SKIP_TOKEN } from '../utils/token.context';
+import { PasajerosTrayectoDto } from '../models/reserva';
 
 @Injectable({ providedIn: 'root' })
 export class ServiceTrayectos {
@@ -103,5 +105,17 @@ export class ServiceTrayectos {
 
   async eliminarTrayecto(id: number): Promise<unknown> {
     return firstValueFrom(this._http.delete(`${this.url}api/trayectos/${id}`));
+  }
+
+  async getMisViajes(): Promise<TrayectoResumenDto[]> {
+    return firstValueFrom(
+      this._http.get<TrayectoResumenDto[]>(`${this.url}api/trayectos/mis-viajes`)
+    );
+  }
+
+  async getPasajerosTrayecto(id: number): Promise<PasajerosTrayectoDto> {
+    return firstValueFrom(
+      this._http.get<PasajerosTrayectoDto>(`${this.url}api/trayectos/${id}/pasajeros`)
+    );
   }
 }

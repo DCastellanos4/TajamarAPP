@@ -7,7 +7,9 @@ import { vi } from 'vitest';
 import { TrayectoDetalleDto } from '../../models/trayecto';
 import { UsuarioSesion } from '../../models/usuarioSession';
 import { ServiceAuth } from '../../services/service.auth';
+import { ServiceReservas } from '../../services/service.reservas';
 import { ServiceTrayectos } from '../../services/service.trayectos';
+import { ConfirmModalComponent } from '../confirm-modal-component/confirm-modal-component';
 import { TrayectoDetalleComponent } from './trayecto-detalle-component';
 
 describe('TrayectoDetalleComponent', () => {
@@ -17,6 +19,13 @@ describe('TrayectoDetalleComponent', () => {
   let mockService: {
     getTrayectoPorId: ReturnType<typeof vi.fn>;
     eliminarTrayecto: ReturnType<typeof vi.fn>;
+  };
+  let mockReservasService: {
+    getMisReservas: ReturnType<typeof vi.fn>;
+    reservarPlaza: ReturnType<typeof vi.fn>;
+    unirseACola: ReturnType<typeof vi.fn>;
+    cancelarReserva: ReturnType<typeof vi.fn>;
+    salirDeCola: ReturnType<typeof vi.fn>;
   };
   let authService: ServiceAuth;
   let toastService: ToastService;
@@ -73,13 +82,21 @@ describe('TrayectoDetalleComponent', () => {
       getTrayectoPorId: vi.fn().mockResolvedValue(sampleDetalle),
       eliminarTrayecto: vi.fn().mockResolvedValue({ mensaje: 'Eliminado' }),
     };
+    mockReservasService = {
+      getMisReservas: vi.fn().mockResolvedValue([]),
+      reservarPlaza: vi.fn().mockResolvedValue({ id: 26, trayectoId: 10, estado: 'Confirmada' }),
+      unirseACola: vi.fn().mockResolvedValue({ trayectoId: 10, posicion: 1, estado: 'EnEspera' }),
+      cancelarReserva: vi.fn().mockResolvedValue(undefined),
+      salirDeCola: vi.fn().mockResolvedValue({ mensaje: 'Fuera de cola' }),
+    };
 
     await TestBed.configureTestingModule({
       imports: [RouterModule.forRoot([])],
-      declarations: [TrayectoDetalleComponent],
+      declarations: [TrayectoDetalleComponent, ConfirmModalComponent],
       providers: [
         provideToastService(),
         { provide: ServiceTrayectos, useValue: mockService },
+        { provide: ServiceReservas, useValue: mockReservasService },
         {
           provide: ActivatedRoute,
           useValue: { paramMap: paramMap$.asObservable() },
@@ -125,10 +142,10 @@ describe('TrayectoDetalleComponent', () => {
     const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const toastSpy = vi.spyOn(toastService, 'success');
 
-    component.abrirModalEliminar();
-    expect(component.mostrarModalEliminar()).toBe(true);
+    component.abrirModal('ELIMINAR_TRAYECTO');
+    expect(component.modalAccion()).toBe('ELIMINAR_TRAYECTO');
 
-    await component.confirmarEliminacion();
+    await component.confirmarModal();
 
     expect(mockService.eliminarTrayecto).toHaveBeenCalledWith(10);
     expect(toastSpy).toHaveBeenCalled();

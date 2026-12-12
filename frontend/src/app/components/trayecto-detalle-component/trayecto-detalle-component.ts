@@ -3,16 +3,22 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from 'ngx-yet-another-toast-library';
+import { MiReservaDto } from '../../models/reserva';
 import { TrayectoDetalleDto } from '../../models/trayecto';
 import { ServiceAuth } from '../../services/service.auth';
+import { ServiceReservas } from '../../services/service.reservas';
 import { ServiceTrayectos } from '../../services/service.trayectos';
 import {
+  extractApiErrorCode,
   extractApiErrorMessage,
   formatFechaHoraEs,
   getDiasSemanaLabels,
   getEstadoBadge,
   getModalidadLabel,
+  getTurnoLabel,
 } from '../../utils/trayecto.helpers';
+
+type AccionModalDetalle = 'ELIMINAR_TRAYECTO' | 'CANCELAR_RESERVA' | 'SALIR_COLA' | 'UNIRSE_COLA' | null;
 
 @Component({
   selector: 'app-trayecto-detalle-component',
@@ -25,6 +31,7 @@ export class TrayectoDetalleComponent implements OnInit {
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
   private readonly _serviceTrayectos = inject(ServiceTrayectos);
+  private readonly _serviceReservas = inject(ServiceReservas);
   private readonly _authState = inject(ServiceAuth);
   private readonly _toast = inject(ToastService);
 
@@ -38,8 +45,9 @@ export class TrayectoDetalleComponent implements OnInit {
   public readonly imageError = signal(false);
   public readonly trayecto = signal<TrayectoDetalleDto | null>(null);
 
-  public readonly mostrarModalEliminar = signal(false);
-  public readonly isDeleting = signal(false);
+  public readonly miReservaActiva = signal<MiReservaDto | null>(null);
+  public readonly isProcessingAction = signal(false);
+  public readonly modalAccion = signal<AccionModalDetalle>(null);
 
   public readonly esPropietario = computed(() => {
     const t = this.trayecto();
@@ -47,9 +55,81 @@ export class TrayectoDetalleComponent implements OnInit {
     return Boolean(this.logged() && t && user && user.idUsuario === t.conductor.idUsuario);
   });
 
+  public readonly trayectoDisponibleParaReservas = computed(() => {
+    const t = this.trayecto();
+    if (!t) {
+      return false;
+    }
+    return t.estado === 'Activo' || t.estado === 'Completo';
+  });
+
+  public readonly estaConfirmado = computed(() => this.miReservaActiva()?.estado === 'Confirmada');
+  public readonly estaEnCola = computed(() => this.miReservaActiva()?.estado === 'EnEspera');
+
   public readonly currentUrl = computed(() => {
     const id = this.trayectoId();
     return id ? `/trayectos/${id}` : '/trayectos';
+  });
+
+  public readonly modalConfig = computed(() => {
+    const accion = this.modalAccion();
+    const t = this.trayecto();
+    const highlightTitle = t ? `${t.origen} → ${t.destino}` : '';
+    const highlightSubtitle = t ? this.formatFecha(t.fechaHoraSalida) : '';
+
+    if (accion === 'UNIRSE_COLA') {
+      return {
+        title: '¿Cómo funciona la lista de espera?',
+        description: 'Este trayecto está completo ahora mismo. Así se asignan las plazas si se libera alguna:',
+        highlightTitle,
+        highlightSubtitle,
+        infoItems: [
+          'Entras en la lista de espera por estricto orden de llegada (FIFO).',
+          'Si un pasajero con plaza confirmada cancela su reserva, la primera persona de la cola pasa a confirmada automáticamente.',
+          'Puedes consultar tu posición o salir de la cola en cualquier momento desde Mi actividad.',
+        ] as string[],
+        confirmText: 'Entendido, unirme',
+        loadingText: 'Uniéndome...',
+        variant: 'info' as const,
+      };
+    }
+
+    if (accion === 'CANCELAR_RESERVA') {
+      return {
+        title: '¿Cancelar tu reserva?',
+        description: 'Liberarás tu plaza. Si hay alumnos en lista de espera, el primero pasará a confirmada.',
+        highlightTitle,
+        highlightSubtitle,
+        infoItems: [] as string[],
+        confirmText: 'Cancelar reserva',
+        loadingText: 'Cancelando...',
+        variant: 'warning' as const,
+      };
+    }
+
+    if (accion === 'SALIR_COLA') {
+      return {
+        title: '¿Salir de la lista de espera?',
+        description: 'Perderás tu posición actual en la cola FIFO para este trayecto.',
+        highlightTitle,
+        highlightSubtitle,
+        infoItems: [] as string[],
+        confirmText: 'Salir de la cola',
+        loadingText: 'Saliendo...',
+        variant: 'warning' as const,
+      };
+    }
+
+    return {
+      title: '¿Eliminar este trayecto?',
+      description: 'Esta acción es irreversible y cancelará el viaje publicado para los pasajeros.',
+      highlightTitle,
+      highlightSubtitle,
+      infoItems: [] as string[],
+      confirmText: 'Eliminar trayecto',
+      loadingText: 'Eliminando...',
+      variant: 'danger' as const,
+    };
   });
 
   ngOnInit(): void {
@@ -58,6 +138,7 @@ export class TrayectoDetalleComponent implements OnInit {
       if (!Number.isInteger(id) || id <= 0) {
         this.trayectoId.set(null);
         this.trayecto.set(null);
+        this.miReservaActiva.set(null);
         this.notFound.set(true);
         this.isLoading.set(false);
         return;
@@ -77,17 +158,85 @@ export class TrayectoDetalleComponent implements OnInit {
     try {
       const detalle = await this._serviceTrayectos.getTrayectoPorId(id);
       this.trayecto.set(detalle);
+      await this.cargarEstadoReservaUsuario(id);
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.notFound.set(true);
         this.trayecto.set(null);
+        this.miReservaActiva.set(null);
       } else {
-        const msg = extractApiErrorMessage(error, 'No se pudo cargar el detalle del trayecto.');
+        const msg = extractApiErrorMessage(
+          error,
+          'No se pudo cargar el detalle del trayecto.',
+          'No se ha encontrado el trayecto solicitado.'
+        );
         this.loadError.set(msg);
         this._toast.error(msg, 'Error al cargar trayecto');
       }
     } finally {
       this.isLoading.set(false);
+    }
+  }
+
+  async refrescarEstado(id: number): Promise<void> {
+    try {
+      const detalle = await this._serviceTrayectos.getTrayectoPorId(id);
+      this.trayecto.set(detalle);
+      await this.cargarEstadoReservaUsuario(id);
+    } catch {
+      await this.cargarDetalle(id);
+    }
+  }
+
+  private async cargarEstadoReservaUsuario(trayectoId: number): Promise<void> {
+    if (!this.logged()) {
+      this.miReservaActiva.set(null);
+      return;
+    }
+
+    try {
+      const reservas = await this._serviceReservas.getMisReservas();
+      const confirmada = reservas.find(
+        (r) => r.trayectoId === trayectoId && r.estado === 'Confirmada'
+      );
+      const enCola = reservas.find(
+        (r) => r.trayectoId === trayectoId && r.estado === 'EnEspera'
+      );
+      this.miReservaActiva.set(confirmada ?? enCola ?? null);
+    } catch {
+      this.miReservaActiva.set(null);
+    }
+  }
+
+  async reservarPlaza(): Promise<void> {
+    const t = this.trayecto();
+    if (!t || this.isProcessingAction() || this.esPropietario()) {
+      return;
+    }
+
+    this.isProcessingAction.set(true);
+
+    try {
+      await this._serviceReservas.reservarPlaza(t.id);
+      this._toast.success('Tu plaza ha quedado confirmada en este trayecto.', 'Plaza reservada');
+      await this.refrescarEstado(t.id);
+    } catch (error: unknown) {
+      const code = extractApiErrorCode(error);
+      const msg = extractApiErrorMessage(error, 'No se pudo completar la reserva.');
+
+      if (code === 'PLAZAS_AGOTADAS') {
+        this._toast.warning(msg, 'Sin plazas disponibles');
+        await this.refrescarEstado(t.id);
+      } else if (code === 'RESERVA_DUPLICADA') {
+        this._toast.warning(msg, 'Reserva existente');
+        await this.refrescarEstado(t.id);
+      } else if (code === 'TRAYECTO_PROPIO') {
+        this._toast.warning(msg, 'Acción no permitida');
+      } else {
+        this._toast.error(msg, 'Error al reservar');
+      }
+    } finally {
+      this.isProcessingAction.set(false);
     }
   }
 
@@ -98,35 +247,86 @@ export class TrayectoDetalleComponent implements OnInit {
     }
   }
 
-  abrirModalEliminar(): void {
-    this.mostrarModalEliminar.set(true);
+  abrirModal(accion: Exclude<AccionModalDetalle, null>): void {
+    this.modalAccion.set(accion);
   }
 
-  cerrarModalEliminar(): void {
-    if (this.isDeleting()) {
+  cerrarModal(): void {
+    if (this.isProcessingAction()) {
       return;
     }
-    this.mostrarModalEliminar.set(false);
+    this.modalAccion.set(null);
   }
 
-  async confirmarEliminacion(): Promise<void> {
+  async confirmarModal(): Promise<void> {
+    const accion = this.modalAccion();
     const t = this.trayecto();
-    if (!t || this.isDeleting()) {
+    const reserva = this.miReservaActiva();
+    if (!accion || !t || this.isProcessingAction()) {
       return;
     }
 
-    this.isDeleting.set(true);
+    this.isProcessingAction.set(true);
 
     try {
-      await this._serviceTrayectos.eliminarTrayecto(t.id);
-      this.mostrarModalEliminar.set(false);
-      this._toast.success('El trayecto ha sido cancelado y eliminado de la oferta.', 'Trayecto eliminado');
-      await this._router.navigate(['/trayectos']);
+      if (accion === 'UNIRSE_COLA') {
+        if (this.esPropietario()) {
+          this.modalAccion.set(null);
+          return;
+        }
+        const res = await this._serviceReservas.unirseACola(t.id);
+        this.modalAccion.set(null);
+        this._toast.success(
+          `Has entrado en la lista de espera (posición #${res.posicion}).`,
+          'Lista de espera'
+        );
+        await this.refrescarEstado(t.id);
+        return;
+      }
+
+      if (accion === 'ELIMINAR_TRAYECTO') {
+        await this._serviceTrayectos.eliminarTrayecto(t.id);
+        this.modalAccion.set(null);
+        this._toast.success(
+          'El trayecto ha sido cancelado y eliminado de la oferta.',
+          'Trayecto eliminado'
+        );
+        await this._router.navigate(['/trayectos']);
+        return;
+      }
+
+      if (accion === 'CANCELAR_RESERVA' && reserva?.idReserva != null) {
+        await this._serviceReservas.cancelarReserva(reserva.idReserva);
+        this.modalAccion.set(null);
+        this._toast.success('Tu reserva ha sido cancelada.', 'Reserva cancelada');
+        await this.refrescarEstado(t.id);
+        return;
+      }
+
+      if (accion === 'SALIR_COLA' && reserva?.idCola != null) {
+        const res = await this._serviceReservas.salirDeCola(reserva.idCola);
+        this.modalAccion.set(null);
+        this._toast.success(
+          res?.mensaje ?? 'Has salido de la lista de espera correctamente.',
+          'Cola de espera'
+        );
+        await this.refrescarEstado(t.id);
+      }
     } catch (error: unknown) {
-      const msg = extractApiErrorMessage(error, 'No se pudo eliminar el trayecto.');
-      this._toast.error(msg, 'Error al eliminar');
+      const fallbacks: Record<Exclude<AccionModalDetalle, null>, string> = {
+        ELIMINAR_TRAYECTO: 'No se pudo eliminar el trayecto.',
+        CANCELAR_RESERVA: 'No se pudo cancelar tu reserva.',
+        SALIR_COLA: 'No se pudo salir de la lista de espera.',
+        UNIRSE_COLA: 'No se pudo entrar en la lista de espera.',
+      };
+      const msg = extractApiErrorMessage(error, fallbacks[accion]);
+      this._toast.error(msg, 'Error');
+      if (accion === 'UNIRSE_COLA') {
+        this.modalAccion.set(null);
+        await this.refrescarEstado(t.id);
+      }
     } finally {
-      this.isDeleting.set(false);
+      this.isProcessingAction.set(false);
     }
   }
 
@@ -136,6 +336,10 @@ export class TrayectoDetalleComponent implements OnInit {
 
   getModalidadTexto(modalidad: string): string {
     return getModalidadLabel(modalidad);
+  }
+
+  getTurnoTexto(turno: string | null): string {
+    return getTurnoLabel(turno);
   }
 
   getEstadoInfo(estado: string, plazasDisponibles: number): { label: string; classes: string } {

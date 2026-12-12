@@ -1,1 +1,611 @@
-<p>mi-actividad-component works!</p>
+<div class="min-h-[calc(100vh-4.25rem)] w-full bg-[#0b0f19] text-white py-8 px-4 sm:px-6 lg:px-8 font-sans">
+  <div class="max-w-6xl mx-auto space-y-6">
+
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-semibold tracking-wider text-indigo-300 uppercase">
+          Panel personal
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          Mi actividad
+        </h1>
+        <p class="text-sm text-slate-400">
+          Gestiona tus plazas reservadas, lista de espera y pasajeros de los viajes que publicas.
+        </p>
+      </div>
+
+      <a
+        [routerLink]="['/trayectos/nuevo']"
+        class="self-start sm:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Publicar trayecto</span>
+      </a>
+    </header>
+
+    <!-- Selector de pestañas -->
+    <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[#111827]/85 border border-slate-800/80 w-fit">
+      <button
+        type="button"
+        (click)="cambiarTab('reservas')"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer"
+        [class]="
+          activeTab() === 'reservas'
+            ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
+            : 'text-slate-400 hover:text-white'
+        "
+      >
+        <span>Mis reservas y cola</span>
+        <span
+          class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+          [class]="activeTab() === 'reservas' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'"
+        >
+          {{ reservasActivas().length }}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        (click)="cambiarTab('viajes')"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer"
+        [class]="
+          activeTab() === 'viajes'
+            ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
+            : 'text-slate-400 hover:text-white'
+        "
+      >
+        <span>Mis viajes publicados</span>
+        <span
+          class="px-2 py-0.5 rounded-full text-[11px] font-bold"
+          [class]="activeTab() === 'viajes' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'"
+        >
+          {{ viajesActivos().length }}
+        </span>
+      </button>
+    </div>
+
+    <!-- PESTAÑA 1: MIS RESERVAS Y COLA -->
+    @if (activeTab() === 'reservas') {
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/80 border border-slate-800">
+            <button
+              type="button"
+              (click)="mostrarHistoricoReservas.set(false)"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              [class]="!mostrarHistoricoReservas() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+            >
+              Activas ({{ reservasActivas().length }})
+            </button>
+            <button
+              type="button"
+              (click)="mostrarHistoricoReservas.set(true)"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              [class]="mostrarHistoricoReservas() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+            >
+              Histórico ({{ reservasHistorico().length }})
+            </button>
+          </div>
+
+            <button
+            type="button"
+            (click)="cargarReservas(false)"
+            [disabled]="isRefreshingReservas() || isLoadingReservas()"
+            class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white disabled:opacity-50 transition-colors cursor-pointer"
+            >
+            {{ isRefreshingReservas() ? 'Actualizando...' : 'Actualizar' }}
+            </button>
+        </div>
+
+        @if (isLoadingReservas()) {
+          <div class="space-y-4">
+            @for (item of [1, 2, 3]; track item) {
+              <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-6 animate-pulse space-y-3">
+                <div class="h-5 w-40 bg-slate-800 rounded-full"></div>
+                <div class="h-6 w-2/3 bg-slate-800 rounded-lg"></div>
+                <div class="h-4 w-1/3 bg-slate-800/70 rounded-lg"></div>
+              </div>
+            }
+          </div>
+        } @else if (errorReservas()) {
+          <div class="bg-[#111827]/80 rounded-3xl border border-rose-500/30 p-8 text-center space-y-4">
+            <p class="text-sm text-rose-300">{{ errorReservas() }}</p>
+            <button
+              type="button"
+              (click)="cargarReservas()"
+              class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
+        } @else if (reservasMostradas().length === 0) {
+          <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-10 text-center space-y-3">
+            <h2 class="text-lg font-bold text-white">
+              {{ mostrarHistoricoReservas() ? 'No hay reservas en el histórico' : 'No tienes reservas ni colas activas' }}
+            </h2>
+            <p class="text-sm text-slate-400">
+              {{
+                mostrarHistoricoReservas()
+                  ? 'Aquí aparecerán las reservas canceladas o de trayectos finalizados.'
+                  : 'Explora los trayectos disponibles para reservar tu próxima plaza.'
+              }}
+            </p>
+            @if (!mostrarHistoricoReservas()) {
+              <a
+                [routerLink]="['/trayectos']"
+                class="inline-flex items-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold shadow-md shadow-indigo-500/20"
+              >
+                Explorar trayectos
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="space-y-4">
+            @for (item of reservasMostradas(); track getReservaTrackKey(item)) {
+              <article class="bg-[#111827]/85 backdrop-blur-md rounded-3xl border border-slate-800/80 p-5 sm:p-6 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                  <div class="space-y-2.5 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span
+                        class="px-2.5 py-0.5 rounded-full border text-xs font-semibold"
+                        [class]="getEstadoReservaInfo(item.estado).classes"
+                      >
+                        {{
+                          item.estado === 'EnEspera' && item.posicionCola !== null
+                            ? 'En espera · Posición #' + item.posicionCola
+                            : getEstadoReservaInfo(item.estado).label
+                        }}
+                      </span>
+                      <span
+                        class="px-2.5 py-0.5 rounded-full border text-[11px] font-medium"
+                        [class]="getEstadoTrayectoInfo(item.estadoTrayecto, item.plazasDisponibles).classes"
+                      >
+                        Trayecto: {{ getEstadoTrayectoInfo(item.estadoTrayecto, item.plazasDisponibles).label }}
+                      </span>
+                      <span class="px-2.5 py-0.5 rounded-full bg-slate-800/80 border border-slate-700/70 text-[11px] text-slate-300">
+                        {{ getModalidadTexto(item.modalidad) }}
+                      </span>
+                      @if (item.turno) {
+                        <span class="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-[11px] text-purple-300">
+                          Turno {{ getTurnoTexto(item.turno) }}
+                        </span>
+                      }
+                    </div>
+
+                    <a
+                      [routerLink]="['/trayectos', item.trayectoId]"
+                      class="block text-lg sm:text-xl font-bold text-white hover:text-indigo-300 transition-colors"
+                    >
+                      {{ item.origen }} → {{ item.destino }}
+                    </a>
+
+                    <p class="text-xs sm:text-sm text-slate-400 capitalize">
+                      Salida: <span class="text-slate-200 font-medium">{{ formatFecha(item.fechaHoraSalida) }}</span>
+                      @if (item.eventoTitulo) {
+                        <span class="text-orange-300"> · {{ item.eventoTitulo }}</span>
+                      }
+                    </p>
+
+                    @if (item.diasSemana) {
+                      <div class="flex flex-wrap gap-1 pt-0.5">
+                        @for (dia of getDiasBadges(item.diasSemana); track dia) {
+                          <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700/70 text-[10px] font-medium text-slate-300">
+                            {{ dia }}
+                          </span>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <div class="flex flex-wrap md:flex-col items-start md:items-end gap-2 shrink-0">
+                    <a
+                      [routerLink]="['/trayectos', item.trayectoId]"
+                      class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
+                    >
+                      Ver trayecto
+                    </a>
+
+                    @if (esReservaActiva(item) && item.estado === 'Confirmada' && item.idReserva !== null) {
+                      <button
+                        type="button"
+                        (click)="abrirModalCancelarReserva(item)"
+                        class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs sm:text-sm font-semibold text-rose-300 transition-colors cursor-pointer"
+                      >
+                        Cancelar reserva
+                      </button>
+                    } @else if (esReservaActiva(item) && item.estado === 'EnEspera' && item.idCola !== null) {
+                      <button
+                        type="button"
+                        (click)="abrirModalSalirCola(item)"
+                        class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs sm:text-sm font-semibold text-amber-300 transition-colors cursor-pointer"
+                      >
+                        Salir de la cola
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <!-- Conductor y contacto rápido (teléfono solo si está confirmada y existe) -->
+                <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    @let imgKey = 'cond-' + getReservaTrackKey(item);
+                    @if (item.conductorFoto && !hasFailedImage(imgKey)) {
+                      <img
+                        [src]="item.conductorFoto"
+                        [alt]="item.conductorNombre"
+                        (error)="marcarImagenFallida(imgKey)"
+                        class="w-10 h-10 rounded-xl object-cover border border-indigo-500/30 bg-slate-800 shrink-0"
+                      />
+                    } @else {
+                      <span class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500/25 to-purple-500/25 border border-indigo-500/35 flex items-center justify-center text-xs font-bold text-indigo-200 uppercase shrink-0">
+                        {{ item.conductorNombre.charAt(0) || 'C' }}
+                      </span>
+                    }
+
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-white truncate">{{ item.conductorNombre }}</p>
+                      <p class="text-xs text-slate-400 truncate">
+                        {{ item.coche || 'Vehículo' }}
+                        @if (item.colorCoche) { · {{ item.colorCoche }} }
+                        @if (item.matricula) { · <span class="font-mono text-slate-300">{{ item.matricula }}</span> }
+                      </p>
+                    </div>
+                  </div>
+
+                  @if (esReservaActiva(item) && item.estado === 'Confirmada' && item.conductorTelefono) {
+                    <div class="flex items-center gap-2">
+                      <a
+                        [href]="'tel:' + item.conductorTelefono"
+                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
+                      >
+                        Llamar
+                      </a>
+                      @if (getWhatsAppLink(item.conductorTelefono, item.origen, item.destino); as waUrl) {
+                        <a
+                          [href]="waUrl"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 transition-colors"
+                        >
+                          WhatsApp
+                        </a>
+                      }
+                    </div>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- PESTAÑA 2: MIS VIAJES PUBLICADOS -->
+    @if (activeTab() === 'viajes') {
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/80 border border-slate-800">
+            <button
+              type="button"
+              (click)="mostrarHistoricoViajes.set(false)"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              [class]="!mostrarHistoricoViajes() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+            >
+              Activos ({{ viajesActivos().length }})
+            </button>
+            <button
+              type="button"
+              (click)="mostrarHistoricoViajes.set(true)"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+              [class]="mostrarHistoricoViajes() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+            >
+              Histórico ({{ viajesHistorico().length }})
+            </button>
+          </div>
+
+          <button
+            type="button"
+            (click)="cargarViajes(false)"
+            [disabled]="isRefreshingViajes() || isLoadingViajes()"
+            class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white disabled:opacity-50 transition-colors cursor-pointer"
+            >
+            {{ isRefreshingViajes() ? 'Actualizando...' : 'Actualizar' }}
+        </button>
+        </div>
+
+        @if (isLoadingViajes()) {
+          <div class="space-y-4">
+            @for (item of [1, 2]; track item) {
+              <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-6 animate-pulse space-y-3">
+                <div class="h-5 w-40 bg-slate-800 rounded-full"></div>
+                <div class="h-6 w-2/3 bg-slate-800 rounded-lg"></div>
+              </div>
+            }
+          </div>
+        } @else if (errorViajes()) {
+          <div class="bg-[#111827]/80 rounded-3xl border border-rose-500/30 p-8 text-center space-y-4">
+            <p class="text-sm text-rose-300">{{ errorViajes() }}</p>
+            <button
+              type="button"
+              (click)="cargarViajes()"
+              class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
+        } @else if (viajesMostrados().length === 0) {
+          <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-10 text-center space-y-3">
+            <h2 class="text-lg font-bold text-white">
+              {{ mostrarHistoricoViajes() ? 'No tienes viajes en el histórico' : 'No has publicado viajes activos' }}
+            </h2>
+            <p class="text-sm text-slate-400">
+              {{
+                mostrarHistoricoViajes()
+                  ? 'Aquí aparecerán tus trayectos finalizados o cancelados.'
+                  : 'Publica un trayecto como conductor para compartir gastos con tus compañeros.'
+              }}
+            </p>
+          </div>
+        } @else {
+          <div class="space-y-4">
+            @for (viaje of viajesMostrados(); track viaje.id) {
+              <article class="bg-[#111827]/85 backdrop-blur-md rounded-3xl border border-slate-800/80 overflow-hidden">
+                <div class="p-5 sm:p-6 space-y-4">
+                  <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                    <div class="space-y-2.5 min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="px-2.5 py-0.5 rounded-full border text-xs font-semibold"
+                          [class]="getEstadoTrayectoInfo(viaje.estado, viaje.plazasDisponibles).classes"
+                        >
+                          {{ getEstadoTrayectoInfo(viaje.estado, viaje.plazasDisponibles).label }}
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-medium text-indigo-300">
+                          {{ viaje.tipoTrayecto }}
+                        </span>
+                        <span
+                          class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold"
+                          [class]="
+                            viaje.plazasDisponibles === 0
+                              ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                              : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                          "
+                        >
+                          {{ viaje.plazasTotales - viaje.plazasDisponibles }} / {{ viaje.plazasTotales }} ocupadas
+                        </span>
+                        @if (viaje.turno) {
+                          <span class="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-[11px] text-purple-300">
+                            Turno {{ getTurnoTexto(viaje.turno) }}
+                          </span>
+                        }
+                      </div>
+
+                      <a
+                        [routerLink]="['/trayectos', viaje.id]"
+                        class="block text-lg sm:text-xl font-bold text-white hover:text-indigo-300 transition-colors"
+                      >
+                        {{ viaje.origen }} → {{ viaje.destino }}
+                      </a>
+
+                      <p class="text-xs sm:text-sm text-slate-400 capitalize">
+                        Salida: <span class="text-slate-200 font-medium">{{ formatFecha(viaje.fechaHoraSalida) }}</span>
+                        · {{ getModalidadTexto(viaje.modalidad) }}
+                      </p>
+
+                      @if (viaje.diasSemana) {
+                        <div class="flex flex-wrap gap-1 pt-0.5">
+                          @for (dia of getDiasBadges(viaje.diasSemana); track dia) {
+                            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700/70 text-[10px] font-medium text-slate-300">
+                              {{ dia }}
+                            </span>
+                          }
+                        </div>
+                      }
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        (click)="togglePasajeros(viaje.id)"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-xs sm:text-sm font-semibold text-indigo-200 transition-colors cursor-pointer"
+                      >
+                        <span>{{ expandedViajeId() === viaje.id ? 'Ocultar pasajeros' : 'Ver pasajeros y cola' }}</span>
+                        <svg
+                          class="w-4 h-4 transition-transform"
+                          [class.rotate-180]="expandedViajeId() === viaje.id"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                        >
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </button>
+
+                      @if (esViajeActivo(viaje)) {
+                        <a
+                          [routerLink]="['/trayectos', viaje.id, 'editar']"
+                          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
+                        >
+                          Editar
+                        </a>
+                        <button
+                          type="button"
+                          (click)="abrirModalEliminarViaje(viaje)"
+                          class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs sm:text-sm font-semibold text-rose-300 transition-colors cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Desplegable de pasajeros confirmados y lista de espera -->
+                @if (expandedViajeId() === viaje.id) {
+                  <div class="border-t border-slate-800/90 bg-slate-950/45 p-5 sm:p-6 space-y-5">
+                    @if (isLoadingPasajeros(viaje.id)) {
+                      <p class="text-sm text-slate-400 animate-pulse">Cargando pasajeros y lista de espera...</p>
+                    } @else if (errorPasajeros()[viaje.id]; as errMsg) {
+                      <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-sm text-rose-300">
+                        <span>{{ errMsg }}</span>
+                        <button
+                          type="button"
+                          (click)="cargarPasajeros(viaje.id)"
+                          class="px-3 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Reintentar
+                        </button>
+                      </div>
+                    } @else if (pasajerosCache()[viaje.id]; as panel) {
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                        <span>
+                          Plazas ocupadas: <strong class="text-white">{{ panel.plazasOcupadas }} / {{ panel.plazasTotales }}</strong>
+                          · En cola: <strong class="text-amber-300">{{ panel.alumnosEnCola.length }}</strong>
+                        </span>
+                      </div>
+
+                      <!-- Pasajeros confirmados -->
+                      <div class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                          Pasajeros confirmados ({{ panel.pasajerosConfirmados.length }})
+                        </h3>
+
+                        @if (panel.pasajerosConfirmados.length === 0) {
+                          <p class="text-xs text-slate-400">Aún no hay pasajeros con plaza confirmada.</p>
+                        } @else {
+                          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            @for (pasajero of panel.pasajerosConfirmados; track pasajero.idReserva) {
+                              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+                                <div class="flex items-start gap-3">
+                                  @let pKey = 'pas-' + viaje.id + '-' + pasajero.idUsuario;
+                                  @if (pasajero.foto && !hasFailedImage(pKey)) {
+                                    <img
+                                      [src]="pasajero.foto"
+                                      [alt]="pasajero.nombre"
+                                      (error)="marcarImagenFallida(pKey)"
+                                      class="w-10 h-10 rounded-xl object-cover border border-emerald-500/30 bg-slate-800 shrink-0"
+                                    />
+                                  } @else {
+                                    <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-xs font-bold text-emerald-200 uppercase shrink-0">
+                                      {{ pasajero.nombre.charAt(0) || 'P' }}
+                                    </span>
+                                  }
+                                  <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-white truncate">
+                                      {{ pasajero.nombre }} {{ pasajero.apellidos }}
+                                    </p>
+                                    @if (pasajero.email) {
+                                      <p class="text-xs text-slate-400 truncate">{{ pasajero.email }}</p>
+                                    }
+                                    @if (pasajero.bio) {
+                                      <p class="text-xs text-slate-300 mt-1">{{ pasajero.bio }}</p>
+                                    }
+                                  </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
+                                  @if (pasajero.email) {
+                                    <a
+                                      [href]="'mailto:' + pasajero.email"
+                                      class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition-colors"
+                                    >
+                                      Email
+                                    </a>
+                                  }
+                                  @if (pasajero.telefono) {
+                                    <a
+                                      [href]="'tel:' + pasajero.telefono"
+                                      class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition-colors"
+                                    >
+                                      Llamar
+                                    </a>
+                                    @if (getWhatsAppLink(pasajero.telefono, viaje.origen, viaje.destino); as waUrl) {
+                                      <a
+                                        [href]="waUrl"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 transition-colors"
+                                      >
+                                        WhatsApp
+                                      </a>
+                                    }
+                                  }
+                                </div>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+
+                      <!-- Alumnos en lista de espera -->
+                      <div class="space-y-3 pt-2 border-t border-slate-800/70">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">
+                          Lista de espera ({{ panel.alumnosEnCola.length }})
+                        </h3>
+
+                        @if (panel.alumnosEnCola.length === 0) {
+                          <p class="text-xs text-slate-400">No hay alumnos esperando plaza en este trayecto.</p>
+                        } @else {
+                          <div class="space-y-2">
+                            @for (alumno of panel.alumnosEnCola; track alumno.idCola) {
+                              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                                <div class="flex items-center gap-3 min-w-0">
+                                  <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-xs font-bold text-amber-300 shrink-0">
+                                    #{{ alumno.posicion }}
+                                  </span>
+                                  @let cKey = 'cola-' + viaje.id + '-' + alumno.idUsuario;
+                                  @if (alumno.foto && !hasFailedImage(cKey)) {
+                                    <img
+                                      [src]="alumno.foto"
+                                      [alt]="alumno.nombre"
+                                      (error)="marcarImagenFallida(cKey)"
+                                      class="w-8 h-8 rounded-lg object-cover border border-slate-700 bg-slate-800 shrink-0"
+                                    />
+                                  } @else {
+                                    <span class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300 uppercase shrink-0">
+                                      {{ alumno.nombre.charAt(0) || 'A' }}
+                                    </span>
+                                  }
+                                  <div class="min-w-0">
+                                    <p class="text-sm font-medium text-white truncate">
+                                      {{ alumno.nombre }} {{ alumno.apellidos }}
+                                    </p>
+                                    <p class="text-[11px] text-slate-400 capitalize">
+                                      En espera desde {{ formatFecha(alumno.fechaRegistro) }}
+                                    </p>
+                                  </div>
+                                </div>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+  </div>
+</div>
+
+<app-confirm-modal-component
+  [open]="modalState() !== null"
+  [title]="modalConfig().title"
+  [description]="modalConfig().description"
+  [highlightTitle]="modalState()?.tituloRuta ?? ''"
+  [highlightSubtitle]="modalState()?.subtituloFecha ?? ''"
+  [confirmText]="modalConfig().confirmText"
+  [loadingText]="modalConfig().loadingText"
+  [variant]="modalConfig().variant"
+  [isLoading]="isProcessingModal()"
+  (cancelled)="cerrarModal()"
+  (confirmed)="confirmarModal()"
+></app-confirm-modal-component>
