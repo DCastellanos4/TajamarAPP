@@ -40,11 +40,15 @@ public static class Events
         db.Read<IResult>(async connection =>
         {
             var showAttendees = TeamJwt.CanManageEvents(http.User);
+            var userId = TeamJwt.TryUserId(http.User);
             using var command = Database.Command(connection, null, """
                 SELECT (SELECT e.Id AS id, e.Titulo AS nombre, TODATETIMEOFFSET(e.FechaHora, '+00:00') AS inicio, e.Ubicacion AS lugar,
                     e.Imagen AS imagen, CONVERT(bit, CASE WHEN e.Activo = 1 AND e.FechaHora >= @now THEN 1 ELSE 0 END) AS activo, e.Descripcion AS descripcion, e.CreadorId AS [organizador.id],
                     CONCAT(u.NOMBRE, N' ', u.APELLIDOS) AS [organizador.nombre],
                     (SELECT COUNT(*) FROM dbo.EVENTO_ASISTENTES a WHERE a.EventoId = e.Id) AS totalAsistentes,
+                    CONVERT(bit, CASE WHEN @userId IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM dbo.EVENTO_ASISTENTES a WHERE a.EventoId = e.Id AND a.UsuarioTajamarId = @userId
+                    ) THEN 1 ELSE 0 END) AS inscrito,
                     JSON_QUERY(CASE WHEN @showAttendees = 1 THEN
                         (SELECT a.UsuarioTajamarId AS id, CONCAT(p.NOMBRE, N' ', p.APELLIDOS) AS nombre
                         FROM dbo.EVENTO_ASISTENTES a
@@ -52,7 +56,8 @@ public static class Events
                         WHERE a.EventoId = e.Id ORDER BY a.UsuarioTajamarId FOR JSON PATH) END) AS asistentes
                 FROM dbo.EVENTOS_APP e JOIN dbo.USUARIOSTAJAMAR u ON u.IDUSUARIO = e.CreadorId WHERE e.Id = @id
                 FOR JSON PATH, WITHOUT_ARRAY_WRAPPER);
-                """, ("@id", id), ("@showAttendees", showAttendees), ("@now", clock.GetUtcNow().UtcDateTime));
+                """, ("@id", id), ("@showAttendees", showAttendees), ("@userId", userId),
+                ("@now", clock.GetUtcNow().UtcDateTime));
             return await command.ExecuteScalarAsync(ct) is string { Length: > 0 } json
                 ? Results.Content(json, "application/json")
                 : Missing();
