@@ -257,7 +257,12 @@
         @for (trayecto of trayectos(); track trayecto.id) {
           <a
             [routerLink]="['/trayectos', trayecto.id]"
-            class="group bg-[#111827]/85 hover:bg-[#151d33]/95 backdrop-blur-md rounded-3xl border border-slate-800/80 hover:border-indigo-500/50 shadow-xl hover:shadow-indigo-950/30 p-6 flex flex-col justify-between gap-5 transition-all duration-200"
+            class="group bg-[#111827]/85 hover:bg-[#151d33]/95 backdrop-blur-md rounded-3xl border border-slate-800/80 hover:border-indigo-500/50 shadow-xl hover:shadow-indigo-950/30 p-6 flex flex-col justify-between gap-5 transition-all duration-300 ease-out"
+            [class.opacity-0]="isRemoving(trayecto.id)"
+            [class.scale-95]="isRemoving(trayecto.id)"
+            [class.pointer-events-none]="isRemoving(trayecto.id)"
+            [attr.aria-hidden]="isRemoving(trayecto.id) ? true : null"
+            [attr.tabindex]="isRemoving(trayecto.id) ? -1 : null"
           >
             <div class="space-y-4">
               <!-- Badges superiores -->
@@ -265,16 +270,9 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span
                     class="px-2.5 py-0.5 rounded-full border text-xs font-bold"
-                    [class]="
-                      trayecto.plazasDisponibles === 0
-                        ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                        : trayecto.plazasDisponibles === 1
-                          ? 'bg-orange-500/15 border-orange-500/30 text-orange-300'
-                          : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                    "
-                    [class.animate-seat-pulse]="isRecentlyUpdated(trayecto.id)"
+                    [class]="getEstadoInfo(trayecto.estado, trayecto.plazasDisponibles).classes"
                   >
-                    {{ trayecto.plazasDisponibles }} / {{ trayecto.plazasTotales }} plazas
+                    {{ getEstadoInfo(trayecto.estado, trayecto.plazasDisponibles).label }}
                   </span>
                   <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-medium text-indigo-300">
                     {{ trayecto.tipoTrayecto }}
@@ -285,16 +283,17 @@
                 <span
                   class="px-2.5 py-0.5 rounded-full border text-xs font-bold"
                   [class]="
-                    trayecto.plazasDisponibles === 0
+                    trayecto.estado === 'Cancelado' || trayecto.plazasDisponibles === 0
                       ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
                       : trayecto.plazasDisponibles === 1
                         ? 'bg-orange-500/15 border-orange-500/30 text-orange-300'
                         : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
                   "
+                  [class.animate-seat-pulse]="isRecentlyUpdated(trayecto.id)"
                 >
-                  {{ trayecto.plazasDisponibles }} / {{ trayecto.plazasTotales }} plazas
+                  {{ trayecto.plazasDisponibles }} / {{ trayecto.plazasTotales }} libres
                 </span>
-              </div>
+              </div>  
 
               <!-- Ruta -->
               <div class="space-y-1.5">

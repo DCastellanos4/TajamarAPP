@@ -68,6 +68,10 @@ export class TrayectosComponent implements OnInit, OnDestroy {
 
   public readonly trayectos = computed(() => this.resultado()?.elementos ?? []);
 
+  private readonly _removeTimers = new Map<number, ReturnType<typeof setTimeout>>();
+
+  public readonly removingTrayectoIds = signal<Set<number>>(new Set());
+
   ngOnInit(): void {
     this.filtrosForm.valueChanges.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => {
       this.actualizarContadorFiltrosAvanzados();
@@ -100,6 +104,8 @@ export class TrayectosComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this._pulseTimers.forEach((timer) => clearTimeout(timer));
     this._pulseTimers.clear();
+    this._removeTimers.forEach((timer) => clearTimeout(timer));
+    this._removeTimers.clear();
     this._trayectosSuscritos.forEach((id) => {
       void this._signalr.salirDeTrayecto(id);
     });
@@ -162,6 +168,9 @@ export class TrayectosComponent implements OnInit, OnDestroy {
 
     try {
       const res = await this._serviceTrayectos.buscarTrayectos(filtro);
+      this._removeTimers.forEach((timer) => clearTimeout(timer));
+      this._removeTimers.clear();
+      this.removingTrayectoIds.set(new Set());
       this.resultado.set(res);
       this.failedImages.set(new Set());
       this.sincronizarSuscripcionesTrayectos(res.elementos.map((t) => t.id));
@@ -178,6 +187,9 @@ export class TrayectosComponent implements OnInit, OnDestroy {
     return this.updatedTrayectoIds().has(idTrayecto);
   }
 
+  isRemoving(idTrayecto: number): boolean {
+    return this.removingTrayectoIds().has(idTrayecto);
+  }
   marcarImagenFallida(idTrayecto: number): void {
     this.failedImages.update((prev) => {
       const next = new Set(prev);
@@ -233,32 +245,116 @@ export class TrayectosComponent implements OnInit, OnDestroy {
     plazasDisponibles: number,
     estadoTrayecto: string
   ): void {
-    let matched = false;
+    if (this.isRemoving(trayectoId)) {
+      return;
+    }
 
-    this.resultado.update((actual) => {
-      if (!actual) {
-        return actual;
+    const existeEnLista = this.resultado()?.elementos.some((item) => item.id === trayectoId);
+    if (!existeEnLista) {
+      return;
+    }
+
+    if (estadoTrayecto === 'Cancelado') {
+      this.aplicarEstadoTrayecto(trayectoId, 'Cancelado');
+      return;
+    }
+
+    void this.refrescarTrayectoSilencioso(trayectoId, plazasDisponibles, estadoTrayecto);
+  }
+
+  private async refrescarTrayectoSilencioso(
+    trayectoId: number,
+    fallbackDisponibles: number,
+    fallbackEstado: string
+  ): Promise<void> {
+    if (this.isRemoving(trayectoId)) {
+      return;
+    }
+
+    try {
+      const detalle = await this._serviceTrayectos.getTrayectoPorId(trayectoId);
+
+      if (this.isRemoving(trayectoId)) {
+        return;
       }
-      const elementos = actual.elementos.map((item) => {
-        if (item.id !== trayectoId) {
-          return item;
-        }
-        matched = true;
-        return {
-          ...item,
-          plazasDisponibles,
-          estado: estadoTrayecto,
-        };
-      });
-      return matched ? { ...actual, elementos } : actual;
-    });
 
-    if (matched) {
-      this.activarPulso(trayectoId);
+      if (detalle.estado === 'Cancelado') {
+        this.aplicarEstadoTrayecto(trayectoId, 'Cancelado');
+        return;
+      }
+
+      let matched = false;
+
+      this.resultado.update((actual) => {
+        if (!actual) {
+          return actual;
+        }
+        const elementos = actual.elementos.map((item) => {
+          if (item.id !== trayectoId) {
+            return item;
+          }
+          matched = true;
+          return {
+            ...item,
+            origen: detalle.origen,
+            destino: detalle.destino,
+            fechaHoraSalida: detalle.fechaHoraSalida,
+            plazasTotales: detalle.plazasTotales,
+            plazasDisponibles: detalle.plazasDisponibles,
+            modalidad: detalle.modalidad,
+            diasSemana: detalle.diasSemana,
+            turno: detalle.turno,
+            estado: detalle.estado,
+          };
+        });
+        return matched ? { ...actual, elementos } : actual;
+      });
+
+      if (matched) {
+        this.activarPulso(trayectoId);
+      }
+    } catch {
+      if (this.isRemoving(trayectoId)) {
+        return;
+      }
+
+      if (fallbackEstado === 'Cancelado') {
+        this.aplicarEstadoTrayecto(trayectoId, 'Cancelado');
+        return;
+      }
+
+      let matched = false;
+
+      this.resultado.update((actual) => {
+        if (!actual) {
+          return actual;
+        }
+        const elementos = actual.elementos.map((item) => {
+          if (item.id !== trayectoId) {
+            return item;
+          }
+          matched = true;
+          return { ...item, plazasDisponibles: fallbackDisponibles, estado: fallbackEstado };
+        });
+        return matched ? { ...actual, elementos } : actual;
+      });
+
+      if (matched) {
+        this.activarPulso(trayectoId);
+      }
     }
   }
 
   private aplicarEstadoTrayecto(trayectoId: number, estado: string): void {
+    if (estado === 'Cancelado') {
+      this.iniciarEliminacionConFade(trayectoId);
+      return;
+    }
+
+    if (this.isRemoving(trayectoId)) {
+      return;
+    }
+
     let matched = false;
 
     this.resultado.update((actual) => {
@@ -270,10 +366,7 @@ export class TrayectosComponent implements OnInit, OnDestroy {
           return item;
         }
         matched = true;
-        return {
-          ...item,
-          estado,
-        };
+        return { ...item, estado };
       });
       return matched ? { ...actual, elementos } : actual;
     });
@@ -282,6 +375,79 @@ export class TrayectosComponent implements OnInit, OnDestroy {
       this.activarPulso(trayectoId);
     }
   }
+
+  private iniciarEliminacionConFade(trayectoId: number): void {
+    if (this._removeTimers.has(trayectoId)) {
+      return;
+    }
+
+    let exists = false;
+    this.resultado.update((actual) => {
+      if (!actual) {
+        return actual;
+      }
+      const elementos = actual.elementos.map((item) => {
+        if (item.id !== trayectoId) {
+          return item;
+        }
+        exists = true;
+        return { ...item, estado: 'Cancelado', plazasDisponibles: 0 };
+      });
+      return exists ? { ...actual, elementos } : actual;
+    });
+
+    if (!exists) {
+      return;
+    }
+
+    const pulseTimer = this._pulseTimers.get(trayectoId);
+    if (pulseTimer) {
+      clearTimeout(pulseTimer);
+      this._pulseTimers.delete(trayectoId);
+      this.updatedTrayectoIds.update((prev) => {
+        const next = new Set(prev);
+        next.delete(trayectoId);
+        return next;
+      });
+    }
+
+    if (this._trayectosSuscritos.has(trayectoId)) {
+      this._trayectosSuscritos.delete(trayectoId);
+      void this._signalr.salirDeTrayecto(trayectoId);
+    }
+
+    this.removingTrayectoIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(trayectoId);
+      return next;
+    });
+
+    const timer = setTimeout(() => {
+      this._removeTimers.delete(trayectoId);
+      this.removingTrayectoIds.update((prev) => {
+        const next = new Set(prev);
+        next.delete(trayectoId);
+        return next;
+      });
+
+      this.resultado.update((actual) => {
+        if (!actual) {
+          return actual;
+        }
+        const elementos = actual.elementos.filter((item) => item.id !== trayectoId);
+        if (elementos.length === actual.elementos.length) {
+          return actual;
+        }
+        return {
+          ...actual,
+          elementos,
+          totalRegistros: Math.max(0, actual.totalRegistros - 1),
+        };
+      });
+    }, 300);
+
+    this._removeTimers.set(trayectoId, timer);
+  } 
 
   private activarPulso(trayectoId: number): void {
     const prevTimer = this._pulseTimers.get(trayectoId);

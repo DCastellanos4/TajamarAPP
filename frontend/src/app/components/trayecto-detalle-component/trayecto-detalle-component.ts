@@ -175,16 +175,15 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
         if (evento.trayectoId !== this.trayectoId()) {
           return;
         }
-        this.trayecto.update((actual) =>
-          actual
-            ? {
-                ...actual,
-                plazasDisponibles: evento.plazasDisponibles,
-                estado: evento.estadoTrayecto,
-              }
-            : actual
-        );
-        this.activarPulsoPlazas();
+        if (evento.estadoTrayecto === 'Cancelado') {
+          this.trayecto.update((actual) =>
+            actual
+              ? { ...actual, plazasDisponibles: 0, estado: 'Cancelado' }
+              : actual
+          );
+          this.activarPulsoPlazas();
+          return;
+        }
         void this.refrescarDetalleSilencioso(evento.trayectoId);
       });
 
@@ -279,7 +278,11 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
     try {
       const detalle = await this._serviceTrayectos.getTrayectoPorId(id);
       if (this.trayectoId() === id) {
-        this.trayecto.set(detalle);
+        this.trayecto.set({
+          ...detalle,
+          plazasDisponibles: detalle.estado === 'Cancelado' ? 0 : detalle.plazasDisponibles,
+        });
+        this.activarPulsoPlazas();
       }
     } catch {
       return;
