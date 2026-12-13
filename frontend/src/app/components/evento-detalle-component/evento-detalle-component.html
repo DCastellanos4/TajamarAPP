@@ -50,7 +50,6 @@
           <strong>Asistentes:</strong>
           {{ evento.totalAsistentes }}
         </p>
-
       </div>
 
       <div class="descripcion">
@@ -69,8 +68,68 @@
         Evento activo
       </span>
 
+      <span class="estado estado-cerrado" *ngIf="!evento.activo">
+        Evento no disponible
+      </span>
+
+      <div class="asistencia">
+
+        <h2>¿Vas a asistir?</h2>
+
+        <p *ngIf="!auth.logged()" class="texto-asistencia">
+          Inicia sesión para poder apuntarte a este evento.
+        </p>
+
+        <a
+          *ngIf="!auth.logged()"
+          routerLink="/login"
+          class="boton-asistencia">
+          Iniciar sesión
+        </a>
+
+        <ng-container *ngIf="auth.logged()">
+
+          <p *ngIf="evento.inscrito" class="texto-asistencia">
+            ¡Ya estás apuntado a este evento!
+          </p>
+
+          <button
+            *ngIf="evento.inscrito"
+            type="button"
+            class="boton-asistencia boton-cancelar"
+            [disabled]="procesandoAsistencia"
+            (click)="cancelarAsistencia()">
+            {{ procesandoAsistencia ? 'Procesando...' : 'Cancelar asistencia' }}
+          </button>
+
+          <button
+            *ngIf="!evento.inscrito && puedeApuntarse"
+            type="button"
+            class="boton-asistencia"
+            [disabled]="procesandoAsistencia"
+            (click)="apuntarse()">
+            {{ procesandoAsistencia ? 'Procesando...' : 'Apuntarme al evento' }}
+          </button>
+
+          <p
+            *ngIf="!evento.inscrito && !puedeApuntarse"
+            class="texto-asistencia">
+            La inscripción a este evento no está disponible.
+          </p>
+
+        </ng-container>
+
+        <p *ngIf="mensajeAsistencia" class="mensaje-asistencia">
+          {{ mensajeAsistencia }}
+        </p>
+
+        <p *ngIf="errorAsistencia" class="error-asistencia">
+          {{ errorAsistencia }}
+        </p>
+
+      </div>
+
     </div>
-
+    
   </article>
-
 </section>

@@ -3,10 +3,10 @@ import { BrowserModule } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ServiceLogin } from './services/service.login';
 import { AuthGuard } from './guards/auth-guard';
-
+import { authInterceptor } from './interceptors/auth.interceptor';
 import { LoginComponent } from './components/login-component/login-component';
 import { HomeComponent } from './components/home-component/home-component';
 import { MenuComponent } from './components/menu-component/menu-component';
@@ -41,7 +41,7 @@ import { EventoDetalleComponent } from './components/evento-detalle-component/ev
   ],
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([authInterceptor])),
     ServiceLogin,
     AuthGuard
   ],

@@ -108,6 +108,80 @@
   font-weight: 600;
 }
 
+.estado-cerrado {
+  background: #38252d;
+  color: #fca5a5;
+}
+
+.asistencia {
+  margin-top: 30px;
+  padding: 24px;
+  background: #201d32;
+  border: 1px solid #302b48;
+  border-radius: 14px;
+}
+
+.asistencia h2 {
+  margin: 0 0 12px;
+  font-size: 21px;
+}
+
+.texto-asistencia {
+  margin: 0 0 16px;
+  color: #c5c0d5;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.boton-asistencia {
+  display: inline-block;
+  padding: 12px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #7c3aed;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.boton-asistencia:hover:not(:disabled) {
+  background: #6d28d9;
+  transform: translateY(-2px);
+}
+
+.boton-asistencia:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.boton-cancelar {
+  background: #49304e;
+  color: #e9d5ff;
+}
+
+.boton-cancelar:hover:not(:disabled) {
+  background: #603b65;
+}
+
+.mensaje-asistencia,
+.error-asistencia {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mensaje-asistencia {
+  color: #86efac;
+}
+
+.error-asistencia {
+  color: #fca5a5;
+}
+
 .mensaje {
   padding: 24px;
   color: #c4b5fd;
@@ -130,5 +204,13 @@
 
   .detalle-contenido {
     padding: 22px;
+  }
+
+  .asistencia {
+    padding: 18px;
+  }
+
+  .boton-asistencia {
+    width: 100%;
   }
 }

@@ -11,4 +11,5 @@ export interface EventoDetalle {
     nombre: string;
   } | null;
   totalAsistentes: number;
+  inscrito: boolean;
 }

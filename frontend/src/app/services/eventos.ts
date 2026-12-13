@@ -24,4 +24,14 @@ export class EventosService {
   getEventoPorId(id: number): Observable<EventoDetalle> {
     return this.http.get<EventoDetalle>(`${this.apiUrl}/${id}`);
   }
+
+  // Apuntarse a un evento
+  asistirEvento(id: number): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${id}/asistir`, {});
+  }
+
+  // Cancelar la asistencia a un evento
+  cancelarAsistencia(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}/asistir`);
+  }
 }
