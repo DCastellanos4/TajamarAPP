@@ -1,0 +1,262 @@
+<div class="relative w-full" (keydown)="onKeydown($event)">
+  <!-- Estado: cargando (no bloquea el resto del formulario) -->
+  @if (loading && eventos.length === 0) {
+    <div
+      class="h-[46px] w-full rounded-xl bg-slate-900/60 border border-slate-800 px-4 flex items-center gap-3 animate-pulse"
+      aria-busy="true"
+      aria-label="Cargando eventos disponibles"
+    >
+      <div class="w-5 h-5 rounded-md bg-slate-800 shrink-0"></div>
+      <div class="h-3.5 w-48 rounded bg-slate-800"></div>
+    </div>
+  } @else if (errorMessage && eventos.length === 0) {
+    <!-- Estado: error con reintento (permite seguir publicando un trayecto general) -->
+    <div class="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+      <span class="text-rose-300">{{ errorMessage }}</span>
+      <button
+        type="button"
+        (click)="reintentar()"
+        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (selectedEvento(); as seleccionado) {
+    <!-- Estado: seleccionado (mini-tarjeta compacta de 1 fila) -->
+    <div
+      class="w-full rounded-xl bg-indigo-500/10 border border-indigo-500/40 p-2.5 flex items-center gap-3 transition-colors"
+    >
+      <button
+        #triggerButton
+        type="button"
+        (click)="toggleDropdown()"
+        [disabled]="disabled"
+        aria-haspopup="listbox"
+        [attr.aria-expanded]="isOpen()"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-activedescendant]="activeOptionId()"
+        class="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer disabled:cursor-not-allowed"
+      >
+        <!-- Miniatura o badge de calendario como fallback -->
+        @if (seleccionado.imagen && !hasFailedImage(seleccionado.id)) {
+          <img
+            [src]="seleccionado.imagen"
+            [alt]="seleccionado.nombre"
+            (error)="marcarImagenFallida(seleccionado.id)"
+            class="w-11 h-11 rounded-xl object-cover border border-indigo-500/30 bg-slate-800 shrink-0"
+          />
+        } @else {
+          <div class="w-11 h-11 rounded-xl bg-indigo-500/20 border border-indigo-500/35 flex flex-col items-center justify-center leading-none shrink-0">
+            <span class="text-sm font-extrabold text-white">{{ getFechaBadge(seleccionado.inicio).dia }}</span>
+            <span class="text-[9px] font-bold tracking-wider text-indigo-300 mt-0.5">{{ getFechaBadge(seleccionado.inicio).mes }}</span>
+          </div>
+        }
+
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-bold text-white truncate">{{ seleccionado.nombre }}</p>
+          <p class="text-xs text-slate-300 truncate">
+            {{ getFechaBadge(seleccionado.inicio).horaLine }} · {{ seleccionado.lugar }}
+          </p>
+        </div>
+
+        <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900/70 border border-slate-700/70 text-[11px] font-semibold text-indigo-300 shrink-0">
+          Cambiar
+        </span>
+      </button>
+
+      <button
+        type="button"
+        (click)="quitarSeleccion($event)"
+        [disabled]="disabled"
+        aria-label="Quitar evento vinculado"
+        title="Quitar evento"
+        class="w-8 h-8 rounded-lg bg-slate-900/70 hover:bg-rose-500/20 border border-slate-700/70 hover:border-rose-500/40 text-slate-300 hover:text-rose-300 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  } @else {
+    <!-- Estado: reposo (trigger con la misma altura que un input) -->
+    <button
+      #triggerButton
+      type="button"
+      (click)="toggleDropdown()"
+      [disabled]="disabled"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="isOpen()"
+      [attr.aria-controls]="listboxId"
+      [attr.aria-activedescendant]="activeOptionId()"
+      class="w-full h-[46px] px-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-indigo-500/50 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 flex items-center justify-between gap-3 text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <span class="flex items-center gap-2.5 min-w-0 text-sm text-slate-400">
+        <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="truncate">Vincular un evento...</span>
+      </span>
+
+      <svg
+        class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+        [class.rotate-180]="isOpen()"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+  }
+
+  <!-- Estado: desplegado (bottom sheet en móvil, popover en escritorio) -->
+  @if (isOpen()) {
+    <!-- 1. Fondo clicable para cerrar (invisible en escritorio, oscuro en móvil) -->
+    <div
+      class="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] sm:bg-transparent sm:backdrop-blur-none"
+      (click)="closeDropdown()"
+      aria-hidden="true"
+    ></div>
+
+    <!-- 2. Lista de eventos (bottom sheet en móvil, desplegable bajo el botón en escritorio) -->
+    <div
+      class="fixed inset-x-0 bottom-0 z-50 rounded-t-3xl sm:rounded-2xl sm:absolute sm:bottom-auto sm:left-0 sm:right-0 sm:top-full sm:mt-2 bg-[#111827] border border-slate-700/90 shadow-2xl shadow-black/60 overflow-hidden"
+    >
+      <!-- Cabecera visible solo en móvil -->
+      <div class="sm:hidden flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <span class="text-sm font-bold text-white">Selecciona un evento</span>
+        <button
+          type="button"
+          (click)="closeDropdown(true)"
+          aria-label="Cerrar selector de eventos"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Buscador solo si hay más de 6 eventos -->
+      @if (showSearch()) {
+        <div class="p-2.5 border-b border-slate-800/80">
+          <div class="relative">
+            <svg
+              class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              #searchInput
+              type="text"
+              [value]="searchTerm()"
+              (input)="onSearchInput($event)"
+              placeholder="Buscar por nombre o lugar..."
+              aria-label="Buscar evento"
+              class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+        </div>
+      }
+
+      <ul
+        [id]="listboxId"
+        role="listbox"
+        aria-label="Eventos disponibles"
+        class="max-h-72 overflow-y-auto divide-y divide-slate-800/60"
+      >
+        <!-- Opción fija superior: Ninguno -->
+        <li
+          [id]="listboxId + '-opt-0'"
+          role="option"
+          [attr.aria-selected]="selectedId === null"
+          (mouseenter)="activeIndex.set(0)"
+          (click)="seleccionar(null)"
+          class="px-4 py-3 flex items-center justify-between gap-3 text-sm cursor-pointer transition-colors"
+          [class]="
+            activeIndex() === 0
+              ? 'bg-indigo-500/15 text-white'
+              : selectedId === null
+                ? 'bg-slate-800/50 text-white'
+                : 'text-slate-300 hover:bg-slate-800/60'
+          "
+        >
+          <span class="font-medium">Ninguno · Trayecto general</span>
+          @if (selectedId === null) {
+            <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          }
+        </li>
+
+        @if (eventos.length === 0) {
+          <li class="px-4 py-6 text-center text-xs sm:text-sm text-slate-400">
+            No hay eventos próximos disponibles ahora mismo.
+          </li>
+        } @else if (filteredEventos().length === 0) {
+          <li class="px-4 py-6 text-center text-xs sm:text-sm text-slate-400">
+            No hay eventos que coincidan con «{{ searchTerm() }}».
+          </li>
+        } @else {
+          @for (evento of filteredEventos(); track evento.id; let i = $index) {
+            <li
+              [id]="listboxId + '-opt-' + (i + 1)"
+              role="option"
+              [attr.aria-selected]="selectedId === evento.id"
+              (mouseenter)="activeIndex.set(i + 1)"
+              (click)="seleccionar(evento)"
+              class="min-h-[64px] px-3.5 py-2.5 flex items-center gap-3 cursor-pointer transition-colors"
+              [class]="
+                activeIndex() === i + 1
+                  ? 'bg-indigo-500/15'
+                  : selectedId === evento.id
+                    ? 'bg-indigo-500/10'
+                    : 'hover:bg-slate-800/60'
+              "
+            >
+              <!-- Izquierda: miniatura 44x44 con fallback de calendario -->
+              @if (evento.imagen && !hasFailedImage(evento.id)) {
+                <img
+                  [src]="evento.imagen"
+                  [alt]="evento.nombre"
+                  (error)="marcarImagenFallida(evento.id)"
+                  class="w-11 h-11 rounded-xl object-cover border border-slate-700/80 bg-slate-800 shrink-0"
+                />
+              } @else {
+                <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex flex-col items-center justify-center leading-none shrink-0">
+                  <span class="text-sm font-extrabold text-white">{{ getFechaBadge(evento.inicio).dia }}</span>
+                  <span class="text-[9px] font-bold tracking-wider text-indigo-300 mt-0.5">{{ getFechaBadge(evento.inicio).mes }}</span>
+                </div>
+              }
+
+              <!-- Centro: 2 líneas -->
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-white leading-tight line-clamp-1 sm:line-clamp-2">
+                  {{ evento.nombre }}
+                </p>
+                <p class="text-xs text-slate-400 truncate mt-0.5">
+                  {{ getFechaBadge(evento.inicio).horaLine }} · {{ evento.lugar }}
+                </p>
+              </div>
+
+              <!-- Derecha: asistentes (opcional) -->
+              @if (evento.totalAsistentes !== undefined && evento.totalAsistentes !== null) {
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700/70 text-[11px] font-medium text-slate-300 shrink-0">
+                  <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                  <span>{{ evento.totalAsistentes }}</span>
+                </span>
+              }
+            </li>
+          }
+        }
+      </ul>
+    </div>
+  }
+</div>

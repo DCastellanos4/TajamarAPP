@@ -158,3 +158,13 @@ export interface EditarTrayectoDto {
   diasSemana: string | null;
   turno: string | null;
 }
+
+export interface EventoOpcion {
+  id: number;
+  nombre: string;
+  inicio: string;
+  lugar: string;
+  imagen?: string | null;
+  activo?: boolean;
+  totalAsistentes?: number;
+}

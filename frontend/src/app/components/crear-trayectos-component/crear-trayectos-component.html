@@ -1,4 +1,4 @@
-<div class="min-h-[calc(100vh-4.25rem)] w-full bg-[#0b0f19] text-white py-8 px-4 sm:px-6 lg:px-8 font-sans">
+<div class="min-h-[calc(100vh-4.25rem)] w-full bg-[#0b0f19] text-white py-6 sm:py-8 px-4 sm:px-6 lg:px-8 font-sans">
   <div class="max-w-4xl mx-auto space-y-6">
 
     <!-- Volver -->
@@ -78,7 +78,8 @@
       </section>
     } @else {
       <!-- Formulario Crear / Editar -->
-      <section class="bg-[#111827]/85 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-2xl p-6 sm:p-8 space-y-6">
+      <section class="bg-[#111827]/85 rounded-3xl border border-slate-800/80 shadow-2xl p-5 sm:p-8 space-y-6">
+        <!-- Cabecera -->
         <header class="space-y-1">
           <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-semibold tracking-wider text-indigo-300 uppercase">
             {{ esEdicion() ? 'Modo edición' : 'Nuevo viaje compartido' }}
@@ -87,15 +88,11 @@
             {{ esEdicion() ? 'Editar trayecto' : 'Publicar trayecto' }}
           </h1>
           <p class="text-sm text-slate-400">
-            {{
-              esEdicion()
-                ? 'Actualiza el horario, ruta, plazas o modalidad de tu trayecto.'
-                : 'Comparte tu coche para ir a clase en Tajamar o desplazarte a un evento tecnológico.'
-            }}
+            {{ subtituloCabecera() }}
           </p>
         </header>
 
-        <!-- Campos de solo lectura en edición (no incluidos en EditarTrayectoDto) -->
+        <!-- Campos de solo lectura en edición -->
         @if (esEdicion() && trayectoOriginal(); as orig) {
           <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/90 flex flex-wrap items-center gap-3 text-xs">
             <span class="text-slate-400 font-semibold uppercase tracking-wider">Campos bloqueados:</span>
@@ -120,65 +117,146 @@
           </div>
         }
 
-        <form [formGroup]="trayectoForm" (ngSubmit)="guardar()" class="space-y-6">
-          <!-- Origen y Destino -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <label for="origen" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Origen *
-                </label>
-                <button
-                  type="button"
-                  (click)="fijarTajamar('origen')"
-                  class="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer"
-                >
-                  Usar Tajamar
-                </button>
-              </div>
-              <input
-                id="origen"
-                type="text"
-                formControlName="origen"
-                placeholder="Ej. Vallecas Central, Atocha..."
-                class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
-              />
-              @if (hasFieldError('origen')) {
-                <p class="text-xs text-rose-400">Introduce un punto de origen (máx. 150 caracteres).</p>
-              }
-            </div>
+        <form [formGroup]="trayectoForm" (ngSubmit)="guardar()" class="space-y-5">
+          <!-- Bloque 1: Tipo y evento vinculado (solo en creación) -->
+          @if (!esEdicion()) {
+            <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/45 border border-slate-800/80 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-sm font-bold text-white">Tipo y evento vinculado</h2>
+                  <p class="text-xs text-slate-400">
+                    Elige si vas a clase/uso diario o a un evento concreto de Tajamar.
+                  </p>
+                </div>
 
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <label for="destino" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  {{ esEdicion() ? 'Destino *' : 'Destino' }}
-                </label>
-                <button
-                  type="button"
-                  (click)="fijarTajamar('destino')"
-                  class="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                <!-- Segmented control -->
+                <div
+                  role="group"
+                  aria-label="Tipo de publicación"
+                  class="inline-grid grid-cols-2 p-1 rounded-xl bg-slate-950/70 border border-slate-800 w-full sm:w-auto sm:min-w-[290px]"
                 >
-                  Usar Tajamar
-                </button>
+                  <button
+                    type="button"
+                    (click)="cambiarModoTrayecto('general')"
+                    [attr.aria-pressed]="modoTrayecto() === 'general'"
+                    class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                    [class]="
+                      modoTrayecto() === 'general'
+                        ? 'bg-indigo-500 text-white shadow-sm shadow-indigo-500/30'
+                        : 'text-slate-400 hover:text-white'
+                    "
+                  >
+                    Trayecto general
+                  </button>
+                  <button
+                    type="button"
+                    (click)="cambiarModoTrayecto('evento')"
+                    [attr.aria-pressed]="modoTrayecto() === 'evento'"
+                    class="px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                    [class]="
+                      modoTrayecto() === 'evento'
+                        ? 'bg-indigo-500 text-white shadow-sm shadow-indigo-500/30'
+                        : 'text-slate-400 hover:text-white'
+                    "
+                  >
+                    Para un evento
+                  </button>
+                </div>
               </div>
-              <input
-                id="destino"
-                type="text"
-                formControlName="destino"
-                placeholder="Ej. Tajamar"
-                class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
-              />
-              @if (hasFieldError('destino')) {
-                <p class="text-xs text-rose-400">
-                  {{ esEdicion() ? 'El destino es obligatorio (máx. 150 caracteres).' : 'Máximo 150 caracteres.' }}
+
+              @if (modoTrayecto() === 'evento') {
+                <app-evento-selector-component
+                  [eventos]="eventosDisponibles()"
+                  [selectedId]="eventoSeleccionadoId()"
+                  [loading]="isLoadingEventos()"
+                  [errorMessage]="eventosError()"
+                  (selectedChange)="onEventoSeleccionado($event)"
+                  (retry)="cargarEventos()"
+                ></app-evento-selector-component>
+              }
+
+              @if (avisoEventoUrl()) {
+                <p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3.5 py-2">
+                  {{ avisoEventoUrl() }}
                 </p>
               }
             </div>
-          </div>
+          }
 
-          <!-- Fecha/hora y Plazas -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <div class="space-y-1.5">
+          <!-- Bloque 2: Ruta y horario -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/45 border border-slate-800/80 space-y-5">
+            <h2 class="text-sm font-bold text-white">Ruta y horario</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="origen" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    Origen *
+                  </label>
+                  <button
+                    type="button"
+                    (click)="fijarTajamar('origen')"
+                    class="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                  >
+                    Usar Tajamar
+                  </button>
+                </div>
+                <input
+                  id="origen"
+                  type="text"
+                  formControlName="origen"
+                  placeholder="Ej. Vallecas Central, Atocha..."
+                  class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
+                />
+                @if (hasFieldError('origen')) {
+                  <p class="text-xs text-rose-400">Introduce un punto de origen (máx. 150 caracteres).</p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="destino" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    {{ esEdicion() ? 'Destino *' : 'Destino' }}
+                  </label>
+                  <button
+                    type="button"
+                    (click)="fijarTajamar('destino')"
+                    class="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                  >
+                    Usar Tajamar
+                  </button>
+                </div>
+                <input
+                  id="destino"
+                  type="text"
+                  formControlName="destino"
+                  placeholder="Ej. Tajamar"
+                  class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
+                />
+                @if (destinoOrigenEvento()) {
+                  <p class="text-[11px] text-indigo-300/90">Rellenado desde el evento (editable).</p>
+                }
+                @if (conflictoDestinoEvento(); as nuevoLugar) {
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+                    <span class="truncate">Lugar del evento: «{{ nuevoLugar }}»</span>
+                    <button
+                      type="button"
+                      (click)="aplicarDestinoDeEvento()"
+                      class="font-semibold underline hover:text-amber-200 cursor-pointer shrink-0"
+                    >
+                      Aplicar
+                    </button>
+                  </div>
+                }
+                @if (hasFieldError('destino')) {
+                  <p class="text-xs text-rose-400">
+                    {{ esEdicion() ? 'El destino es obligatorio (máx. 150 caracteres).' : 'Máximo 150 caracteres.' }}
+                  </p>
+                }
+              </div>
+            </div>
+
+            <div class="space-y-1.5 sm:max-w-sm">
               <label for="fechaHoraSalida" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
                 Fecha y hora de salida *
               </label>
@@ -189,6 +267,21 @@
                 formControlName="fechaHoraSalida"
                 class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
               />
+              @if (fechaOrigenEvento()) {
+                <p class="text-[11px] text-indigo-300/90">Rellenado desde el evento en hora local (editable).</p>
+              }
+              @if (conflictoFechaEvento()) {
+                <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+                  <span class="capitalize">Inicio del evento: {{ formatFechaEvento(eventoSeleccionado()?.inicio) }}</span>
+                  <button
+                    type="button"
+                    (click)="aplicarFechaDeEvento()"
+                    class="font-semibold underline hover:text-amber-200 cursor-pointer shrink-0"
+                  >
+                    Aplicar
+                  </button>
+                </div>
+              }
               @if (hasFieldError('fechaHoraSalida')) {
                 <p class="text-xs text-rose-400">
                   {{
@@ -199,41 +292,98 @@
                 </p>
               }
             </div>
-
-            <div class="space-y-1.5">
-              <label for="plazasTotales" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Plazas ofrecidas (1 - 9) *
-              </label>
-              <input
-                id="plazasTotales"
-                type="number"
-                min="1"
-                max="9"
-                formControlName="plazasTotales"
-                class="w-full px-4 py-3 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10"
-              />
-              @if (capacidadCoche() !== null) {
-                <p class="text-[11px] text-slate-400">
-                  Tu vehículo tiene {{ capacidadCoche() }} plazas registradas en tu perfil.
-                </p>
-              }
-              @if (hasFieldError('plazasTotales')) {
-                <p class="text-xs text-rose-400">Indica un número de plazas entre 1 y 9.</p>
-              }
-            </div>
           </div>
 
-          <!-- Tipo, Modalidad, Turno y EventoId -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            @if (!esEdicion()) {
+          <!-- Bloque 3: Detalles del viaje -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/45 border border-slate-800/80 space-y-5">
+            <h2 class="text-sm font-bold text-white">Detalles del viaje</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="space-y-1.5">
+                <label for="modalidad" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Modalidad *
+                </label>
+                <select
+                  id="modalidad"
+                  formControlName="modalidad"
+                  class="w-full h-[46px] px-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none"
+                >
+                  @for (mod of modalidadOpciones; track mod.value) {
+                    <option [value]="mod.value">{{ mod.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="turno" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Turno
+                </label>
+                <select
+                  id="turno"
+                  formControlName="turno"
+                  class="w-full h-[46px] px-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none"
+                >
+                  <option value="">Sin especificar</option>
+                  @for (turno of turnoOpciones; track turno.value) {
+                    <option [value]="turno.value">{{ turno.label }}</option>
+                  }
+                </select>
+              </div>
+
+              <!-- Plazas con stepper - / + -->
+              <div class="space-y-1.5">
+                <label for="plazasTotales" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Plazas ofrecidas *
+                </label>
+                <div class="flex items-center h-[46px] rounded-xl bg-slate-900/60 border border-slate-800 overflow-hidden focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/10">
+                  <button
+                    type="button"
+                    (click)="ajustarPlazas(-1)"
+                    [disabled]="trayectoForm.controls.plazasTotales.value <= 1"
+                    aria-label="Reducir plazas"
+                    class="w-11 h-full flex items-center justify-center text-lg font-bold text-slate-200 hover:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <input
+                    id="plazasTotales"
+                    type="number"
+                    min="1"
+                    [max]="maxPlazas()"
+                    formControlName="plazasTotales"
+                    class="w-full h-full bg-transparent text-center text-white text-sm font-bold tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <button
+                    type="button"
+                    (click)="ajustarPlazas(1)"
+                    [disabled]="trayectoForm.controls.plazasTotales.value >= maxPlazas()"
+                    aria-label="Aumentar plazas"
+                    class="w-11 h-full flex items-center justify-center text-lg font-bold text-slate-200 hover:bg-slate-800 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+                @if (capacidadCoche() !== null) {
+                  <p class="text-[11px] text-slate-400">
+                    Máx. {{ capacidadCoche() }} plazas según tu vehículo.
+                  </p>
+                }
+                @if (hasFieldError('plazasTotales')) {
+                  <p class="text-xs text-rose-400">Indica un número de plazas entre 1 y 9.</p>
+                }
+              </div>
+            </div>
+
+            <!-- Frecuencia (solo en creación y modo Trayecto general) -->
+            @if (!esEdicion() && modoTrayecto() === 'general') {
+              <div class="space-y-1.5 sm:max-w-xs">
                 <label for="tipoTrayecto" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Tipo de trayecto *
+                  Frecuencia *
                 </label>
                 <select
                   id="tipoTrayecto"
                   formControlName="tipoTrayecto"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none"
+                  class="w-full h-[46px] px-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none"
                 >
                   @for (tipo of tipoTrayectoOpciones; track tipo.value) {
                     <option [value]="tipo.value">{{ tipo.label }}</option>
@@ -242,156 +392,106 @@
               </div>
             }
 
-            <div class="space-y-1.5">
-              <label for="modalidad" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Modalidad *
-              </label>
-              <select
-                id="modalidad"
-                formControlName="modalidad"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none"
-              >
-                @for (mod of modalidadOpciones; track mod.value) {
-                  <option [value]="mod.value">{{ mod.label }}</option>
-                }
-              </select>
-            </div>
+            <!-- Selector de días (solo cuando es recurrente) -->
+            @if (esRecurrente()) {
+              <div class="p-4 rounded-2xl bg-slate-950/45 border border-indigo-500/25 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-semibold text-white">Días de la semana *</p>
+                    <p class="text-xs text-slate-400">
+                      Selecciona los días en los que realizas este trayecto recurrente.
+                    </p>
+                  </div>
+                  <span class="text-xs font-mono text-indigo-300">
+                    {{ trayectoForm.controls.diasSeleccionados.value.join(',') || 'Ninguno' }}
+                  </span>
+                </div>
 
-            <div class="space-y-1.5">
-              <label for="turno" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                Turno
-              </label>
-              <select
-                id="turno"
-                formControlName="turno"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm focus:border-indigo-500 focus:outline-none"
-              >
-                <option value="">Sin especificar</option>
-                @for (turno of turnoOpciones; track turno.value) {
-                  <option [value]="turno.value">{{ turno.label }}</option>
-                }
-              </select>
-            </div>
+                <div class="flex flex-wrap gap-2">
+                  @for (dia of diasSemanaOpciones; track dia.code) {
+                    <button
+                      type="button"
+                      (click)="toggleDia(dia.code)"
+                      [attr.aria-pressed]="estaDiaSeleccionado(dia.code)"
+                      class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+                      [class]="
+                        estaDiaSeleccionado(dia.code)
+                          ? 'bg-indigo-500 border-indigo-400 text-white shadow-md shadow-indigo-500/25'
+                          : 'bg-slate-900/80 border-slate-700/80 text-slate-300 hover:border-slate-600 hover:text-white'
+                      "
+                    >
+                      <span>{{ dia.label }}</span>
+                      <span class="ml-1 opacity-70">({{ dia.code }})</span>
+                    </button>
+                  }
+                </div>
 
-            @if (!esEdicion()) {
-              <div class="space-y-1.5">
-                <label for="eventoId" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  ID Evento (opcional)
-                </label>
-                <input
-                  id="eventoId"
-                  type="number"
-                  min="1"
-                  formControlName="eventoId"
-                  placeholder="Ej. 7"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/60 border border-slate-800 text-white text-sm placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-                />
-                @if (hasFieldError('eventoId')) {
-                  <p class="text-xs text-rose-400">Debe ser un entero positivo.</p>
+                @if (hasFieldError('diasSeleccionados')) {
+                  <p class="text-xs text-rose-400">Selecciona al menos un día de la semana.</p>
                 }
               </div>
             }
-          </div>
 
-          <!-- Selector de días (solo cuando tipoTrayecto !== 'Puntual') -->
-          @if (esRecurrente()) {
-            <div class="p-5 rounded-2xl bg-slate-900/55 border border-indigo-500/25 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Calculadora manual de coste estimado -->
+            <div class="pt-4 border-t border-slate-800/80 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p class="text-sm font-semibold text-white">Días de la semana *</p>
+                  <h3 class="text-sm font-bold text-white">Estimación de coste y ahorro</h3>
                   <p class="text-xs text-slate-400">
-                    Selecciona los días en los que realizas este trayecto recurrente.
+                    Calcula la aportación orientativa por plaza según origen, destino y plazas.
                   </p>
                 </div>
-                <span class="text-xs font-mono text-indigo-300">
-                  {{ trayectoForm.controls.diasSeleccionados.value.join(',') || 'Ninguno' }}
-                </span>
+                <button
+                  type="button"
+                  (click)="calcularCosteEstimado()"
+                  [disabled]="!puedeCalcularCoste()"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-45 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold text-indigo-300 transition-colors cursor-pointer"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                  </svg>
+                  <span>{{ isCalculatingCost() ? 'Calculando...' : 'Calcular coste estimado' }}</span>
+                </button>
               </div>
 
-              <div class="flex flex-wrap gap-2">
-                @for (dia of diasSemanaOpciones; track dia.code) {
-                  <button
-                    type="button"
-                    (click)="toggleDia(dia.code)"
-                    [attr.aria-pressed]="estaDiaSeleccionado(dia.code)"
-                    class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all cursor-pointer"
-                    [class]="
-                      estaDiaSeleccionado(dia.code)
-                        ? 'bg-indigo-500 border-indigo-400 text-white shadow-md shadow-indigo-500/25'
-                        : 'bg-slate-900/80 border-slate-700/80 text-slate-300 hover:border-slate-600 hover:text-white'
-                    "
-                  >
-                    <span>{{ dia.label }}</span>
-                    <span class="ml-1 opacity-70">({{ dia.code }})</span>
-                  </button>
+              @if (estimacionCoste(); as coste) {
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm">
+                  <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <p class="text-[11px] text-slate-400 uppercase">Coste / plaza</p>
+                    <p class="text-indigo-300 font-bold text-base mt-0.5">
+                      {{ coste.costePorPlaza | number: '1.2-2' }} €
+                    </p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <p class="text-[11px] text-slate-400 uppercase">Distancia / Total</p>
+                    <p class="text-white font-semibold mt-0.5">
+                      {{ coste.distanciaKm | number: '1.1-1' }} km · {{ coste.costeTotalTrayecto | number: '1.2-2' }} €
+                    </p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                    <p class="text-[11px] text-emerald-300/80 uppercase">Ahorro vs. taxi</p>
+                    <p class="text-emerald-300 font-bold mt-0.5">
+                      {{ coste.ahorroEstimadoVsTaxi | number: '1.2-2' }} €
+                    </p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                    <p class="text-[11px] text-emerald-300/80 uppercase">CO₂ ahorrado</p>
+                    <p class="text-emerald-300 font-bold mt-0.5">
+                      {{ coste.co2AhorradoKg | number: '1.2-2' }} kg
+                    </p>
+                  </div>
+                </div>
+                @if (coste.conceptoBizum) {
+                  <p class="text-xs text-slate-400">
+                    Concepto sugerido Bizum: <span class="text-slate-200 font-medium">{{ coste.conceptoBizum }}</span>
+                  </p>
                 }
-              </div>
-
-              @if (hasFieldError('diasSeleccionados')) {
-                <p class="text-xs text-rose-400">Selecciona al menos un día de la semana.</p>
               }
             </div>
-          }
-
-          <!-- Calculadora manual de coste estimado -->
-          <div class="p-5 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 class="text-sm font-bold text-white">Estimación de coste y ahorro</h2>
-                <p class="text-xs text-slate-400">
-                  Calcula la aportación orientativa por plaza según origen, destino y plazas.
-                </p>
-              </div>
-              <button
-                type="button"
-                (click)="calcularCosteEstimado()"
-                [disabled]="!puedeCalcularCoste()"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 disabled:opacity-45 disabled:cursor-not-allowed text-xs sm:text-sm font-semibold text-indigo-300 transition-colors cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                </svg>
-                <span>{{ isCalculatingCost() ? 'Calculando...' : 'Calcular coste estimado' }}</span>
-              </button>
-            </div>
-
-            @if (estimacionCoste(); as coste) {
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs sm:text-sm">
-                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-                  <p class="text-[11px] text-slate-400 uppercase">Coste / plaza</p>
-                  <p class="text-indigo-300 font-bold text-base mt-0.5">
-                    {{ coste.costePorPlaza | number: '1.2-2' }} €
-                  </p>
-                </div>
-                <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-                  <p class="text-[11px] text-slate-400 uppercase">Distancia / Total</p>
-                  <p class="text-white font-semibold mt-0.5">
-                    {{ coste.distanciaKm | number: '1.1-1' }} km · {{ coste.costeTotalTrayecto | number: '1.2-2' }} €
-                  </p>
-                </div>
-                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                  <p class="text-[11px] text-emerald-300/80 uppercase">Ahorro vs. taxi</p>
-                  <p class="text-emerald-300 font-bold mt-0.5">
-                    {{ coste.ahorroEstimadoVsTaxi | number: '1.2-2' }} €
-                  </p>
-                </div>
-                <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                  <p class="text-[11px] text-emerald-300/80 uppercase">CO₂ ahorrado</p>
-                  <p class="text-emerald-300 font-bold mt-0.5">
-                    {{ coste.co2AhorradoKg | number: '1.2-2' }} kg
-                  </p>
-                </div>
-              </div>
-              @if (coste.conceptoBizum) {
-                <p class="text-xs text-slate-400">
-                  Concepto sugerido Bizum: <span class="text-slate-200 font-medium">{{ coste.conceptoBizum }}</span>
-                </p>
-              }
-            }
           </div>
 
-          <!-- Botones finales -->
-          <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <!-- Footer de acciones (barra sticky en móvil, alineado a la derecha en escritorio) -->
+          <div class="sticky bottom-0 sm:static z-20 sm:z-auto -mx-5 sm:mx-0 -mb-5 sm:mb-0 px-5 py-3.5 sm:p-0 sm:pt-2 bg-[#111827]/95 sm:bg-transparent backdrop-blur-md sm:backdrop-blur-none border-t border-slate-800/90 sm:border-t-0 flex items-center justify-end gap-3">
             <a
               [routerLink]="esEdicion() && trayectoId() ? ['/trayectos', trayectoId()] : ['/trayectos']"
               class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors"
@@ -401,7 +501,7 @@
             <button
               type="submit"
               [disabled]="isSaving()"
-              class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 disabled:opacity-60 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all cursor-pointer"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 disabled:opacity-60 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all cursor-pointer"
             >
               <span>
                 {{

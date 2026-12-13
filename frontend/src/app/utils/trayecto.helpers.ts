@@ -214,3 +214,48 @@ export function buildWhatsAppUrl(
   const base = `https://wa.me/${normalized}`;
   return texto ? `${base}?text=${encodeURIComponent(texto)}` : base;
 }
+
+export function isoUtcToDateTimeLocalInput(isoString: string | null | undefined): string {
+  if (!isoString) {
+    return '';
+  }
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+export function getEventoFechaBadge(
+  isoString: string | null | undefined
+): { dia: string; mes: string; horaLine: string } {
+  if (!isoString) {
+    return { dia: '--', mes: '---', horaLine: 'Fecha por confirmar' };
+  }
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return { dia: '--', mes: '---', horaLine: 'Fecha por confirmar' };
+  }
+  const dia = new Intl.DateTimeFormat('es-ES', { day: '2-digit' }).format(date);
+  const mes = new Intl.DateTimeFormat('es-ES', { month: 'short' })
+    .format(date)
+    .replace(/\./g, '')
+    .trim()
+    .toUpperCase();
+  const weekdayRaw = new Intl.DateTimeFormat('es-ES', { weekday: 'short' })
+    .format(date)
+    .replace(/\./g, '')
+    .trim();
+  const weekday = weekdayRaw ? weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1) : '';
+  const hora = new Intl.DateTimeFormat('es-ES', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+
+  return { dia, mes, horaLine: weekday ? `${weekday}, ${hora}` : hora };
+}

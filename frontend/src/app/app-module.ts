@@ -18,6 +18,7 @@ import { CrearTrayectosComponent } from './components/crear-trayectos-component/
 import { TrayectoDetalleComponent } from './components/trayecto-detalle-component/trayecto-detalle-component';
 import { ConfirmModalComponent } from './components/confirm-modal-component/confirm-modal-component';
 import { ToastContainerComponent } from './components/toast-container-component/toast-container-component';
+import { EventoSelectorComponent } from './components/evento-selector-component/evento-selector-component';
 
 @NgModule({
   declarations: [
@@ -32,7 +33,8 @@ import { ToastContainerComponent } from './components/toast-container-component/
     CrearTrayectosComponent,
     TrayectoDetalleComponent,
     ConfirmModalComponent,
-    ToastContainerComponent
+    ToastContainerComponent,
+    EventoSelectorComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, ReactiveFormsModule],
   providers: [

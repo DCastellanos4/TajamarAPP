@@ -9,6 +9,7 @@ import {
   DIAS_SEMANA_OPCIONES,
   EditarTrayectoDto,
   EstimacionCosteDto,
+  EventoOpcion,
   MODALIDAD_OPCIONES,
   TIPO_TRAYECTO_OPCIONES,
   TURNO_OPCIONES,
@@ -16,11 +17,14 @@ import {
 } from '../../models/trayecto';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/service.perfil';
+import { ServiceTrayectoEventos } from '../../services/service.trayecto-eventos';
 import { ServiceTrayectos } from '../../services/service.trayectos';
 import {
   extractApiErrorMessage,
+  formatFechaHoraEs,
   getEstadoBadge,
   getNowDateTimeLocalMin,
+  isoUtcToDateTimeLocalInput,
   parseDiasSemana,
   serializeDiasSemana,
   toDateTimeLocalInput,
@@ -39,9 +43,16 @@ export class CrearTrayectosComponent implements OnInit {
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
   private readonly _serviceTrayectos = inject(ServiceTrayectos);
+  private readonly _serviceEventos = inject(ServiceTrayectoEventos);
   private readonly _servicePerfil = inject(ServicePerfil);
   private readonly _authState = inject(ServiceAuth);
   private readonly _toast = inject(ToastService);
+
+  private _tipoGeneralPrevio = 'Puntual';
+  private _ultimoDestinoAuto: string | null = null;
+  private _ultimaFechaAuto: string | null = null;
+  private _destinoPrevioAlEvento: string | null = null;
+  private _fechaPreviaAlEvento: string | null = null;
 
   public readonly tipoTrayectoOpciones = TIPO_TRAYECTO_OPCIONES;
   public readonly modalidadOpciones = MODALIDAD_OPCIONES;
@@ -63,6 +74,18 @@ export class CrearTrayectosComponent implements OnInit {
   public readonly estimacionCoste = signal<EstimacionCosteDto | null>(null);
   public readonly minFechaSalida = signal(getNowDateTimeLocalMin());
 
+  public readonly modoTrayecto = signal<'general' | 'evento'>('general');
+  public readonly eventosDisponibles = signal<EventoOpcion[]>([]);
+  public readonly isLoadingEventos = signal(false);
+  public readonly eventosError = signal('');
+  public readonly eventoSeleccionadoId = signal<number | null>(null);
+  public readonly eventoSeleccionado = signal<EventoOpcion | null>(null);
+  public readonly avisoEventoUrl = signal('');
+  public readonly destinoOrigenEvento = signal(false);
+  public readonly fechaOrigenEvento = signal(false);
+  public readonly conflictoDestinoEvento = signal<string | null>(null);
+  public readonly conflictoFechaEvento = signal<string | null>(null);
+
   public readonly trayectoForm = this._fb.group({
     origen: this._fb.nonNullable.control('', [Validators.required, Validators.maxLength(150)]),
     destino: this._fb.nonNullable.control('Tajamar', [Validators.maxLength(150)]),
@@ -80,9 +103,29 @@ export class CrearTrayectosComponent implements OnInit {
   });
 
   public readonly tipoTrayectoActual = signal('Puntual');
-  public readonly esRecurrente = computed(() => this.tipoTrayectoActual() !== 'Puntual');
+  public readonly esRecurrente = computed(() =>
+    this.esEdicion()
+      ? this.tipoTrayectoActual() !== 'Puntual'
+      : this.modoTrayecto() === 'general' && this.tipoTrayectoActual() !== 'Puntual'
+  );
   public readonly origenValor = signal('');
   public readonly destinoValor = signal('Tajamar');
+
+  public readonly maxPlazas = computed(() => {
+    const cap = this.capacidadCoche();
+    return cap !== null ? Math.min(9, cap) : 9;
+  });
+
+  public readonly subtituloCabecera = computed(() => {
+    if (this.esEdicion()) {
+      return 'Actualiza el horario, ruta, plazas o modalidad de tu trayecto.';
+    }
+    const ev = this.eventoSeleccionado();
+    if (ev) {
+      return `Publica plazas para «${ev.nombre}».`;
+    }
+    return 'Comparte tu coche para ir a clase en Tajamar o desplazarte a un evento tecnológico.';
+  });
 
   public readonly puedeCalcularCoste = computed(
     () => Boolean(this.origenValor().trim() && this.destinoValor().trim()) && !this.isCalculatingCost()
@@ -102,7 +145,20 @@ export class CrearTrayectosComponent implements OnInit {
 
     this.trayectoForm.controls.destino.valueChanges
       .pipe(takeUntilDestroyed(this._destroyRef))
-      .subscribe((val) => this.destinoValor.set(val ?? ''));
+      .subscribe((val) => {
+        this.destinoValor.set(val ?? '');
+        this.destinoOrigenEvento.set(false);
+        this._ultimoDestinoAuto = null;
+        this.conflictoDestinoEvento.set(null);
+      });
+
+    this.trayectoForm.controls.fechaHoraSalida.valueChanges
+      .pipe(takeUntilDestroyed(this._destroyRef))
+      .subscribe(() => {
+        this.fechaOrigenEvento.set(false);
+        this._ultimaFechaAuto = null;
+        this.conflictoFechaEvento.set(null);
+      });
 
     this._route.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
       const idParam = params.get('id');
@@ -114,12 +170,13 @@ export class CrearTrayectosComponent implements OnInit {
       } else {
         this.esEdicion.set(false);
         this.trayectoId.set(null);
-        void this.inicializarCreacion();
+        const eventoIdParam = this._route.snapshot?.queryParamMap?.get('eventoId') ?? null;
+        void this.inicializarCreacion(eventoIdParam);
       }
     });
   }
 
-  async inicializarCreacion(): Promise<void> {
+  async inicializarCreacion(eventoIdParam: string | null = null): Promise<void> {
     this.resetEstadoPantalla();
     this.minFechaSalida.set(getNowDateTimeLocalMin());
     this.aplicarValidadoresModo(false);
@@ -137,6 +194,14 @@ export class CrearTrayectosComponent implements OnInit {
         this.trayectoForm.controls.plazasTotales.setValue(Math.min(9, plazasCoche));
       }
       this.aplicarValidadorDias(this.trayectoForm.controls.tipoTrayecto.value);
+
+      const preselectId = this.parseEventoIdQuery(eventoIdParam);
+      if (eventoIdParam !== null && eventoIdParam.trim() !== '' && preselectId === null) {
+        this.avisoEventoUrl.set(
+          'El enlace no incluía un evento válido. Puedes publicar un trayecto general o elegir otro evento.'
+        );
+      }
+      void this.cargarEventos(preselectId);
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this._authState.setPerfilCompletado(false);
@@ -173,17 +238,20 @@ export class CrearTrayectosComponent implements OnInit {
       this.trayectoOriginal.set(detalle);
       const dias = parseDiasSemana(detalle.diasSemana);
 
-      this.trayectoForm.patchValue({
-        origen: detalle.origen,
-        destino: detalle.destino,
-        fechaHoraSalida: toDateTimeLocalInput(detalle.fechaHoraSalida),
-        plazasTotales: detalle.plazasTotales,
-        tipoTrayecto: detalle.tipoTrayecto,
-        modalidad: detalle.modalidad,
-        turno: detalle.turno ?? '',
-        diasSeleccionados: dias,
-        eventoId: detalle.eventoId !== null ? String(detalle.eventoId) : '',
-      });
+      this.trayectoForm.patchValue(
+        {
+          origen: detalle.origen,
+          destino: detalle.destino,
+          fechaHoraSalida: toDateTimeLocalInput(detalle.fechaHoraSalida),
+          plazasTotales: detalle.plazasTotales,
+          tipoTrayecto: detalle.tipoTrayecto,
+          modalidad: detalle.modalidad,
+          turno: detalle.turno ?? '',
+          diasSeleccionados: dias,
+          eventoId: detalle.eventoId !== null ? String(detalle.eventoId) : '',
+        },
+        { emitEvent: false }
+      );
 
       this.tipoTrayectoActual.set(detalle.tipoTrayecto);
       this.origenValor.set(detalle.origen);
@@ -199,12 +267,205 @@ export class CrearTrayectosComponent implements OnInit {
     }
   }
 
+  async cargarEventos(preselectId: number | null = null): Promise<void> {
+    this.isLoadingEventos.set(true);
+    this.eventosError.set('');
+
+    try {
+      const lista = await this._serviceEventos.getEventosDisponibles();
+      this.eventosDisponibles.set(lista);
+
+      if (preselectId !== null) {
+        const encontrado = lista.find((item) => item.id === preselectId);
+        if (encontrado) {
+          this.modoTrayecto.set('evento');
+          this.onEventoSeleccionado(encontrado);
+        } else {
+          this.modoTrayecto.set('general');
+          this.avisoEventoUrl.set(
+            `El evento #${preselectId} no está disponible o ya ha finalizado. Puedes publicar un trayecto general o elegir otro.`
+          );
+        }
+      }
+    } catch (error: unknown) {
+      const msg = extractApiErrorMessage(
+        error,
+        'No se pudieron cargar los eventos disponibles. Puedes seguir publicando un trayecto general.'
+      );
+      this.eventosError.set(msg);
+      if (preselectId !== null) {
+        this.modoTrayecto.set('general');
+        this.avisoEventoUrl.set(
+          'No se pudo comprobar el evento indicado en el enlace. Puedes continuar con un trayecto general.'
+        );
+      }
+    } finally {
+      this.isLoadingEventos.set(false);
+    }
+  }
+
+  cambiarModoTrayecto(modo: 'general' | 'evento'): void {
+    if (this.esEdicion() || this.modoTrayecto() === modo) {
+      return;
+    }
+
+    if (modo === 'evento') {
+      this._tipoGeneralPrevio = this.trayectoForm.controls.tipoTrayecto.value;
+      this.modoTrayecto.set('evento');
+      this.trayectoForm.controls.tipoTrayecto.setValue('Puntual');
+      if (this.eventosDisponibles().length === 0 && !this.isLoadingEventos() && !this.eventosError()) {
+        void this.cargarEventos();
+      }
+      return;
+    }
+
+    this.modoTrayecto.set('general');
+    this.onEventoSeleccionado(null);
+    this.avisoEventoUrl.set('');
+    this.trayectoForm.controls.tipoTrayecto.setValue(this._tipoGeneralPrevio);
+  }
+
+  onEventoSeleccionado(evento: EventoOpcion | null): void {
+    this.conflictoDestinoEvento.set(null);
+    this.conflictoFechaEvento.set(null);
+
+    if (!evento) {
+      this.eventoSeleccionadoId.set(null);
+      this.eventoSeleccionado.set(null);
+      this.trayectoForm.controls.eventoId.setValue('');
+
+      if (
+        this.destinoOrigenEvento() &&
+        this.trayectoForm.controls.destino.value === this._ultimoDestinoAuto
+      ) {
+        const restaurado = this._destinoPrevioAlEvento ?? 'Tajamar';
+        this.trayectoForm.controls.destino.setValue(restaurado, { emitEvent: false });
+        this.trayectoForm.controls.destino.updateValueAndValidity({ emitEvent: false });
+        this.destinoValor.set(restaurado);
+      }
+      if (
+        this.fechaOrigenEvento() &&
+        this.trayectoForm.controls.fechaHoraSalida.value === this._ultimaFechaAuto
+      ) {
+        const restaurada = this._fechaPreviaAlEvento ?? '';
+        this.trayectoForm.controls.fechaHoraSalida.setValue(restaurada, { emitEvent: false });
+        this.trayectoForm.controls.fechaHoraSalida.updateValueAndValidity({ emitEvent: false });
+      }
+
+      this.destinoOrigenEvento.set(false);
+      this.fechaOrigenEvento.set(false);
+      this._ultimoDestinoAuto = null;
+      this._ultimaFechaAuto = null;
+      this._destinoPrevioAlEvento = null;
+      this._fechaPreviaAlEvento = null;
+      return;
+    }
+
+    if (this.eventoSeleccionadoId() === null) {
+      this._destinoPrevioAlEvento = this.trayectoForm.controls.destino.value;
+      this._fechaPreviaAlEvento = this.trayectoForm.controls.fechaHoraSalida.value;
+    }
+
+    this.avisoEventoUrl.set('');
+    this.eventoSeleccionadoId.set(evento.id);
+    this.eventoSeleccionado.set(evento);
+    this.trayectoForm.controls.eventoId.setValue(String(evento.id));
+    if (this.trayectoForm.controls.tipoTrayecto.value !== 'Puntual') {
+      this.trayectoForm.controls.tipoTrayecto.setValue('Puntual');
+    }
+
+    // Autocompletar Destino (sin pisar si el usuario ya lo modificó manualmente)
+    const lugar = evento.lugar?.trim() ?? '';
+    const destinoControl = this.trayectoForm.controls.destino;
+    const destinoActual = destinoControl.value.trim();
+    if (lugar) {
+      const puedeRellenarDestino =
+        !destinoActual ||
+        destinoActual === 'Tajamar' ||
+        this.destinoOrigenEvento() ||
+        destinoActual === this._ultimoDestinoAuto ||
+        !destinoControl.dirty;
+
+      if (puedeRellenarDestino) {
+        destinoControl.setValue(lugar, { emitEvent: false });
+        destinoControl.updateValueAndValidity({ emitEvent: false });
+        this.destinoValor.set(lugar);
+        this._ultimoDestinoAuto = lugar;
+        this.destinoOrigenEvento.set(true);
+      } else if (destinoActual !== lugar) {
+        this.conflictoDestinoEvento.set(lugar);
+      }
+    }
+
+    // Autocompletar Fecha/Hora convirtiendo UTC -> hora local
+    const fechaLocal = isoUtcToDateTimeLocalInput(evento.inicio);
+    const fechaControl = this.trayectoForm.controls.fechaHoraSalida;
+    const fechaActual = fechaControl.value.trim();
+    if (fechaLocal) {
+      const puedeRellenarFecha =
+        !fechaActual ||
+        this.fechaOrigenEvento() ||
+        fechaActual === this._ultimaFechaAuto;
+
+      if (puedeRellenarFecha) {
+        fechaControl.setValue(fechaLocal, { emitEvent: false });
+        fechaControl.updateValueAndValidity({ emitEvent: false });
+        this._ultimaFechaAuto = fechaLocal;
+        this.fechaOrigenEvento.set(true);
+      } else if (fechaActual !== fechaLocal) {
+        this.conflictoFechaEvento.set(fechaLocal);
+      }
+    }
+  }
+
+  aplicarDestinoDeEvento(): void {
+    const lugar = this.conflictoDestinoEvento();
+    if (!lugar) {
+      return;
+    }
+    const destinoControl = this.trayectoForm.controls.destino;
+    destinoControl.setValue(lugar, { emitEvent: false });
+    destinoControl.updateValueAndValidity({ emitEvent: false });
+    this.destinoValor.set(lugar);
+    this._ultimoDestinoAuto = lugar;
+    this.destinoOrigenEvento.set(true);
+    this.conflictoDestinoEvento.set(null);
+  }
+
+  aplicarFechaDeEvento(): void {
+    const fechaLocal = this.conflictoFechaEvento();
+    if (!fechaLocal) {
+      return;
+    }
+    const fechaControl = this.trayectoForm.controls.fechaHoraSalida;
+    fechaControl.setValue(fechaLocal, { emitEvent: false });
+    fechaControl.updateValueAndValidity({ emitEvent: false });
+    this._ultimaFechaAuto = fechaLocal;
+    this.fechaOrigenEvento.set(true);
+    this.conflictoFechaEvento.set(null);
+  }
+
+  ajustarPlazas(delta: -1 | 1): void {
+    const control = this.trayectoForm.controls.plazasTotales;
+    const actual = Number(control.value);
+    const base = Number.isFinite(actual) ? Math.round(actual) : 1;
+    const siguiente = Math.min(this.maxPlazas(), Math.max(1, base + delta));
+    control.setValue(siguiente);
+    control.markAsDirty();
+    control.markAsTouched();
+  }
+
+  formatFechaEvento(isoString: string | null | undefined): string {
+    return formatFechaHoraEs(isoString);
+  }
+
   reintentarCarga(): void {
     const id = this.trayectoId();
     if (this.esEdicion() && id !== null) {
       void this.inicializarEdicion(id);
     } else if (!this.esEdicion()) {
-      void this.inicializarCreacion();
+      const eventoIdParam = this._route.snapshot?.queryParamMap?.get('eventoId') ?? null;
+      void this.inicializarCreacion(eventoIdParam);
     }
   }
 
@@ -266,7 +527,7 @@ export class CrearTrayectosComponent implements OnInit {
 
     const raw = this.trayectoForm.getRawValue();
     const fechaIso = toLocalIsoSeconds(raw.fechaHoraSalida);
-    const esPuntual = raw.tipoTrayecto === 'Puntual';
+    const esPuntual = raw.tipoTrayecto === 'Puntual' || this.modoTrayecto() === 'evento';
     const diasSemana = esPuntual ? null : serializeDiasSemana(raw.diasSeleccionados);
     const turno = raw.turno?.trim() || null;
 
@@ -287,18 +548,18 @@ export class CrearTrayectosComponent implements OnInit {
         this._toast.success('Los cambios del trayecto se han guardado.', 'Trayecto actualizado');
         await this._router.navigate(['/trayectos', actualizado.id]);
       } else {
-        const eventoIdStr = raw.eventoId?.toString().trim() ?? '';
-        const eventoIdNum = eventoIdStr ? Number(eventoIdStr) : null;
+        const eventoIdNum =
+          this.modoTrayecto() === 'evento' ? this.eventoSeleccionadoId() : null;
         const dto: CrearTrayectoDto = {
           origen: raw.origen.trim(),
           destino: raw.destino?.trim() || null,
           fechaHoraSalida: fechaIso,
           plazasTotales: Number(raw.plazasTotales),
-          tipoTrayecto: raw.tipoTrayecto,
+          tipoTrayecto: this.modoTrayecto() === 'evento' ? 'Puntual' : raw.tipoTrayecto,
           modalidad: raw.modalidad,
           diasSemana,
           turno,
-          eventoId: eventoIdNum !== null && !Number.isNaN(eventoIdNum) ? eventoIdNum : null,
+          eventoId: eventoIdNum,
         };
         const creado = await this._serviceTrayectos.crearTrayecto(dto);
         this._toast.success('Tu trayecto ya está publicado.', 'Trayecto creado');
@@ -322,6 +583,14 @@ export class CrearTrayectosComponent implements OnInit {
     return getEstadoBadge(estado, plazasDisponibles);
   }
 
+  private parseEventoIdQuery(raw: string | null): number | null {
+    if (!raw || !raw.trim()) {
+      return null;
+    }
+    const parsed = Number(raw.trim());
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+  }
+
   private resetEstadoPantalla(): void {
     this.isInitializing.set(true);
     this.loadError.set('');
@@ -330,6 +599,20 @@ export class CrearTrayectosComponent implements OnInit {
     this.sinPermisoEdicion.set(false);
     this.trayectoOriginal.set(null);
     this.estimacionCoste.set(null);
+    this.modoTrayecto.set('general');
+    this.eventosError.set('');
+    this.eventoSeleccionadoId.set(null);
+    this.eventoSeleccionado.set(null);
+    this.avisoEventoUrl.set('');
+    this.destinoOrigenEvento.set(false);
+    this.fechaOrigenEvento.set(false);
+    this.conflictoDestinoEvento.set(null);
+    this.conflictoFechaEvento.set(null);
+    this._tipoGeneralPrevio = 'Puntual';
+    this._ultimoDestinoAuto = null;
+    this._ultimaFechaAuto = null;
+    this._destinoPrevioAlEvento = null;
+    this._fechaPreviaAlEvento = null;
   }
 
   private aplicarValidadoresModo(esEdicion: boolean): void {

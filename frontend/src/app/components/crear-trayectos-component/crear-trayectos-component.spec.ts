@@ -1,31 +1,57 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule, convertToParamMap } from '@angular/router';
-import { ToastService } from '../../services/service.toast';
 import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { PerfilMeResponse } from '../../models/perfil';
-import { TrayectoDetalleDto } from '../../models/trayecto';
+import { EventoOpcion, TrayectoDetalleDto } from '../../models/trayecto';
 import { UsuarioSesion } from '../../models/usuarioSession';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/service.perfil';
+import { ServiceTrayectoEventos } from '../../services/service.trayecto-eventos';
 import { ServiceTrayectos } from '../../services/service.trayectos';
+import { ToastService } from '../../services/service.toast';
+import { isoUtcToDateTimeLocalInput } from '../../utils/trayecto.helpers';
 import { CrearTrayectosComponent } from './crear-trayectos-component';
+import { EventoSelectorComponent } from '../evento-selector-component/evento-selector-component';
 
 describe('CrearTrayectosComponent', () => {
   let component: CrearTrayectosComponent;
   let fixture: ComponentFixture<CrearTrayectosComponent>;
   let paramMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let queryParams: Record<string, string>;
   let mockTrayectos: {
     getTrayectoPorId: ReturnType<typeof vi.fn>;
     calcularCoste: ReturnType<typeof vi.fn>;
     crearTrayecto: ReturnType<typeof vi.fn>;
     editarTrayecto: ReturnType<typeof vi.fn>;
   };
+  let mockEventos: { getEventosDisponibles: ReturnType<typeof vi.fn> };
   let mockPerfil: { getMiPerfil: ReturnType<typeof vi.fn> };
   let authService: ServiceAuth;
   let toastService: ToastService;
   let router: Router;
+
+  const eventosMock: EventoOpcion[] = [
+    {
+      id: 7,
+      nombre: 'Charla Clean .NET 10',
+      inicio: '2027-01-20T17:00:00Z',
+      lugar: 'Aula Magna Tajamar',
+      imagen: null,
+      activo: true,
+      totalAsistentes: 3,
+    },
+    {
+      id: 8,
+      nombre: 'Feria de Empleo',
+      inicio: '2027-01-25T09:00:00Z',
+      lugar: 'Edificio Central Tajamar',
+      imagen: null,
+      activo: true,
+      totalAsistentes: 5,
+    },
+  ];
 
   const conductorUser = new UsuarioSesion(
     212,
@@ -54,6 +80,7 @@ describe('CrearTrayectosComponent', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     paramMap$ = new BehaviorSubject(convertToParamMap({}));
+    queryParams = {};
     mockTrayectos = {
       getTrayectoPorId: vi.fn(),
       calcularCoste: vi.fn().mockResolvedValue({
@@ -69,19 +96,28 @@ describe('CrearTrayectosComponent', () => {
       crearTrayecto: vi.fn().mockResolvedValue({ id: 25 }),
       editarTrayecto: vi.fn().mockResolvedValue({ id: 10 }),
     };
+    mockEventos = {
+      getEventosDisponibles: vi.fn().mockResolvedValue(eventosMock),
+    };
     mockPerfil = {
       getMiPerfil: vi.fn().mockResolvedValue(driverProfile),
     };
 
     await TestBed.configureTestingModule({
       imports: [ReactiveFormsModule, RouterModule.forRoot([])],
-      declarations: [CrearTrayectosComponent],
+      declarations: [CrearTrayectosComponent, EventoSelectorComponent],
       providers: [
         { provide: ServiceTrayectos, useValue: mockTrayectos },
+        { provide: ServiceTrayectoEventos, useValue: mockEventos },
         { provide: ServicePerfil, useValue: mockPerfil },
         {
           provide: ActivatedRoute,
-          useValue: { paramMap: paramMap$.asObservable() },
+          useValue: {
+            paramMap: paramMap$.asObservable(),
+            get snapshot() {
+              return { queryParamMap: convertToParamMap(queryParams) };
+            },
+          },
         },
       ],
     }).compileComponents();
@@ -132,7 +168,6 @@ describe('CrearTrayectosComponent', () => {
       turno: 'Mañana',
     });
 
-    // Recurrent requires at least 1 selected day
     expect(component.trayectoForm.invalid).toBe(true);
 
     component.toggleDia('X');
@@ -156,6 +191,56 @@ describe('CrearTrayectosComponent', () => {
       eventoId: null,
     });
     expect(navSpy).toHaveBeenCalledWith(['/trayectos', 25]);
+  });
+
+  it('should autocomplete destination and local date from selected event and respect manual edits', async () => {
+    fixture = TestBed.createComponent(CrearTrayectosComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    component.cambiarModoTrayecto('evento');
+    component.onEventoSeleccionado(eventosMock[0]);
+
+    const esperadaFecha = isoUtcToDateTimeLocalInput(eventosMock[0].inicio);
+    expect(component.trayectoForm.controls.destino.value).toBe('Aula Magna Tajamar');
+    expect(component.trayectoForm.controls.fechaHoraSalida.value).toBe(esperadaFecha);
+    expect(component.destinoOrigenEvento()).toBe(true);
+    expect(component.fechaOrigenEvento()).toBe(true);
+
+    // Edición manual del destino: no debe sobrescribirse al cambiar de evento
+    component.trayectoForm.controls.destino.setValue('Puerta Sur');
+    component.trayectoForm.controls.destino.markAsDirty();
+    component.onEventoSeleccionado(eventosMock[1]);
+
+    expect(component.trayectoForm.controls.destino.value).toBe('Puerta Sur');
+    expect(component.conflictoDestinoEvento()).toBe('Edificio Central Tajamar');
+
+    component.trayectoForm.controls.origen.setValue('Atocha');
+    await component.guardar();
+    expect(mockTrayectos.crearTrayecto).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tipoTrayecto: 'Puntual',
+        eventoId: 8,
+        destino: 'Puerta Sur',
+      })
+    );
+  });
+
+  it('should preselect event from ?eventoId query param and fallback cleanly if missing', async () => {
+    queryParams = { eventoId: '7' };
+    fixture = TestBed.createComponent(CrearTrayectosComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    expect(component.modoTrayecto()).toBe('evento');
+    expect(component.eventoSeleccionadoId()).toBe(7);
+
+    queryParams = { eventoId: '999' };
+    await component.inicializarCreacion('999');
+    await fixture.whenStable();
+
+    expect(component.modoTrayecto()).toBe('general');
+    expect(component.avisoEventoUrl()).toContain('#999');
   });
 
   it('should load existing trip in edit mode, require destino, and call PUT without locked fields', async () => {
