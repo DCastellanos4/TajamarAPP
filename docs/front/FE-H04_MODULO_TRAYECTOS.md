@@ -2,7 +2,7 @@
 
 ## 📌 Resumen de la Tarea
 - **Responsable:** Harry Floresca
-- **Estado:** ✅ Completada *(reservas/cola FIFO y `/mi-actividad` en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md); actualizaciones reactivas SignalR y toasts propios en [FE-H06](FE-H06_SIGNALR_TOASTS.md))*
+- **Estado:** ✅ Completada *(reservas/cola FIFO y `/mi-actividad` en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md); actualizaciones reactivas SignalR y toasts propios en [FE-H06](FE-H06_SIGNALR_TOASTS.md); selector de eventos aislado dentro del módulo para futuro acoplamiento con la rama de Eventos)*
 - **Objetivo:** Permitir a cualquier usuario explorar trayectos diarios de clase o desplazamientos a eventos con filtros sincronizados en la URL, ver cambios de plazas y estado en tiempo real sin recargar, consultar el detalle (incluida estimación de coste y Bizum), y permitir a los conductores autenticados publicar, editar y cancelar sus propios trayectos.
 
 ### Archivos principales
@@ -11,10 +11,13 @@
 | `frontend/src/app/models/trayecto.ts` | Constantes centralizadas (`TIPO_TRAYECTO_OPCIONES`, `MODALIDAD_OPCIONES`, `TURNO_OPCIONES` con `value: 'Manana'`, `DIAS_SEMANA_OPCIONES`, `ESTADO_TRAYECTO_ESTILOS`) e interfaces DTO. |
 | `frontend/src/app/utils/trayecto.helpers.ts` | Extracción de errores API (con mensaje `404` parametrizable), `extractApiErrorCode`, formateo de fechas (`es-ES`), conversión ISO local sin `Z`, parseo/serialización de `diasSemana`, `getTurnoLabel`, `getReservaEstadoBadge` y `buildWhatsAppUrl`. |
 | `frontend/src/app/services/service.trayectos.ts` | Cliente HTTP para búsqueda paginada, detalle, cálculo de coste, creación, edición, borrado, `getMisViajes()` y `getPasajerosTrayecto(id)`. |
+| `frontend/src/app/services/service.trayecto-eventos.ts` | Adaptador HTTP mínimo y de solo lectura (`getEventosDisponibles()`) para poblar el selector de `/trayectos/nuevo` sin acoplarse al futuro servicio del módulo de Eventos. |
+| `frontend/src/app/components/evento-selector-component/` (`.ts` / `.html` / `.spec.ts`) | Selector visual desacoplado (`EventoOpcion[]`) con miniatura/fallback de calendario, buscador local si hay `> 6` eventos, navegación por teclado/ARIA, *popover* en escritorio y *bottom sheet* en móvil. |
+
 | `frontend/src/app/components/confirm-modal-component/` | Modal dark mode reutilizable usado para eliminar trayectos y gestionar confirmaciones/información de reservas y cola. |
 | `frontend/src/app/components/trayectos-component/trayectos-component.ts` / `.html` / `.spec.ts` | Listado paginado `/trayectos`, filtros básicos + panel avanzado, sync con `queryParams`, suscripción SignalR a grupos `trayecto_{id}` visibles, badge de estado + contador único de plazas con `.animate-seat-pulse` (`isRecentlyUpdated`), refresco silencioso (`refrescarTrayectoSilencioso`), retirada animada (*fade-out* de 300 ms con `removingTrayectoIds` / `isRemoving`) y `ToastService` propio. |
 | `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.ts` / `.html` / `.spec.ts` | Detalle `/trayectos/:id`, privacidad de `telefonoBizum`, vista `404`, acciones de propietario, reservas/cola (`ServiceReservas`), `ConfirmModalComponent` (`modalAccion` incl. `'RESERVAR_PLAZA'` y binding `[infoItems]`), suscripción SignalR al trayecto abierto, pulso `seatsJustUpdated()`, normalización a `0` plazas / estilo `rose` en `Cancelado` y refresco silencioso. |
-| `frontend/src/app/components/crear-trayectos-component/crear-trayectos-component.ts` / `.html` / `.spec.ts` | Formulario único para `/trayectos/nuevo` (validación previa de perfil conductor) y `/trayectos/:id/editar` (propiedad, campos bloqueados y calculadora manual). Migrado a `ToastService` propio. |
+| `frontend/src/app/components/crear-trayectos-component/crear-trayectos-component.ts` / `.html` / `.spec.ts` | Formulario único reorganizado en bloques (`Tipo y evento vinculado`, `Ruta y horario`, `Detalles del viaje`), *segmented control* (`Trayecto general` / `Para un evento`), preselección vía `?eventoId=`, autocompletado no destructivo, stepper `− / +` de plazas, footer `sticky` solo en móvil y modo edición con campos bloqueados. |
 | `frontend/src/app/app-routing-module.ts` | Rutas `/trayectos`, `/trayectos/nuevo`, `/trayectos/:id`, `/trayectos/:id/editar` y redirección `/publicar` → `/trayectos/nuevo`. |
 
 ---
@@ -68,6 +71,20 @@ flowchart TD
   H -- "Sí" --> J["Precargar datos + destino obligatorio + mostrar tipo/evento/estado bloqueados"]
 ```
 
+### 5. Selector de eventos desacoplado y contrato de integración
+El selector no pertenece al módulo de **Eventos** (a cargo de la compañera de Eventos), sino que vive aislado dentro del dominio de Trayectos para poder publicar viajes vinculados sin generar conflictos de ramas ni esperar a la implementación completa de `/`, `/crear-evento` o el servicio oficial de eventos.
+
+- **Componente presentacional (`EventoSelectorComponent`):**
+  - **Inputs:** `eventos: EventoOpcion[]`, `selectedId: number | null`, `loading: boolean`, `errorMessage: string`, `disabled: boolean` *(los tres últimos son `@Input()` simples; en tests unitarios con Vitest usar `fixture.componentRef.setInput(...)`)*.
+  - **Outputs:** `selectedChange: EventEmitter<EventoOpcion | null>` y `retry: EventEmitter<void>`.
+  - **Comportamiento UI:** opción fija superior `"Ninguno · Trayecto general"`, miniatura `44×44` con fallback de badge día/mes (`getEventoFechaBadge`) si `imagen` es `null` o dispara `(error)`, contador de asistentes opcional, buscador normalizado (sin tildes, por `nombre` o `lugar`) visible solo cuando `eventos.length > 6`, accesibilidad ARIA (`listbox`/`option`, `aria-activedescendant`) y teclado (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`).
+  - **Responsive y capas CSS:** en móvil (`< 640 px`) se muestra como *bottom sheet* (`fixed inset-x-0 bottom-0`) con fondo clicable `bg-black/60`; en escritorio (`≥ 640 px`) pasa a *popover* anclado al trigger (`sm:absolute sm:bottom-auto sm:left-0 sm:right-0 sm:top-full sm:mt-2`). Por ello, el `<section>` principal del formulario **no debe llevar `backdrop-blur-md`** (en CSS `backdrop-filter` atrapa los hijos `fixed`).
+
+- **Puntos de acoplamiento cuando esté listo el módulo de Eventos:**
+  1. **Enlace desde Eventos → Publicar viaje:** navegar a `/trayectos/nuevo?eventoId=<id>`. `CrearTrayectosComponent` lee `queryParamMap.get('eventoId')` al inicializar, activa el modo `Para un evento` y preselecciona el evento si sigue disponible (si es inválido, no existe o falla la carga, permanece en `Trayecto general` y muestra aviso informativo `avisoEventoUrl`).
+  2. **Fuente de datos:** cuando exista el servicio compartido de Eventos, bastará con sustituir la llamada interna de `ServiceTrayectoEventos.getEventosDisponibles()` (o mapear su DTO a `EventoOpcion`: `{ id, nombre, inicio, lugar, imagen?, totalAsistentes? }`) sin tocar `EventoSelectorComponent`.
+  3. **Reutilización futura en filtros:** `<app-evento-selector-component>` también puede sustituir al input numérico `EventoId` del filtro avanzado de `/trayectos` más adelante.
+
 ---
 
 ## 🌐 Endpoints y Contratos Consumidos
@@ -82,6 +99,7 @@ flowchart TD
 | `POST` | `api/trayectos` | `Bearer JWT` | **In:** `CrearTrayectoDto`<br>**Out:** `TrayectoDetalleDto` (`201`) | Extrae `mensaje ?? detail ?? title ?? message` (o primer error de `ModelState`), muestra alerta inline y `ToastService.error`. |
 | `PUT` | `api/trayectos/{id}` | `Bearer JWT` | **In:** `EditarTrayectoDto`<br>**Out:** `TrayectoDetalleDto` (`200`) | Igual extracción de error de negocio/validación (`400`/`403`/`404`) con alerta inline + toast. |
 | `DELETE` | `api/trayectos/{id}` | `Bearer JWT` | **Out:** confirmación `200` | `ToastService.error` si falla; al completar, toast de éxito y navegación a `/trayectos`. |
+| `GET` | `api/eventos` | `Público / SKIP_TOKEN` *(verificar en `service.trayecto-eventos.ts`)* | **Out:** `EventoOpcion[]` *(consumo mínimo vía `ServiceTrayectoEventos` en `/trayectos/nuevo`)* | No bloquea el formulario si falla: muestra tarjeta inline con botón *Reintentar* y permite seguir publicando un trayecto general. |
 
 ---
 
@@ -102,15 +120,18 @@ flowchart TD
   - `origen`: obligatorio, máx. 150 caracteres; botón rápido `"Usar Tajamar"`.
   - `destino`: opcional (`null` si queda vacío) en creación; **obligatorio** (máx. 150 caracteres) en edición; botón rápido `"Usar Tajamar"`.
   - `fechaHoraSalida`: `datetime-local`; en creación bloquea fechas anteriores (`fechaFuturaValidator` y atributo `min`); siempre se serializa como ISO local sin `Z` (`YYYY-MM-DDTHH:mm:ss`).
-  - `plazasTotales`: entero entre `1` y `9` (precargado con `perfilApp.plazasCoche` en creación).
+  - `plazasTotales`: entero entre `1` y `9` con stepper `− / +` limitado a `maxPlazas()` (`Math.min(9, capacidadCoche)` si hay vehículo registrado; `9` en caso contrario), precargado con `perfilApp.plazasCoche` en creación.
   - `diasSemana`: chips interactivos (`L`..`D`), visibles y obligatorios (`>= 1` día) solo cuando `tipoTrayecto !== 'Puntual'`; serializados en formato `"L,M,X,J,V"` (y `null` si es `'Puntual'`).
   - **Campos bloqueados en edición:** `tipoTrayecto`, `eventoId` y `estado` se muestran como chips informativos de solo lectura.
   - **Cálculo de coste estimado:** botón manual *Calcular coste estimado* deshabilitado si falta `origen` o `destino`.
-- **Tests unitarios:** `trayectos-component.spec.ts`, `crear-trayectos-component.spec.ts` y `trayecto-detalle-component.spec.ts` actualizados sin `provideToastService` y usando `services/service.toast.ts`.
+  - **Modo `Trayecto general` vs `Para un evento` (solo creación):** un *segmented control* alterna ambos modos; al pasar a `Para un evento` guarda `_tipoGeneralPrevio`, fuerza `tipoTrayecto = 'Puntual'` y oculta el selector de frecuencia. Al volver a `Trayecto general`, limpia el evento y restaura `_tipoGeneralPrevio`.
+  - **Autocompletado editable desde evento:** al seleccionar un evento, rellena `destino` con `evento.lugar` (solo si está vacío, es `'Tajamar'`, venía de un autocompletado previo o no ha sido editado manualmente) y `fechaHoraSalida` convirtiendo UTC a hora local mediante `isoUtcToDateTimeLocalInput` (solo si está vacía o venía de autocompletado previo). Si el usuario ya había modificado alguno, no lo sobrescribe y muestra un aviso ámbar con botón `"Aplicar"`. Al quitar el evento restaura los valores previos únicamente si coinciden con los autocompletados.
+  - **Footer responsive:** barra `sticky bottom-0` solo en móvil; en escritorio vuelve a flujo normal (`sm:static sm:z-auto`) para no superponerse a los campos del formulario.
+- **Tests unitarios:** `trayectos-component.spec.ts`, `crear-trayectos-component.spec.ts`, `trayecto-detalle-component.spec.ts` y `evento-selector-component.spec.ts` actualizados sin `provideToastService`, usando `services/service.toast.ts` (y `fixture.componentRef.setInput(...)` para `@Input()` simples en el selector).
 - **Estado y mejoras menores del backend (`TrayectoService.cs`):**
   - **Ya implementado:** `EditarTrayectoAsync` recalcula `Estado` (`Activo` ↔ `Completo`) y emite `NotificarPlazasActualizadasAsync` al cambiar `PlazasDisponibles` o `Estado`; `CancelarTrayectoAsync` emite `NotificarPlazasActualizadasAsync(idTrayecto, 0, "Cancelado")` al grupo `trayecto_{id}`; `BuscarTrayectosAsync` devuelve viajes `'Activo'` y `'Completo'` cuando `SoloConPlazas` no es `true`.
   - **Opcional / mejora futura:** incluir `PlazasTotales` en el payload de `PlazasActualizadas` (evitaría el `GET` silencioso en frontend), poner `trayecto.PlazasDisponibles = 0` en BD dentro de `CancelarTrayectoAsync` (para que tras recargar `F5` en `/trayectos/:id` coincida con el estado en vivo) y definir si subir `PlazasTotales` habiendo cola debe promocionar automáticamente al primero.
-- **Pendiente explícito (fuera de alcance actual):** reseñas/valoraciones, alertas S.O.S. y selector dinámico desde `/api/eventos` (`eventoId` es un input numérico manual).
+- **Pendiente explícito (fuera de alcance actual):** reseñas/valoraciones, alertas S.O.S., módulo completo de Eventos (`HomeComponent`, `CrearEventoComponent` y acoplamiento definitivo con el servicio oficial de Eventos) y sustitución opcional del input numérico `EventoId` en los filtros de `/trayectos`.
 
 ---
 
@@ -127,4 +148,8 @@ flowchart TD
 | Trayecto recurrente con chips | Seleccionar `Recurrente`, elegir días `L`, `X`, `V` y fecha futura | Si no hay días seleccionados bloquea el envío; al seleccionar envía `diasSemana: "L,X,V"` y `fechaHoraSalida` sin `Z`. |
 | Edición con campos bloqueados | Abrir `/trayectos/:id/editar` siendo el propietario | Muestra `tipoTrayecto`, `estado` y `eventoId` bloqueados, exige `destino` obligatorio y guarda mediante `PUT`. |
 | Borrado con `ConfirmModalComponent` | Pulsar *Eliminar* en `/trayectos/:id` siendo propietario y confirmar | Se abre el modal `danger`; al confirmar ejecuta `DELETE`, muestra toast y redirige a `/trayectos`. |
-| Tests del módulo | Ejecutar `npx ng test --watch=false` en `frontend/` | `trayectos-component.spec.ts`, `crear-trayectos-component.spec.ts` y `trayecto-detalle-component.spec.ts` pasan en Vitest. |
+| Selector de eventos (escritorio y móvil) | Abrir `Para un evento` → `Vincular un evento...` en escritorio y en `< 640 px` | En escritorio el *popover* cae justo bajo el botón con su mismo ancho (sin pisar campos con el footer); en móvil aparece como *bottom sheet* con fondo oscuro. Si falta imagen o falla la carga, muestra el badge día/mes. Buscador solo visible con `> 6` eventos. |
+| Autocompletado sin sobrescribir cambios | Escribir un `destino` manual, luego seleccionar un evento; repetir con el campo en `'Tajamar'` | Si ya había edición manual aparece aviso ámbar con botón **Aplicar** sin pisar el texto; si no, rellena `destino` y `fechaHoraSalida` en hora local. |
+| Preselección vía `?eventoId=` | Entrar a `/trayectos/nuevo?eventoId=<id_valido>`, `<id_inexistente>` e `abc` | Con ID válido activa `Para un evento` y preselecciona; con ID inválido o inexistente permanece en `Trayecto general` y muestra aviso `avisoEventoUrl`. |
+| Resiliencia ante fallo de `/api/eventos` | Simular fallo de red al cargar eventos en `/trayectos/nuevo` | Muestra error con botón **Reintentar** dentro del selector, sin bloquear la publicación de un trayecto general. |
+| Tests del módulo | Ejecutar `npx ng test --watch=false` en `frontend/` | `trayectos-component.spec.ts` (`2`), `crear-trayectos-component.spec.ts` (`5`), `trayecto-detalle-component.spec.ts` (`3`) y `evento-selector-component.spec.ts` (`4`) pasan en Vitest *(re-verificar tras el último fix con `setInput`)*. |

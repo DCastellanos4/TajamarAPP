@@ -14,7 +14,7 @@
 | `frontend/src/styles.css` | Importación de Tailwind CSS v4 (`@import 'tailwindcss';`) y `@keyframes`/clases para toasts (`animate-toast-in`, `animate-toast-out`, `toast-progress-bar`) y pulso de plazas (`animate-seat-pulse`). |
 | `frontend/src/index.html` | Documento HTML raíz con `lang="es"` y título `TajamarAPP` (se eliminó `data-bs-theme="dark"` al retirar `ngx-yet-another-toast-library`). |
 | `frontend/src/main.ts` | Arranque de la aplicación con `platformBrowser().bootstrapModule(AppModule)`. |
-| `frontend/src/app/app-module.ts` | Declaración de los 12 componentes (incluidos `ConfirmModalComponent` y `ToastContainerComponent`), importación de `BrowserModule`, `AppRoutingModule`, `ReactiveFormsModule` y registro de `provideHttpClient(withInterceptors([authInterceptor]))`. |
+| `frontend/src/app/app-module.ts` | "Declaración de los 13 componentes (incluidos `ConfirmModalComponent`, `ToastContainerComponent` y `EventoSelectorComponent`)", importación de `BrowserModule`, `AppRoutingModule`, `ReactiveFormsModule` y registro de `provideHttpClient(withInterceptors([authInterceptor]))`. |
 | `frontend/src/app/app-routing-module.ts` | Definición de rutas públicas, protegidas con `AuthGuard` (`/perfil`, `/mi-actividad`, `/trayectos/nuevo`, `/trayectos/:id/editar`, `/crear-evento`) y redirección `/publicar` → `/trayectos/nuevo`. |
 | `frontend/src/app/app.ts` / `app.html` / `app.spec.ts` | Componente raíz (`App`) con layout `<app-menu-component/>`, `<app-toast-container-component/>` y `<router-outlet/>`; conecta/desconecta `ServiceSignalR` reactivamente mediante `effect()` y `untracked()`. |
 | `frontend/src/app/components/confirm-modal-component/` | Modal reutilizable dark mode (`variant: 'danger' \| 'warning' \| 'info'`, `infoItems`, bloqueo por `isLoading` y cierre con `Escape` / backdrop). |
@@ -25,7 +25,7 @@
 | `frontend/src/app/services/service.signalr.ts` | Cliente SignalR root con reconexión automática, streams RxJS y suscripción por grupos `trayecto_{id}` con conteo de referencias. |
 | `frontend/src/app/utils/notification-sound.ts` | Síntesis de *chime* con Web Audio API, desbloqueo en interacción del usuario y fallback silencioso. |
 | `frontend/src/app/utils/token.context.ts` | Define `SKIP_TOKEN = new HttpContextToken<boolean>(() => false)`. |
-| `frontend/src/app/utils/trayecto.helpers.ts` | Utilidades compartidas: extracción de errores/códigos HTTP (con `404` parametrizable), formateo `es-ES`, badges de trayecto/reserva, `getTurnoLabel`, `diasSemana` y enlace de WhatsApp. |
+| `frontend/src/app/utils/trayecto.helpers.ts` | Utilidades compartidas: extracción de errores/códigos HTTP (con `404` parametrizable), formateo `es-ES`, badges de trayecto/reserva, `getTurnoLabel`, `diasSemana` y enlace de WhatsApp,`isoUtcToDateTimeLocalInput` y `getEventoFechaBadge`. |
 | `frontend/src/environments/environment.ts` / `environment.development.ts` | URLs base de APIs (`apiPropia` y `apiAlumnos`). |
 
 ---
@@ -46,6 +46,7 @@ src/app/
 │   ├── confirm-modal-component/     # Modal reutilizable (danger, warning, info)
 │   ├── crear-evento-component/      # Scaffold (pendiente)
 │   ├── crear-trayectos-component/   # Formulario Crear / Editar trayecto
+│   ├── evento-selector-component/   # Selector visual de eventos (aislado para trayectos)
 │   ├── home-component/              # Scaffold (pendiente)
 │   ├── login-component/             # Login split-screen
 │   ├── menu-component/              # Navbar sticky + banner onboarding
@@ -74,6 +75,7 @@ src/app/
 │   ├── service.reservas.ts
 │   ├── service.signalr.ts
 │   ├── service.toast.ts
+│   ├── service.trayecto-eventos.ts # Lectura mínima de GET /api/eventos para el selector (pendiente de acoplar a Eventos)
 │   └── service.trayectos.ts (+ .spec.ts)
 ├── utils/
 │   ├── notification-sound.ts
