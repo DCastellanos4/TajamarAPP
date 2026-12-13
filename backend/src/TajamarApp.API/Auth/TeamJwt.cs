@@ -5,18 +5,16 @@ namespace TajamarApp.API.Auth;
 
 public static class TeamJwt
 {
-    public static int UserId(ClaimsPrincipal user)
+    public static int UserId(ClaimsPrincipal user) =>
+        TryUserId(user) ?? throw new InvalidOperationException("Identificador de usuario no encontrado en el token.");
+
+    public static int? TryUserId(ClaimsPrincipal user)
     {
         var idStr = user.FindFirstValue("idUsuarioTajamar")
             ?? user.FindFirstValue(ClaimTypes.NameIdentifier)
             ?? user.FindFirstValue("sub");
 
-        if (string.IsNullOrWhiteSpace(idStr) || !int.TryParse(idStr, NumberStyles.None, CultureInfo.InvariantCulture, out var id))
-        {
-            throw new InvalidOperationException("Identificador de usuario no encontrado en el token.");
-        }
-
-        return id;
+        return int.TryParse(idStr, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : null;
     }
 
     public static bool HasRole(ClaimsPrincipal user, params string[] allowedRoles) =>
