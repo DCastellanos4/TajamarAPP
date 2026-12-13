@@ -13,7 +13,7 @@ public static class Rankings
             Rank(true, db, clock, ct)).WithTags("Ranking");
         api.MapGet("/ranking/pasajeros", (Database db, TimeProvider clock, CancellationToken ct) =>
             Rank(false, db, clock, ct)).WithTags("Ranking");
-        api.MapGet("/medallas/me", Medals).WithTags("Medallas");
+        api.MapGet("/medallas/me", Medals).RequireAuthorization().WithTags("Medallas");
     }
 
     private static Task<IResult> Rank(bool drivers, Database db, TimeProvider clock, CancellationToken ct) =>
