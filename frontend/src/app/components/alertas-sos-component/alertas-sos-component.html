@@ -1,0 +1,106 @@
+<section class="alertas-container">
+
+  <header class="alertas-header">
+    <span class="etiqueta">AYUDA ENTRE COMPAÑEROS</span>
+    <h1>Alertas S.O.S.</h1>
+    <p>
+      Consulta las solicitudes de ayuda compatibles con tus trayectos
+      y echa una mano a otros alumnos.
+    </p>
+  </header>
+
+  <div *ngIf="cargando" class="estado">
+    Cargando alertas S.O.S...
+  </div>
+
+  <div *ngIf="error" class="mensaje error">
+    {{ error }}
+  </div>
+
+  <div *ngIf="mensaje" class="mensaje exito">
+    {{ mensaje }}
+  </div>
+
+  <div *ngIf="!cargando && !error && alertas.length === 0"
+       class="estado vacio">
+    <div class="vacio-icono">♡</div>
+    <h2>No hay alertas disponibles</h2>
+    <p>
+      Ahora mismo no hay solicitudes compatibles con tus trayectos.
+      ¡Vuelve a consultar más tarde!
+    </p>
+  </div>
+
+  <div *ngIf="!cargando && alertas.length > 0"
+       class="alertas-grid">
+
+    <article *ngFor="let alerta of alertas" class="alerta-card">
+
+      <div class="alerta-cabecera">
+        <div class="alerta-etiqueta">
+          <span class="sos-badge">S.O.S.</span>
+          <span>Solicitud de ayuda</span>
+        </div>
+        <span class="estado-activa">
+          <span class="punto-activo"></span>
+          Activa
+        </span>
+      </div>
+
+      <div class="alerta-contenido">
+        <span class="campo-label">ZONA DE RECOGIDA</span>
+        <h2>{{ alerta.zona }}</h2>
+
+        <div class="hora-limite">
+          <span class="hora-icono">◷</span>
+          <div>
+            <span class="campo-label">HORA LÍMITE</span>
+            <strong>
+              {{ alerta.horaLimite | date:'dd/MM/yyyy, HH:mm' }}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="trayectos-compatibles">
+        <h3>Trayectos compatibles</h3>
+
+        <div *ngFor="let trayecto of alerta.trayectos"
+             class="trayecto-item">
+
+          <div class="trayecto-info">
+            <span class="trayecto-icono">↗</span>
+            <div>
+              <strong>Trayecto #{{ trayecto.id }}</strong>
+              <span>Con plazas disponibles</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn-rescatar"
+            (click)="rescatarAlerta(alerta.id, trayecto.id)"
+            [disabled]="rescateEnCurso !== null">
+
+            {{ rescateEnCurso === alerta.id + '-' + trayecto.id
+                ? 'Rescatando...'
+                : 'Rescatar alerta' }}
+
+          </button>
+
+        </div>
+      </div>
+
+    </article>
+
+  </div>
+
+  <button
+    *ngIf="!cargando"
+    type="button"
+    class="btn-actualizar"
+    (click)="cargarAlertas()">
+    ↻ Actualizar alertas
+  </button>
+
+</section>

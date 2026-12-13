@@ -1,1 +1,181 @@
-<p>mi-actividad-component works!</p>
+<section class="actividad-container">
+
+  <header class="actividad-header">
+    <span class="etiqueta">TU ESPACIO</span>
+    <h1>Mi actividad</h1>
+    <p>
+      Consulta tus trayectos publicados y los viajes en los que participas.
+    </p>
+  </header>
+
+  <!-- MIS TRAYECTOS PUBLICADOS -->
+  <section class="actividad-seccion">
+
+    <div class="seccion-header">
+      <div>
+        <span class="seccion-etiqueta">COMO CONDUCTOR</span>
+        <h2>Mis trayectos publicados</h2>
+      </div>
+      <span class="contador">{{ misViajes.length }}</span>
+    </div>
+
+    <p *ngIf="cargandoViajes" class="mensaje">
+      Cargando tus trayectos...
+    </p>
+
+    <div *ngIf="errorViajes" class="mensaje error">
+      {{ errorViajes }}
+    </div>
+
+    <div
+      *ngIf="!cargandoViajes && !errorViajes && misViajes.length === 0"
+      class="mensaje-vacio">
+      <span class="vacio-icono">🚗</span>
+      <h3>Aún no has publicado trayectos</h3>
+      <p>Cuando publiques un viaje, aparecerá aquí.</p>
+    </div>
+
+    <div class="tarjetas-grid" *ngIf="misViajes.length > 0">
+
+      <article class="actividad-card" *ngFor="let viaje of misViajes">
+
+        <div class="card-superior">
+          <span class="tipo-badge">{{ viaje.tipoTrayecto }}</span>
+          <span class="estado-badge">{{ viaje.estado }}</span>
+        </div>
+
+        <div class="ruta">
+          <div class="ruta-punto">
+            <span class="punto"></span>
+            <div>
+              <small>ORIGEN</small>
+              <h3>{{ viaje.origen }}</h3>
+            </div>
+          </div>
+
+          <div class="ruta-linea"></div>
+
+          <div class="ruta-punto">
+            <span class="punto destino"></span>
+            <div>
+              <small>DESTINO</small>
+              <h3>{{ viaje.destino }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-datos">
+          <span>📅 {{ viaje.fechaHoraSalida | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span>💺 {{ viaje.plazasDisponibles }} de {{ viaje.plazasTotales }} plazas libres</span>
+        </div>
+
+        <div class="card-extra">
+          <span>{{ viaje.modalidad }}</span>
+          <span *ngIf="viaje.turno">{{ viaje.turno }}</span>
+          <span *ngIf="viaje.coche">{{ viaje.coche }}</span>
+        </div>
+
+      </article>
+
+    </div>
+
+  </section>
+
+  <!-- MIS RESERVAS -->
+  <section class="actividad-seccion">
+
+    <div class="seccion-header">
+      <div>
+        <span class="seccion-etiqueta">COMO PASAJERO</span>
+        <h2>Mis reservas</h2>
+      </div>
+      <span class="contador">{{ misReservas.length }}</span>
+    </div>
+
+    <p *ngIf="cargandoReservas" class="mensaje">
+      Cargando tus reservas...
+    </p>
+
+    <div *ngIf="errorReservas" class="mensaje error">
+      {{ errorReservas }}
+    </div>
+
+    <div
+      *ngIf="!cargandoReservas && !errorReservas && misReservas.length === 0"
+      class="mensaje-vacio">
+      <span class="vacio-icono">🎟️</span>
+      <h3>Aún no tienes reservas</h3>
+      <p>Cuando reserves un trayecto o entres en una lista de espera, aparecerá aquí.</p>
+    </div>
+
+    <div class="tarjetas-grid" *ngIf="misReservas.length > 0">
+
+      <article class="actividad-card" *ngFor="let reserva of misReservas">
+
+        <div class="card-superior">
+          <span class="tipo-badge">
+            {{ reserva.tipoEntrada === 'ColaEspera' ? 'Lista de espera' : 'Reserva' }}
+          </span>
+
+          <span
+            class="estado-badge"
+            [ngClass]="{
+              'confirmada': reserva.estado === 'Confirmada',
+              'en-espera': reserva.estado === 'EnEspera',
+              'cancelada': reserva.estado === 'Cancelada',
+              'promocionada': reserva.estado === 'Promocionado'
+            }">
+            {{ reserva.estado }}
+          </span>
+        </div>
+
+        <div class="ruta">
+          <div class="ruta-punto">
+            <span class="punto"></span>
+            <div>
+              <small>ORIGEN</small>
+              <h3>{{ reserva.origen }}</h3>
+            </div>
+          </div>
+
+          <div class="ruta-linea"></div>
+
+          <div class="ruta-punto">
+            <span class="punto destino"></span>
+            <div>
+              <small>DESTINO</small>
+              <h3>{{ reserva.destino }}</h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-datos">
+          <span>📅 {{ reserva.fechaHoraSalida | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span *ngIf="reserva.posicionCola">
+            Nº {{ reserva.posicionCola }} en espera
+          </span>
+        </div>
+
+        <div class="conductor-info">
+          <div>
+            <small>CONDUCTOR</small>
+            <strong>{{ reserva.conductorNombre }}</strong>
+          </div>
+
+          <div *ngIf="reserva.coche">
+            <small>VEHÍCULO</small>
+            <strong>{{ reserva.coche }}</strong>
+          </div>
+        </div>
+
+        <div class="evento-info" *ngIf="reserva.eventoTitulo">
+          Evento: {{ reserva.eventoTitulo }}
+        </div>
+
+      </article>
+
+    </div>
+
+  </section>
+
+</section>

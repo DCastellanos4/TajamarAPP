@@ -11,13 +11,15 @@ import { CrearUsuarioComponent } from './components/crear-usuario-component/crea
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
 import { EventosComponent } from './components/eventos-component/eventos-component';
 import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
+import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 
 const routes: Routes = [
-  {path: "", component: HomeComponent},
-  {path: "login", component: LoginComponent},
-  {path: "trayectos", component: TrayectosComponent},
-  {path: "crear-usuario", component: CrearUsuarioComponent},
-  {path: "eventos", component: EventosComponent},
+  { path: "", component: HomeComponent },
+  { path: "login", component: LoginComponent },
+  { path: "trayectos", component: TrayectosComponent },
+  { path: "crear-usuario", component: CrearUsuarioComponent },
+  { path: "eventos", component: EventosComponent },
+
   {
     path: "mi-actividad",
     component: MiActividadComponent,
@@ -29,13 +31,18 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
-    path: "crear-evento", 
+    path: "crear-evento",
     component: CrearEventoComponent,
     canActivate: [AuthGuard]
   },
   {
     path: "crear-trayecto",
     component: CrearTrayectosComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: "alertas-sos",
+    component: AlertasSosComponent,
     canActivate: [AuthGuard]
   },
   {

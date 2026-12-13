@@ -18,6 +18,8 @@ import { CrearTrayectosComponent } from './components/crear-trayectos-component/
 import { CrearUsuarioComponent } from './components/crear-usuario-component/crear-usuario-component';
 import { EventosComponent } from './components/eventos-component/eventos-component';
 import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
+import { AlertaSosModal } from './components/alerta-sos-modal/alerta-sos-modal';
+import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 
 @NgModule({
   declarations: [
@@ -33,17 +35,15 @@ import { EventoDetalleComponent } from './components/evento-detalle-component/ev
     CrearUsuarioComponent,
     EventosComponent,
     EventoDetalleComponent,
+    AlertaSosModal,
+    AlertasSosComponent,
   ],
-  imports: [
-    BrowserModule,
-    AppRoutingModule,
-    FormsModule
-  ],
+  imports: [BrowserModule, AppRoutingModule, FormsModule],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([authInterceptor])),
     ServiceLogin,
-    AuthGuard
+    AuthGuard,
   ],
   bootstrap: [App],
 })

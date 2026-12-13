@@ -1,1 +1,148 @@
-<p>home-component works!</p>
+<main class="home-container">
+
+  <!-- HERO PRINCIPAL -->
+  <section class="hero">
+    <div class="hero-content">
+      <span class="hero-label">
+        <span class="hero-dot"></span>
+        MOVILIDAD COMPARTIDA · TAJAMAR
+      </span>
+
+      <h1>
+        Tu camino a Tajamar,
+        <span>mejor en compañía.</span>
+      </h1>
+
+      <p class="hero-description">
+        Comparte trayecto con otros alumnos y encuentra una forma
+        más cómoda de llegar a Tajamar.
+      </p>
+
+      <div class="hero-actions">
+        <a routerLink="/trayectos" class="btn-primary">
+          <span>Buscar trayecto</span>
+          <span class="arrow">→</span>
+        </a>
+
+        <a routerLink="/crear-trayecto" class="btn-secondary">
+          + Publicar viaje
+        </a>
+      </div>
+
+      <div class="hero-note">
+        <span class="note-icon">✦</span>
+        Una comunidad que se mueve contigo.
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-image"></div>
+
+      <div class="floating-card card-top">
+        <span class="floating-icon">🚗</span>
+        <div>
+          <strong>Comparte el viaje</strong>
+          <small>El camino es mejor juntos</small>
+        </div>
+      </div>
+
+      <div class="floating-card card-bottom">
+        <span class="floating-icon purple">✦</span>
+        <div>
+          <strong>Conecta con Tajamar</strong>
+          <small>Viajes, eventos y comunidad</small>
+        </div>
+      </div>
+
+      <div class="visual-glow"></div>
+    </div>
+  </section>
+
+  <!-- ACCESOS PRINCIPALES -->
+  <section class="features-section">
+    <div class="section-heading">
+      <span class="section-label">DESCUBRE RUTATECH</span>
+      <h2>Todo empieza con un <span>trayecto.</span></h2>
+      <p>Encuentra nuevas formas de conectar con la comunidad Tajamar.</p>
+    </div>
+
+    <div class="features-grid">
+
+      <a routerLink="/trayectos" class="feature-card">
+        <div class="feature-icon purple-icon">↗</div>
+        <span class="feature-tag">MUÉVETE</span>
+        <h3>Encuentra tu trayecto</h3>
+        <p>Descubre viajes disponibles y comparte coche con otros alumnos.</p>
+        <span class="feature-link">Explorar trayectos →</span>
+      </a>
+
+      <a routerLink="/eventos" class="feature-card">
+        <div class="feature-icon blue-icon">✦</div>
+        <span class="feature-tag">PARTICIPA</span>
+        <h3>Eventos Tajamar</h3>
+        <p>Descubre actividades de Tajamar y consulta sus detalles.</p>
+        <span class="feature-link">Ver eventos →</span>
+      </a>
+
+      <a routerLink="/alertas-sos" class="feature-card sos-card">
+        <div class="feature-icon red-icon">!</div>
+        <span class="feature-tag">COMUNIDAD</span>
+        <h3>Ayuda S.O.S.</h3>
+        <p>Inicia sesión para consultar alertas de ayuda y colaborar con otros compañeros.</p>
+        <span class="feature-link">Descubrir alertas →</span>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- CÓMO FUNCIONA -->
+  <section class="how-section">
+    <div class="how-intro">
+      <span class="section-label">ASÍ DE FÁCIL</span>
+      <h2>Compartir el camino<br /><span>nunca fue tan sencillo.</span></h2>
+      <p>En unos pocos pasos puedes encontrar compañía para tus desplazamientos.</p>
+    </div>
+
+    <div class="steps-grid">
+      <article class="step-card">
+        <span class="step-number">01</span>
+        <div class="step-icon">⌕</div>
+        <h3>Busca</h3>
+        <p>Encuentra un trayecto que encaje con tu horario y destino.</p>
+      </article>
+
+      <article class="step-card">
+        <span class="step-number">02</span>
+        <div class="step-icon">↗</div>
+        <h3>Reserva</h3>
+        <p>Solicita una plaza en el trayecto que mejor encaje contigo.</p>
+      </article>
+
+      <article class="step-card">
+        <span class="step-number">03</span>
+        <div class="step-icon">✦</div>
+        <h3>Disfruta</h3>
+        <p>Llega a Tajamar acompañado y haz que cada trayecto cuente.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section class="final-cta">
+    <div>
+      <span class="section-label">TU PRÓXIMO VIAJE EMPIEZA AQUÍ</span>
+      <h2>¿Compartimos camino?</h2>
+      <p>Publica tu trayecto y ayuda a construir una comunidad más conectada.</p>
+    </div>
+
+    <a routerLink="/crear-trayecto" class="btn-primary">
+      Publicar mi trayecto <span class="arrow">→</span>
+    </a>
+  </section>
+
+  <footer class="home-footer">
+    <span>RutaTech <span class="footer-dot">●</span> Tajamar</span>
+    <span>Movilidad compartida, comunidad conectada.</span>
+  </footer>
+
+</main>

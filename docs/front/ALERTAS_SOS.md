@@ -1,0 +1,242 @@
+# Alertas S.O.S. y Modal de Rescate Express
+
+## 1. Descripción general
+El módulo de Alertas S.O.S. permite a los alumnos solicitar ayuda para encontrar un trayecto compatible que les permita llegar a Tajamar.
+
+La funcionalidad contempla dos acciones principales:
+
+- **Publicar una alerta S.O.S.:** el alumno indica la zona desde la que necesita ayuda y una fecha y hora límite.
+- **Ayudar a otro alumno:** los conductores pueden consultar las alertas compatibles con sus trayectos y confirmar un rescate utilizando uno de ellos.
+
+Cuando se confirma un rescate, el sistema recibe la información de la reserva creada por el backend.
+
+## 2. Acceso e integración en la navegación
+El acceso a la funcionalidad está integrado en `MenuComponent`, dentro de la barra superior de navegación.
+
+### Botón S.O.S.
+El botón permite abrir el modal de publicación de alertas.
+
+Características:
+
+- Solo se muestra cuando existe una sesión iniciada.
+- Está situado en la barra superior, junto a las acciones del usuario.
+- Utiliza una presentación visual destacada en color rojo.
+- Al pulsarlo ejecuta el método `abrirModalSos()`.
+
+### Control del modal
+La apertura y el cierre se gestionan mediante la propiedad:
+
+`mostrarModalSos`
+
+Inicialmente tiene el valor `false`.
+
+Los métodos responsables son:
+
+- `abrirModalSos()`: cambia el valor a `true`.
+- `cerrarModalSos()`: cambia el valor a `false`.
+
+El componente `AlertaSosModal` recibe esta propiedad mediante su entrada `visible` y comunica el cierre mediante el evento `cerrar`.
+
+**Nota:** aunque la tarea se identifica como botón flotante S.O.S., la implementación actual sitúa el botón dentro de la barra de navegación, no como un elemento flotante independiente.
+
+## 3. Modal de publicación de alertas
+El componente `AlertaSosModal` permite crear una nueva solicitud de ayuda.
+
+### Campos del formulario
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| Zona | Texto | Zona desde la que el alumno necesita ayuda. Máximo 200 caracteres. |
+| Hora límite | Fecha y hora | Fecha y hora hasta la que necesita que le rescaten. |
+
+### Validaciones
+Antes de enviar la solicitud se comprueba que:
+
+- La zona no esté vacía después de eliminar los espacios iniciales y finales.
+- Se haya indicado una hora límite.
+- La fecha y hora sean válidas.
+- La hora límite sea posterior al momento actual.
+
+Si alguna validación falla, se muestra un mensaje de error y no se envía la petición.
+
+### Publicación
+Cuando los datos son válidos:
+
+1. Se activa el estado de carga.
+2. Se envían la zona y la hora límite al servicio `AlertasService`.
+3. La fecha se transforma al formato ISO mediante `toISOString()`.
+4. Si la operación termina correctamente, se limpian los campos.
+5. Se emite el evento `alertaCreada`.
+6. Se solicita el cierre del modal mediante el evento `cerrar`.
+
+Durante la publicación, los campos y el botón de envío quedan deshabilitados. También se impide cerrar el modal mientras la petición está en curso.
+
+Si el backend devuelve un error, se muestra su mensaje cuando está disponible o un mensaje alternativo.
+
+## 4. Consulta de alertas S.O.S.
+La pantalla de consulta está implementada en `AlertasSosComponent` y se accede mediante la opción **Ayudar** del menú, en la ruta `/alertas-sos`.
+
+Al inicializarse el componente, se ejecuta `cargarAlertas()`.
+
+### Información mostrada
+Cada alerta se presenta en una tarjeta que contiene:
+
+- Identificador de la solicitud.
+- Zona de recogida.
+- Fecha y hora límite.
+- Estado visual de la alerta.
+- Lista de trayectos compatibles.
+
+Cada trayecto compatible muestra su identificador y la indicación de que dispone de plazas.
+
+### Estados de la pantalla
+La interfaz contempla diferentes estados:
+
+- **Carga:** muestra el texto «Cargando alertas S.O.S.».
+- **Error:** informa de los problemas al consultar las alertas.
+- **Listado vacío:** indica que no hay alertas compatibles disponibles.
+- **Resultados:** muestra las tarjetas de las alertas recibidas.
+- **Éxito:** muestra el mensaje de confirmación cuando se completa un rescate.
+
+La pantalla también dispone de un botón **Actualizar alertas**, que vuelve a ejecutar `cargarAlertas()`.
+
+### Presentación y diseño
+La pantalla utiliza una cuadrícula adaptable mediante CSS Grid.
+
+Características visuales:
+
+- Tarjetas con bordes redondeados y sombras.
+- Identificación visual de las solicitudes S.O.S.
+- Indicador de estado activo.
+- Presentación destacada de la zona y la hora límite.
+- Botones de rescate y actualización.
+- Diseño responsive para pantallas pequeñas.
+
+En dispositivos de hasta 600 píxeles de ancho, las tarjetas reducen su espaciado y los botones de rescate ocupan todo el ancho disponible.
+
+## 5. Confirmación de rescates
+Cada trayecto compatible dispone de un botón **Rescatar alerta**.
+
+Al pulsarlo se ejecuta:
+
+`rescatarAlerta(alerta.id, trayecto.id)`
+
+El componente envía al servicio el identificador de la alerta y el identificador del trayecto seleccionado.
+
+Durante la operación:
+
+- Se muestra el texto «Rescatando...».
+- Se deshabilitan los botones de rescate para evitar nuevas operaciones simultáneas.
+- Se limpia el estado anterior de mensajes.
+
+Cuando el backend confirma la operación:
+
+1. Se recibe la respuesta de tipo `RescateSos`.
+2. Se muestra un mensaje de rescate confirmado con el identificador de la reserva creada.
+3. Se vuelve a cargar el listado de alertas.
+
+Si se produce un error, se muestra el mensaje recibido del backend o uno alternativo.
+
+## 6. Servicio y comunicación con la API
+La comunicación con el backend está centralizada en `AlertasService`, que utiliza `HttpClient`.
+
+La URL base se construye a partir de:
+
+`environment.apiPropia + 'api/alertas'`
+
+### Endpoints utilizados
+| Operación | Método HTTP | Endpoint |
+|---|---|---|
+| Consultar alertas activas | GET | `/api/alertas/activas` |
+| Publicar alerta S.O.S. | POST | `/api/alertas/sos` |
+| Confirmar rescate | POST | `/api/alertas/{id}/rescatar` |
+
+### Datos enviados al publicar una alerta
+La petición de creación contiene:
+
+- `zona`: zona indicada por el alumno.
+- `horaLimite`: fecha y hora en formato ISO.
+
+### Datos enviados al confirmar un rescate
+La petición incluye:
+
+- `trayectoId`: identificador del trayecto seleccionado.
+
+### Respuestas
+La consulta devuelve una colección de objetos `AlertaSos`.
+
+La publicación devuelve una alerta creada de tipo `AlertaSos`.
+
+La confirmación del rescate devuelve un objeto `RescateSos`, con el identificador de la reserva creada y el trayecto utilizado.
+
+## 7. Modelos de datos
+
+### AlertaSos
+Archivo: `models/alertas/alerta-sos.ts`
+
+| Propiedad | Tipo | Descripción |
+|---|---|---|
+| `id` | number | Identificador de la alerta. |
+| `alumnoId` | number | Identificador del alumno que publica la alerta. |
+| `zona` | string | Zona de recogida indicada. |
+| `horaLimite` | string | Fecha y hora límite de la solicitud. |
+| `trayectos` | `TrayectoCompatible[]` | Trayectos compatibles recibidos. |
+
+### TrayectoCompatible
+Representa un trayecto compatible con una alerta.
+
+| Propiedad | Tipo | Descripción |
+|---|---|---|
+| `id` | number | Identificador del trayecto. |
+
+### RescateSos
+Archivo: `models/alertas/rescate-sos.ts`
+
+| Propiedad | Tipo | Descripción |
+|---|---|---|
+| `reservaId` | number | Identificador de la reserva creada. |
+| `trayectoId` | number | Identificador del trayecto utilizado. |
+
+## 8. Estructura de archivos
+
+```text
+frontend/src/app/
+├── components/
+│   ├── alerta-sos-modal/
+│   │   ├── alerta-sos-modal.ts
+│   │   ├── alerta-sos-modal.html
+│   │   └── alerta-sos-modal.css
+│   │
+│   ├── alertas-sos-component/
+│   │   ├── alertas-sos-component.ts
+│   │   ├── alertas-sos-component.html
+│   │   └── alertas-sos-component.css
+│   │
+│   └── menu-component/
+│       ├── menu-component.ts
+│       └── menu-component.html
+│
+├── models/
+│   └── alertas/
+│       ├── alerta-sos.ts
+│       └── rescate-sos.ts
+│
+└── services/
+    └── alertas.ts
+```
+
+## 9. Consideraciones técnicas
+- Los componentes utilizan el sistema de módulos de Angular (`standalone: false`).
+- La comunicación HTTP se realiza mediante `HttpClient`.
+- El servicio devuelve `Observable` para gestionar las respuestas asíncronas.
+- Se utiliza `ChangeDetectorRef` en `AlertasSosComponent` para actualizar la vista durante los cambios de estado.
+- El modal utiliza `@Input` y `@Output` para comunicarse con el menú.
+- El formulario utiliza `ngModel` y `ngSubmit`.
+- La interfaz contempla estados de carga y error para informar al usuario del resultado de las operaciones.
+- La disponibilidad de las alertas y la compatibilidad de los trayectos dependen de la información proporcionada por el backend.
+
+---
+
+**Módulo:** Alertas S.O.S. y Rescate Express  
+**Tecnología:** Angular, TypeScript, RxJS y HttpClient  
+**Ruta de consulta:** `/alertas-sos`

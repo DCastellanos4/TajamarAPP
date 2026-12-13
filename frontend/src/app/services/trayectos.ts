@@ -13,7 +13,35 @@ export class TrayectosService {
 
   constructor(private http: HttpClient) {}
 
-  // Obtener trayectos asociados a un evento que tengan plazas disponibles.
+  // Buscar trayectos con filtros y paginación.
+  buscarTrayectos(filtros: {
+    origen?: string;
+    destino?: string;
+    fecha?: string;
+    tipoTrayecto?: string;
+    modalidad?: string;
+    turno?: string;
+    eventoId?: number;
+    soloConPlazas?: boolean;
+    pagina?: number;
+    tamanoPagina?: number;
+  }): Observable<ResultadoPaginado<TrayectoResumen>> {
+
+    let params = new HttpParams();
+
+    Object.entries(filtros).forEach(([clave, valor]) => {
+      if (valor !== undefined && valor !== null && valor !== '') {
+        params = params.set(clave, valor.toString());
+      }
+    });
+
+    return this.http.get<ResultadoPaginado<TrayectoResumen>>(
+      this.apiUrl,
+      { params }
+    );
+  }
+
+  // Obtener trayectos asociados a un evento con plazas disponibles.
   getTrayectosDeEvento(eventoId: number): Observable<ResultadoPaginado<TrayectoResumen>> {
     const params = new HttpParams()
       .set('eventoId', eventoId)
@@ -27,7 +55,12 @@ export class TrayectosService {
     );
   }
 
-  // Publicar un trayecto, asociado opcionalmente a un evento.
+  // Obtener los trayectos publicados por el usuario autenticado.
+  getMisViajes(): Observable<TrayectoResumen[]> {
+    return this.http.get<TrayectoResumen[]>(`${this.apiUrl}/mis-viajes`);
+  }
+
+  // Publicar un trayecto.
   crearTrayecto(datos: {
     origen: string;
     destino: string;

@@ -1,1 +1,281 @@
-<p>trayectos-component works!</p>
+<section class="trayectos-container">
+
+  <header class="trayectos-header">
+    <span class="etiqueta">MOVILIDAD COMPARTIDA</span>
+    <h1>Encuentra tu trayecto</h1>
+    <p>
+      Comparte coche, ahorra y llega a Tajamar acompañado.
+      Encuentra el viaje que mejor encaja contigo.
+    </p>
+  </header>
+
+  <!-- BUSCADOR Y FILTROS -->
+  <section class="filtros-container">
+
+    <div class="filtros-grid">
+
+      <div class="campo">
+        <label for="origen">Origen</label>
+        <input
+          id="origen"
+          type="text"
+          [(ngModel)]="origen"
+          placeholder="¿Desde dónde sales?">
+      </div>
+
+      <div class="campo">
+        <label for="destino">Destino</label>
+        <input
+          id="destino"
+          type="text"
+          [(ngModel)]="destino"
+          placeholder="¿A dónde vas?">
+      </div>
+
+      <div class="campo">
+        <label for="fecha">Fecha de salida</label>
+        <input
+          id="fecha"
+          type="date"
+          [(ngModel)]="fecha">
+      </div>
+
+      <div class="campo">
+        <label for="tipo">Tipo de trayecto</label>
+        <select id="tipo" [(ngModel)]="tipoTrayecto">
+          <option value="">Todos los tipos</option>
+          <option value="Recurrente">Recurrente</option>
+          <option value="Puntual">Puntual</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="modalidad">Modalidad</label>
+        <select id="modalidad" [(ngModel)]="modalidad">
+          <option value="">Todas las modalidades</option>
+          <option value="SoloIda">Solo ida</option>
+          <option value="SoloVuelta">Solo vuelta</option>
+          <option value="IdaYVuelta">Ida y vuelta</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="turno">Turno</label>
+        <select id="turno" [(ngModel)]="turno">
+          <option value="">Todos los turnos</option>
+          <option value="Manana">Mañana</option>
+          <option value="Tarde">Tarde</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="filtros-footer">
+
+      <label class="checkbox-plazas">
+        <input
+          type="checkbox"
+          [(ngModel)]="soloConPlazas">
+        <span>Mostrar solo trayectos con plazas disponibles</span>
+      </label>
+
+      <div class="acciones-filtros">
+        <button
+          type="button"
+          class="btn-limpiar"
+          (click)="limpiarFiltros()">
+          Limpiar filtros
+        </button>
+
+        <button
+          type="button"
+          class="btn-buscar"
+          (click)="buscarTrayectos()">
+          Buscar trayectos
+        </button>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- RESULTADOS -->
+  <div class="resultados-header" *ngIf="!cargando && !error">
+    <div>
+      <h2>Trayectos disponibles</h2>
+      <p>{{ totalRegistros }} resultados encontrados</p>
+    </div>
+  </div>
+
+  <div *ngIf="cargando" class="estado">
+    Cargando trayectos...
+  </div>
+
+  <div *ngIf="error" class="mensaje error">
+    {{ error }}
+  </div>
+
+  <!-- SIN RESULTADOS -->
+  <div
+    *ngIf="!cargando && !error && trayectos.length === 0"
+    class="estado vacio">
+
+    <div class="vacio-icono">♡</div>
+
+    <h2>No hay trayectos disponibles</h2>
+
+    <p>
+      No hemos encontrado viajes que coincidan con tu búsqueda.
+      Prueba a cambiar los filtros o vuelve a consultar más tarde.
+    </p>
+
+    <button
+      type="button"
+      class="btn-limpiar"
+      (click)="limpiarFiltros()">
+      Ver todos los trayectos
+    </button>
+
+  </div>
+
+  <!-- TARJETAS DE TRAYECTOS -->
+  <div
+    *ngIf="!cargando && !error && trayectos.length > 0"
+    class="trayectos-grid">
+
+    <article
+      *ngFor="let trayecto of trayectos"
+      class="trayecto-card">
+
+      <div class="tarjeta-cabecera">
+        <span
+          class="badge-tipo"
+          [class.puntual]="trayecto.tipoTrayecto === 'Puntual'">
+          {{ trayecto.tipoTrayecto }}
+        </span>
+
+        <span
+          class="badge-estado"
+          [class.completo]="trayecto.estado === 'Completo'">
+          {{ trayecto.estado }}
+        </span>
+      </div>
+
+      <div class="ruta">
+        <div class="ruta-punto">
+          <span class="punto origen-punto"></span>
+          <div>
+            <span class="campo-label">ORIGEN</span>
+            <strong>{{ trayecto.origen }}</strong>
+          </div>
+        </div>
+
+        <div class="ruta-linea"></div>
+
+        <div class="ruta-punto">
+          <span class="punto destino-punto"></span>
+          <div>
+            <span class="campo-label">DESTINO</span>
+            <strong>{{ trayecto.destino }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="fecha-salida">
+        <span class="fecha-icono">◷</span>
+        <div>
+          <span class="campo-label">FECHA Y HORA</span>
+          <strong>
+            {{ trayecto.fechaHoraSalida | date:'dd/MM/yyyy · HH:mm' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="conductor">
+
+        <img
+          *ngIf="trayecto.conductorImagen"
+          [src]="trayecto.conductorImagen"
+          [alt]="trayecto.conductorNombre"
+          class="conductor-imagen">
+
+        <div
+          *ngIf="!trayecto.conductorImagen"
+          class="conductor-placeholder">
+          ♡
+        </div>
+
+        <div class="conductor-info">
+          <strong>{{ trayecto.conductorNombre }}</strong>
+
+          <span *ngIf="trayecto.conductorPuntuacionMedia !== null">
+            ★ {{ trayecto.conductorPuntuacionMedia }}
+            ({{ trayecto.conductorTotalResenas }} reseñas)
+          </span>
+
+          <span *ngIf="trayecto.conductorPuntuacionMedia === null">
+            Sin valoraciones todavía
+          </span>
+        </div>
+
+      </div>
+
+      <div class="detalles-trayecto">
+
+        <div>
+          <span class="campo-label">VEHÍCULO</span>
+          <strong>{{ trayecto.coche || 'No especificado' }}</strong>
+        </div>
+
+        <div>
+          <span class="campo-label">PLAZAS</span>
+          <strong>
+            {{ trayecto.plazasDisponibles }} de {{ trayecto.plazasTotales }}
+          </strong>
+        </div>
+
+      </div>
+
+      <div class="modalidad-info">
+        <span>{{ trayecto.modalidad }}</span>
+
+        <span *ngIf="trayecto.turno">
+          · {{ trayecto.turno }}
+        </span>
+
+        <span *ngIf="trayecto.diasSemana">
+          · {{ trayecto.diasSemana }}
+        </span>
+      </div>
+
+    </article>
+
+  </div>
+
+  <!-- PAGINACIÓN -->
+  <nav
+    *ngIf="!cargando && !error && totalPaginas > 1"
+    class="paginacion"
+    aria-label="Paginación de trayectos">
+
+    <button
+      type="button"
+      (click)="cambiarPagina(paginaActual - 1)"
+      [disabled]="paginaActual === 1">
+      ← Anterior
+    </button>
+
+    <span>
+      Página {{ paginaActual }} de {{ totalPaginas }}
+    </span>
+
+    <button
+      type="button"
+      (click)="cambiarPagina(paginaActual + 1)"
+      [disabled]="paginaActual === totalPaginas">
+      Siguiente →
+    </button>
+
+  </nav>
+
+</section>
