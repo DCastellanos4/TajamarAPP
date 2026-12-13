@@ -283,16 +283,30 @@ public class TrayectoService : ITrayectoService
             throw new ArgumentException($"No puedes reducir las plazas a {dto.PlazasTotales} porque ya tienes {plazasReservadas} plaza(s) reservada(s).");
         }
 
+        var plazasAnteriores = trayecto.PlazasDisponibles;
+        var estadoAnterior = trayecto.Estado;
+
         trayecto.Origen = dto.Origen.Trim();
         trayecto.Destino = dto.Destino.Trim();
         trayecto.FechaHoraSalida = dto.FechaHoraSalida;
         trayecto.PlazasTotales = dto.PlazasTotales;
         trayecto.PlazasDisponibles = dto.PlazasTotales - plazasReservadas;
+        if (trayecto.Estado is "Activo" or "Completo")
+        {
+            trayecto.Estado = trayecto.PlazasDisponibles == 0 ? "Completo" : "Activo";
+        }
         trayecto.Modalidad = dto.Modalidad;
         trayecto.DiasSemana = dto.DiasSemana;
         trayecto.Turno = dto.Turno;
 
         await _context.SaveChangesAsync();
+
+        if (_notificacionService != null &&
+            (trayecto.PlazasDisponibles != plazasAnteriores || trayecto.Estado != estadoAnterior))
+        {
+            await _notificacionService.NotificarPlazasActualizadasAsync(
+                trayecto.Id, trayecto.PlazasDisponibles, trayecto.Estado);
+        }
 
         var (ratingMedia, totalResenas) = await ObtenerRatingConductorAsync(perfil.Id);
         var plazasOcupadas = Math.Max(0, trayecto.PlazasTotales - trayecto.PlazasDisponibles);
@@ -399,6 +413,8 @@ public class TrayectoService : ITrayectoService
                 await _notificacionService.NotificarTrayectoCanceladoAsync(
                     afectadosIds, idTrayecto, trayecto.Origen, trayecto.Destino);
             }
+
+            await _notificacionService.NotificarPlazasActualizadasAsync(idTrayecto, 0, "Cancelado");
         }
 
         return true;
