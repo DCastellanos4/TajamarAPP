@@ -1,6 +1,13 @@
 # 🎨 Documentación Frontend - Tajamar App
 
-En esta carpeta se registrará la documentación técnica de los componentes, vistas y servicios desarrollados en el frontend (Angular 18+).
+En esta carpeta se recoge la documentación técnica de los componentes, vistas y servicios desarrollados en el frontend de TajamarAPP (Angular).
 
-## 📑 Índice de Tareas y Documentos
-- Próximamente se irán incorporando los módulos conforme se desarrollen.
+## 📑 Índice de documentación
+
+### Módulos
+- [Catálogo y detalle de eventos](./EVENTOS_CATALOGO_Y_DETALLE.md): documentación del catálogo de eventos, búsqueda, filtros, vista detallada y conexión con la API.
+
+## 📌 Organización
+La documentación se organiza por módulos y funcionalidades para facilitar la consulta del desarrollo realizado y su mantenimiento.
+
+Los documentos se irán incorporando conforme se completen y documenten nuevas funcionalidades del frontend.
