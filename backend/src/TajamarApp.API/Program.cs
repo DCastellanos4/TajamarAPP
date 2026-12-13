@@ -178,11 +178,12 @@ public static class TajamarApplication
 
         // Mapeo de Controladores, Minimal API y SignalR Hubs
         app.MapControllers();
-        app.MapGroup("/api").MapEvents();
+        var publicApi = app.MapGroup("/api");
+        publicApi.MapEvents();
+        publicApi.MapRankings();
         var authenticatedApi = app.MapGroup("/api").RequireAuthorization();
         authenticatedApi.MapReservations();
         authenticatedApi.MapAlerts();
-        authenticatedApi.MapRankings();
         app.MapHub<NotificacionesHub>("/hubs/notificaciones");
 
         return app;
