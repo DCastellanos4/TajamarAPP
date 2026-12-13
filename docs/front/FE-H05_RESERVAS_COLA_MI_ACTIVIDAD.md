@@ -2,7 +2,7 @@
 
 ## 📌 Resumen de la Tarea
 - **Responsable:** Harry Floresca
-- **Estado:** ✅ Completada *(integración en tiempo real con SignalR documentada en [FE-H06](FE-H06_SIGNALR_NOTIFICACIONES_TOASTS.md); valoraciones/reseñas pendientes)*
+- **Estado:** ✅ Completada *(integración en tiempo real con SignalR documentada en [FE-H06](FE-H06_SIGNALR_TOASTS.md); valoraciones/reseñas pendientes)*
 - **Objetivo:** Permitir a cualquier usuario autenticado reservar plaza en un trayecto (con modal de confirmación previo), entrar en la lista de espera FIFO cuando no quedan plazas (previa explicación mediante modal informativo), cancelar su reserva o salir de la cola, y centralizar en `/mi-actividad` la gestión en vivo de sus reservas/colas y los pasajeros de sus viajes publicados.
 
 ### Archivos principales
@@ -13,7 +13,7 @@
 | `frontend/src/app/services/service.trayectos.ts` | Incluye `getMisViajes()` y `getPasajerosTrayecto(id)`. |
 | `frontend/src/app/utils/trayecto.helpers.ts` | `extractApiErrorCode`, `getReservaEstadoBadge`, `getTurnoLabel`, `buildWhatsAppUrl` y `extractApiErrorMessage` con `404` parametrizable. |
 | `frontend/src/app/components/confirm-modal-component/confirm-modal-component.ts` / `.html` | Modal dark mode reutilizable con variantes `'danger'`, `'warning'` e `'info'` (lista numerada `infoItems`), bloqueo por `isLoading` y cierre con backdrop / `Escape`. |
-| `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.ts` / `.html` | Cruza `GET /api/reservas/mis-reservas` con `trayectoId`, gestiona modales `RESERVAR_PLAZA`, `UNIRSE_COLA`, `CANCELAR_RESERVA` y `SALIR_COLA`, errores `409` y refrescos por SignalR. |
+| `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.ts` / `.html` | Cruza `GET /api/reservas/mis-reservas` con `trayectoId`, gestiona modales `RESERVAR_PLAZA`, `UNIRSE_COLA`, `CANCELAR_RESERVA` y `SALIR_COLA` (con `[infoItems]` enlazado), errores `409` y refrescos por SignalR. |
 | `frontend/src/app/components/mi-actividad-component/mi-actividad-component.ts` / `.html` / `.spec.ts` | Panel `/mi-actividad` con pestañas (`?tab=reservas\|viajes`), filtros *Activas/Activos* e *Histórico*, desplegable de pasajeros/cola con contacto rápido y sincronización automática con `ServiceSignalR`. |
 | `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.spec.ts` | Tests con `ConfirmModalComponent`, mock de `ServiceReservas` y `ToastService` propio. |
 
@@ -23,7 +23,7 @@
 
 ### 1. Modelos (`models/reserva.ts`)
 - **`TipoEntradaReserva`:** `'Reserva' | 'ColaEspera' | string`.
-- **`ESTADO_RESERVA_ESTILOS`:** estilos semánticos para `'Confirmada'` (`emerald`), `'EnEspera'` (`amber`, etiqueta `'En lista de espera'`) y `'Cancelada'` (`rose`).
+- **`ESTADO_RESERVA_ESTILOS`:** estilos semánticos para `'Confirmada'` (`emerald`), `'EnEspera'` (`amber`, etiqueta `'En lista de espera'`) y `'Cancelada'` (`rose`). *(Nota: en backend `TrayectoService.CancelarTrayectoAsync` marca las reservas confirmadas como `'Cancelada'` y las entradas de cola como `'Cancelado'`; si se quiere evitar que la cola cancelada caiga en el fallback neutro del badge, conviene añadir también `'Cancelado'` a `ESTADO_RESERVA_ESTILOS`).*
 - **DTOs de acción:** `ReservaCreadaDto` (`{ id, trayectoId, estado }`) y `ColaCreadaDto` (`{ trayectoId, posicion, estado }`).
 - **DTO de listado personal:** `MiReservaDto` (combina reserva o entrada de cola con datos del trayecto, evento, conductor, vehículo y `conductorTelefono`).
 - **DTOs del panel del conductor:** `PasajerosTrayectoDto` (`plazasTotales`, `plazasDisponibles`, `plazasOcupadas`, `estado`, `pasajerosConfirmados: PasajeroResumenDto[]`, `alumnosEnCola: AlumnoEnColaDto[]`).
@@ -35,7 +35,7 @@ Declarado en `AppModule` (`selector: 'app-confirm-modal-component'`, `standalone
 - **Variantes visuales:**
   - `'danger'` (`rose`): eliminar/cancelar un trayecto publicado.
   - `'warning'` (`amber`): cancelar una reserva confirmada o salir de la lista de espera.
-  - `'info'` (`indigo`): modal informativo previo a reservar plaza (`RESERVAR_PLAZA`, mostrando coste estimado por plaza cuando existe) o a unirse a la cola FIFO (`UNIRSE_COLA`, 3 pasos numerados). *(Nota: verificar en `trayecto-detalle-component.html` que esté enlazado `[infoItems]="modalConfig().infoItems"`).*
+  - `'info'` (`indigo`): modal informativo previo a reservar plaza (`RESERVAR_PLAZA`, mostrando coste estimado por plaza cuando existe) o a unirse a la cola FIFO (`UNIRSE_COLA`, 3 pasos numerados). En `trayecto-detalle-component.html` está enlazado `[infoItems]="modalConfig().infoItems"`.
 
 ### 3. Flujo de reserva y cola en `TrayectoDetalleComponent`
 `TrayectoDetalleDto` no indica si el usuario actual ya tiene plaza o está en cola. Por ello, cuando `logged()` es `true`, `cargarEstadoReservaUsuario(trayectoId)` llama a `GET /api/reservas/mis-reservas` y selecciona la entrada activa coincidente por `trayectoId` (priorizando `'Confirmada'` frente a `'EnEspera'`).
@@ -138,7 +138,7 @@ Otros códigos `409` confirmados: `RESERVA_DUPLICADA` y `TRAYECTO_PROPIO`.
 - **Inconsistencia de `turno` en respuestas reales:** `getTurnoLabel()` unifica `"Manana"` y `"Mañana"` a `"Mañana"`.
 - **Normalización de WhatsApp (`buildWhatsAppUrl`):** limpia caracteres no numéricos y antepone `34` a teléfonos españoles de 9 dígitos para construir `https://wa.me/...`.
 - **Tests (`mi-actividad-component.spec.ts`):** declara `ConfirmModalComponent`, importa `CommonModule` y `RouterModule`, y mockea `ServiceReservas`, `ServiceTrayectos` y `ServiceSignalR`.
-- **Pendiente explícito (fuera de alcance actual):** valoraciones/reseñas (`BE-D09`), emisión de `PlazasActualizadas` al cancelar/editar desde backend (`TrayectoService.cs`), y limpieza opcional del botón redundante `Refrescar lista` dentro del desplegable.
+- **Pendiente explícito (fuera de alcance actual):** valoraciones/reseñas (`BE-D09`), añadir `'Cancelado'` a `ESTADO_RESERVA_ESTILOS` si se desea el estilo `rose` en entradas de cola canceladas por el conductor, y limpieza opcional del botón redundante `Refrescar lista` dentro del desplegable. *(La emisión de `PlazasActualizadas` al cancelar/editar en `TrayectoService.cs` ya fue implementada en backend).*
 
 ---
 
@@ -150,6 +150,6 @@ Otros códigos `409` confirmados: `RESERVA_DUPLICADA` y `TRAYECTO_PROPIO`.
 | Conflicto `409 PLAZAS_AGOTADAS` | Intentar reservar cuando otro usuario acaba de ocupar la última plaza | Toast warning con el `title` del servidor y refresco automático mostrando *Unirme a la lista de espera*. |
 | Entrada en cola FIFO | Pulsar *Unirme a la lista de espera* en un trayecto `Completo` y confirmar | Abre modal `info` antes del `POST`; al confirmar registra posición `#N` sin disparar evento SignalR ni sonido a otros usuarios. |
 | Promoción FIFO en vivo | Cancelar reserva del pasajero 1 estando el pasajero 2 en cola | El pasajero 2 recibe toast **«Plaza asignada»** con sonido y pasa automáticamente a *Plaza confirmada* en `/trayectos/:id` o `/mi-actividad`. |
-| Cancelación de trayecto en vivo | El conductor cancela el trayecto teniendo pasajeros confirmados y/o cola | Los afectados reciben toast rojo **«Cancelado»** con sonido descendente y el estado se actualiza a `Cancelado`. |
+| Cancelación de trayecto en vivo | El conductor cancela el trayecto teniendo pasajeros confirmados y/o cola (y con un observador en `/trayectos`) | Los afectados oyen tono descendente, ven toast rojo **«Cancelado»** y estado `Cancelado` en `/trayectos/:id` y `/mi-actividad`; quien mire `/trayectos` ve la tarjeta desaparecer con *fade-out* de 300 ms sin toast ni sonido. |
 | Pestañas, Activas vs Histórico y `track` | Cambiar entre `?tab=reservas` / `?tab=viajes`, alternar *Histórico* y recargar (F5) | Restaura la pestaña, separa correctamente históricas/finalizadas y no produce avisos `NG0955`. |
 | Desplegable de pasajeros y contacto rápido | Abrir *Ver pasajeros y cola* en un viaje publicado | Lista confirmados con `Email`, `Llamar`/`WhatsApp` (si hay teléfono) y cola con `#posicion` sin datos de contacto. |

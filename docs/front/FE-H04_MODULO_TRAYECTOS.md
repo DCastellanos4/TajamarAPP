@@ -2,7 +2,7 @@
 
 ## 📌 Resumen de la Tarea
 - **Responsable:** Harry Floresca
-- **Estado:** ✅ Completada *(reservas/cola FIFO y `/mi-actividad` en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md); actualizaciones reactivas SignalR y toasts propios en [FE-H06](FE-H06_SIGNALR_NOTIFICACIONES_TOASTS.md))*
+- **Estado:** ✅ Completada *(reservas/cola FIFO y `/mi-actividad` en [FE-H05](FE-H05_RESERVAS_COLA_MI_ACTIVIDAD.md); actualizaciones reactivas SignalR y toasts propios en [FE-H06](FE-H06_SIGNALR_TOASTS.md))*
 - **Objetivo:** Permitir a cualquier usuario explorar trayectos diarios de clase o desplazamientos a eventos con filtros sincronizados en la URL, ver cambios de plazas y estado en tiempo real sin recargar, consultar el detalle (incluida estimación de coste y Bizum), y permitir a los conductores autenticados publicar, editar y cancelar sus propios trayectos.
 
 ### Archivos principales
@@ -12,8 +12,8 @@
 | `frontend/src/app/utils/trayecto.helpers.ts` | Extracción de errores API (con mensaje `404` parametrizable), `extractApiErrorCode`, formateo de fechas (`es-ES`), conversión ISO local sin `Z`, parseo/serialización de `diasSemana`, `getTurnoLabel`, `getReservaEstadoBadge` y `buildWhatsAppUrl`. |
 | `frontend/src/app/services/service.trayectos.ts` | Cliente HTTP para búsqueda paginada, detalle, cálculo de coste, creación, edición, borrado, `getMisViajes()` y `getPasajerosTrayecto(id)`. |
 | `frontend/src/app/components/confirm-modal-component/` | Modal dark mode reutilizable usado para eliminar trayectos y gestionar confirmaciones/información de reservas y cola. |
-| `frontend/src/app/components/trayectos-component/trayectos-component.ts` / `.html` / `.spec.ts` | Listado paginado `/trayectos`, filtros básicos + panel avanzado, sync con `queryParams`, suscripción SignalR a grupos `trayecto_{id}` visibles, pulso visual `.animate-seat-pulse` (`isRecentlyUpdated(trayecto.id)`) y migración a `ToastService` propio. |
-| `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.ts` / `.html` / `.spec.ts` | Detalle `/trayectos/:id`, privacidad de `telefonoBizum`, vista `404`, acciones de propietario, reservas/cola (`ServiceReservas`), `ConfirmModalComponent` (`modalAccion` incl. `'RESERVAR_PLAZA'`), suscripción SignalR al trayecto abierto, pulso `seatsJustUpdated()` y refresco silencioso. |
+| `frontend/src/app/components/trayectos-component/trayectos-component.ts` / `.html` / `.spec.ts` | Listado paginado `/trayectos`, filtros básicos + panel avanzado, sync con `queryParams`, suscripción SignalR a grupos `trayecto_{id}` visibles, badge de estado + contador único de plazas con `.animate-seat-pulse` (`isRecentlyUpdated`), refresco silencioso (`refrescarTrayectoSilencioso`), retirada animada (*fade-out* de 300 ms con `removingTrayectoIds` / `isRemoving`) y `ToastService` propio. |
+| `frontend/src/app/components/trayecto-detalle-component/trayecto-detalle-component.ts` / `.html` / `.spec.ts` | Detalle `/trayectos/:id`, privacidad de `telefonoBizum`, vista `404`, acciones de propietario, reservas/cola (`ServiceReservas`), `ConfirmModalComponent` (`modalAccion` incl. `'RESERVAR_PLAZA'` y binding `[infoItems]`), suscripción SignalR al trayecto abierto, pulso `seatsJustUpdated()`, normalización a `0` plazas / estilo `rose` en `Cancelado` y refresco silencioso. |
 | `frontend/src/app/components/crear-trayectos-component/crear-trayectos-component.ts` / `.html` / `.spec.ts` | Formulario único para `/trayectos/nuevo` (validación previa de perfil conductor) y `/trayectos/:id/editar` (propiedad, campos bloqueados y calculadora manual). Migrado a `ToastService` propio. |
 | `frontend/src/app/app-routing-module.ts` | Rutas `/trayectos`, `/trayectos/nuevo`, `/trayectos/:id`, `/trayectos/:id/editar` y redirección `/publicar` → `/trayectos/nuevo`. |
 
@@ -35,10 +35,13 @@ Para la presentación visual, `getTurnoLabel()` (expuesto en componentes como `g
 - `ngOnInit()` se suscribe a `this._route.queryParamMap` (`takeUntilDestroyed`) para hidratar el `FormGroup` de filtros (`Origen`, `Destino`, `Fecha`, `SoloConPlazas`, `TipoTrayecto`, `Modalidad`, `Turno`, `EventoId`), `paginaActual` (mínimo `1`, default `1`) y `tamanoPagina` (`1..100`, default `9`).
 - Cualquier búsqueda, cambio de toggle `SoloConPlazas`, limpieza o cambio de página actualiza la URL con `this._router.navigate([], { relativeTo: this._route, queryParams })`.
 - El botón **Más filtros** muestra el contador de filtros avanzados activos (`filtrosAvanzadosActivos()`) y se abre automáticamente si la URL llega con alguno de ellos aplicado.
+- **Badges de tarjeta (`trayectos-component.html`):** el pill izquierdo muestra el estado mediante `getEstadoInfo(trayecto.estado, trayecto.plazasDisponibles)` (`Activo` / `Completo` / `Cancelado`), y el pill derecho muestra un único contador de plazas disponibles (`plazasDisponibles / plazasTotales`) con estilo `rose` si `estado === 'Cancelado' || plazasDisponibles === 0`, `orange` si queda `1` y `emerald` en el resto, aplicando `[class.animate-seat-pulse]="isRecentlyUpdated(trayecto.id)"`.
 - **Tiempo real (SignalR):**
   - `sincronizarSuscripcionesTrayectos(ids)` se une a los grupos `trayecto_{id}` visibles y sale de los que desaparecen al filtrar, paginar o destruir el componente (`ngOnDestroy()`).
-  - Escucha `onPlazasActualizadas` (actualiza `plazasDisponibles` y `estado` de forma inmutable) y `onTrayectoCancelado` (actualiza `estado` a `'Cancelado'`).
-  - Dispara `activarPulso(trayectoId)` (1 s) para aplicar `[class.animate-seat-pulse]="isRecentlyUpdated(trayecto.id)"` al badge de plazas en `trayectos-component.html`.
+  - **`onPlazasActualizadas` → `aplicarCambioPlazas()`:** ignora el evento si la tarjeta está en retirada (`isRemoving(trayectoId)`); si `estadoTrayecto === 'Cancelado'` delega en `aplicarEstadoTrayecto(trayectoId, 'Cancelado')`; en el resto de casos ejecuta `refrescarTrayectoSilencioso()` (`GET /api/trayectos/{id}`) para sincronizar `plazasTotales` y el resto de campos editables (evitando descuadres transitorios como `4 / 2` o `2 / 4` al editar plazas, ya que el evento aún no incluye `plazasTotales`), con respaldo local en el `catch` y guardas `isRemoving()` antes y después del `await`. Si el `GET` devuelve `'Cancelado'`, dispara igualmente la retirada animada.
+  - **`onTrayectoCancelado` → `aplicarEstadoTrayecto(trayectoId, 'Cancelado')` → `iniciarEliminacionConFade()`:** marca inmediatamente la tarjeta como `'Cancelado'` con `0` plazas, cancela cualquier pulso activo, se desuscribe del grupo `trayecto_{id}`, añade el ID a `removingTrayectoIds` (aplicando `opacity-0 scale-95 pointer-events-none`, `aria-hidden="true"`, `tabindex="-1"` y `transition-all duration-300 ease-out`) y, pasados `300 ms`, retira la tarjeta de `elementos` restando `1` a `totalRegistros`. El temporizador (`_removeTimers`) impide duplicar animaciones si llegan a la vez `TrayectoCancelado` y `PlazasActualizadas`.
+  - Tanto `cargarTrayectos()` (antes de `resultado.set(res)`) como `ngOnDestroy()` limpian `_removeTimers` y reinician `removingTrayectoIds` para evitar condiciones de carrera al filtrar o paginar.
+  - Dispara `activarPulso(trayectoId)` (1 s) para aplicar `.animate-seat-pulse` al badge de plazas al actualizarse un viaje activo/completo.
 
 ### 3. Detalle, privacidad, acciones y tiempo real (`TrayectoDetalleComponent`)
 - Lee `:id` desde `ActivatedRoute.paramMap`. Si no es un entero positivo o el backend responde `404`, activa `notFound` y muestra la pantalla `404`.
@@ -47,7 +50,8 @@ Para la presentación visual, `getTurnoLabel()` (expuesto en componentes como `g
 - Para el propietario oculta *Reservar* y *Cola de espera* y muestra *Editar*, *Eliminar* (solo si `trayectoDisponibleParaReservas()`) y *Ver pasajeros* (`/mi-actividad?tab=viajes`).
 - **Tiempo real (SignalR):**
   - Mantiene suscripción al grupo `trayecto_{id}` abierto (`actualizarSuscripcionSignalR`).
-  - Ante `onPlazasActualizadas` coincidente con `trayectoId()`, actualiza `plazasDisponibles`/`estado` al instante, activa el pulso `[class.animate-seat-pulse]="seatsJustUpdated()"` y lanza `refrescarDetalleSilencioso(id)`.
+  - Ante `onPlazasActualizadas` coincidente con `trayectoId()`: si `estadoTrayecto === 'Cancelado'`, fija al momento `estado: 'Cancelado'` y `plazasDisponibles: 0` y llama a `activarPulsoPlazas()` sin lanzar el `GET` silencioso (evitando restaurar el contador antiguo de BD). En el resto de casos ejecuta `refrescarDetalleSilencioso(id)`, que actualiza con `plazasTotales` real (normalizando `plazasDisponibles` a `0` si `detalle.estado === 'Cancelado'`) y dispara `activarPulsoPlazas()` tras la respuesta (evitando destellos de `4 de 2`).
+  - En `trayecto-detalle-component.html`, el badge de plazas aplica estilo `rose` cuando `t.estado === 'Cancelado' || t.plazasDisponibles === 0`.
   - Ante `onPromocionCola` o `onTrayectoCancelado` coincidentes, ejecuta `refrescarEstado(id)` para sincronizar también `miReservaActiva`.
 
 ### 4. Formulario dual Crear / Editar (`CrearTrayectosComponent`)
@@ -90,7 +94,7 @@ flowchart TD
 - **Detalle (`/trayectos/:id`):**
   - **Privacidad de `telefonoBizum`:** si `!logged()`, oculta el teléfono y muestra un aviso con enlace a `/login?returnUrl=/trayectos/:id`.
   - **Acciones de propietario:** solo visibles cuando `logged()` y `currentUser()?.idUsuario === trayecto.conductor.idUsuario`.
-  - **Binding pendiente detectado en `trayecto-detalle-component.html`:** `<app-confirm-modal-component>` debe enlazar `[infoItems]="modalConfig().infoItems"` para renderizar la lista informativa en los modales `RESERVAR_PLAZA` y `UNIRSE_COLA`.
+  - **Modal informativo:** `<app-confirm-modal-component>` enlaza `[infoItems]="modalConfig().infoItems"` en `trayecto-detalle-component.html`, renderizando la lista de puntos en `RESERVAR_PLAZA` y `UNIRSE_COLA`.
 - **Helpers de error (`trayecto.helpers.ts`):**
   - `extractApiErrorMessage(error, fallback, notFoundMessage)` parametriza el mensaje para HTTP `404`.
   - `extractApiErrorCode(error)` devuelve `body['code']` si existe (usado para conflictos `409` en reservas).
@@ -103,7 +107,9 @@ flowchart TD
   - **Campos bloqueados en edición:** `tipoTrayecto`, `eventoId` y `estado` se muestran como chips informativos de solo lectura.
   - **Cálculo de coste estimado:** botón manual *Calcular coste estimado* deshabilitado si falta `origen` o `destino`.
 - **Tests unitarios:** `trayectos-component.spec.ts`, `crear-trayectos-component.spec.ts` y `trayecto-detalle-component.spec.ts` actualizados sin `provideToastService` y usando `services/service.toast.ts`.
-- **Observación backend (pendiente de David):** `EditarTrayectoAsync` en `TrayectoService.cs` no emite `NotificarPlazasActualizadasAsync` al cambiar `PlazasTotales` ni recalcula `Estado` si estaba en `Completo`; `CancelarTrayectoAsync` avisa con `NotificarTrayectoCanceladoAsync` a pasajeros/cola, pero tampoco emite `NotificarPlazasActualizadasAsync` al grupo `trayecto_{id}`.
+- **Estado y mejoras menores del backend (`TrayectoService.cs`):**
+  - **Ya implementado:** `EditarTrayectoAsync` recalcula `Estado` (`Activo` ↔ `Completo`) y emite `NotificarPlazasActualizadasAsync` al cambiar `PlazasDisponibles` o `Estado`; `CancelarTrayectoAsync` emite `NotificarPlazasActualizadasAsync(idTrayecto, 0, "Cancelado")` al grupo `trayecto_{id}`; `BuscarTrayectosAsync` devuelve viajes `'Activo'` y `'Completo'` cuando `SoloConPlazas` no es `true`.
+  - **Opcional / mejora futura:** incluir `PlazasTotales` en el payload de `PlazasActualizadas` (evitaría el `GET` silencioso en frontend), poner `trayecto.PlazasDisponibles = 0` en BD dentro de `CancelarTrayectoAsync` (para que tras recargar `F5` en `/trayectos/:id` coincida con el estado en vivo) y definir si subir `PlazasTotales` habiendo cola debe promocionar automáticamente al primero.
 - **Pendiente explícito (fuera de alcance actual):** reseñas/valoraciones, alertas S.O.S. y selector dinámico desde `/api/eventos` (`eventoId` es un input numérico manual).
 
 ---
@@ -113,8 +119,9 @@ flowchart TD
 | Escenario | Acción / Entrada | Resultado esperado |
 | :--- | :--- | :--- |
 | Búsqueda con filtros y URL | Filtrar en `/trayectos` por origen, turno *Mañana* y activar *Solo con plazas* | La URL envía `Turno=Manana`, las tarjetas muestran `Turno Mañana`, el contador de *Más filtros* refleja el número activo y al recargar mantiene resultados y página. |
-| Actualización reactiva en listado | Dejar al conductor en `/trayectos` y reservar/liberar plaza (sin cola) desde otra ventana | El badge de plazas de la tarjeta se actualiza al instante y muestra el pulso visual `.animate-seat-pulse` sin recargar. |
-| Actualización reactiva en detalle | Dejar una ventana en `/trayectos/:id` y reservar/cancelar desde otra | El contador de plazas libres se actualiza con `.animate-seat-pulse` y refresca el detalle en segundo plano. |
+| Actualización reactiva en listado (reservas y edición) | Dejar una ventana en `/trayectos` y reservar/liberar plaza o editar `PlazasTotales` (p. ej. de `2` a `4` y de `4` a `2`) desde otra | El badge izquierdo muestra `Activo` / `Completo` y el badge único derecho actualiza `plazasDisponibles / plazasTotales` con pulso `.animate-seat-pulse` sin valores descuadrados (`4 / 2` ni `2 / 4`). |
+| Cancelación en vivo en listado | Mirar `/trayectos` con sesión iniciada (sin ser pasajero) y cancelar el viaje desde el conductor | Sin toast ni sonido, la tarjeta pasa a `Cancelado` / `0` en rojo (`rose`), se desuscribe del grupo, hace *fade-out* (`300 ms`), desaparece del listado y resta `1` al total de registros. |
+| Actualización reactiva en detalle | Dejar una ventana en `/trayectos/:id` y reservar/editar/cancelar desde otra | El contador se actualiza con `.animate-seat-pulse` tras el refresco silencioso (sin destello de `plazasTotales` antiguo); si se cancela, pasa al momento a `Cancelado` / `0` en rojo (`rose`). |
 | Privacidad de `telefonoBizum` | Abrir `/trayectos/:id` sin sesión iniciada y luego con sesión | Sin sesión oculta `telefonoBizum` y enlaza a `/login?returnUrl=/trayectos/:id`; autenticado lo muestra. |
 | Creación sin perfil de conductor | Entrar a `/trayectos/nuevo` con `esConductor: false` o sin perfil | El formulario queda bloqueado y muestra CTA hacia `/perfil?completar=1`. |
 | Trayecto recurrente con chips | Seleccionar `Recurrente`, elegir días `L`, `X`, `V` y fecha futura | Si no hay días seleccionados bloquea el envío; al seleccionar envía `diasSemana: "L,X,V"` y `fechaHoraSalida` sin `Z`. |

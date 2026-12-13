@@ -2,7 +2,7 @@
 
 ## 📌 Resumen de la Tarea
 - **Responsable:** Harry Floresca
-- **Estado:** ✅ Completada *(con mejoras menores de backend anotadas para David en `TrayectoService.cs`)*
+- **Estado:** ✅ Completada *(con mejoras menores opcionales de backend anotadas para David)*
 - **Objetivo:** Sustituir `ngx-yet-another-toast-library` por un sistema global de notificaciones flotantes con animación y sonido sutil sintetizado con Web Audio API, integrar `@microsoft/signalr` contra `/hubs/notificaciones` con conexión automática vinculada a la sesión y reconexión transparente, y actualizar reactivamente plazas libres y estados en `/trayectos`, `/trayectos/:id` y `/mi-actividad` sin recargar la página.
 
 ### Archivos principales
@@ -17,8 +17,8 @@
 | `frontend/src/app/services/service.auth.ts` | Añade signal `token` y `getToken()` leyendo `sessionStorage.getItem('Token')`. |
 | `frontend/src/styles.css` | `@keyframes` (`toast-slide-in`, `toast-slide-out`, `toast-progress`, `seat-pulse`) y utilidades CSS asociadas. |
 | `frontend/src/index.html` | Se elimina `data-bs-theme="dark"` al retirar `ngx-yet-another-toast-library`. |
-| `frontend/src/app/components/trayectos-component/` | Suscripción a grupos visibles, actualización inmutable de `plazasDisponibles`/`estado` y pulso `.animate-seat-pulse` (`isRecentlyUpdated`). |
-| `frontend/src/app/components/trayecto-detalle-component/` | Suscripción al trayecto actual, pulso `seatsJustUpdated()`, refresco silencioso y sincronización de `miReservaActiva`. |
+| `frontend/src/app/components/trayectos-component/` | Suscripción a grupos visibles, badge de estado + contador único con pulso `.animate-seat-pulse` (`isRecentlyUpdated`), refresco silencioso (`refrescarTrayectoSilencioso`) para sincronizar `plazasTotales` y *fade-out* de `300 ms` al cancelarse en vivo (`removingTrayectoIds`, `isRemoving`, `iniciarEliminacionConFade`, desuscripción del grupo y ajuste de `totalRegistros`). |
+| `frontend/src/app/components/trayecto-detalle-component/` | Suscripción al trayecto actual, manejo inmediato de `'Cancelado'` (`0` plazas, pulso y estilo `rose`), `refrescarDetalleSilencioso` normalizando `0` en `Cancelado` con pulso tras el `GET`, y sincronización de `miReservaActiva`. |
 | `frontend/src/app/components/mi-actividad-component/` | Suscripción a reservas y viajes activos, actualización de contadores y refresco en segundo plano ante eventos SignalR. |
 | `crear-trayectos-component.ts`, `login-component.ts`, `perfil-component.ts` (+ sus `.spec.ts`) | Migración de imports de `ngx-yet-another-toast-library` a `services/service.toast.ts` y eliminación de `provideToastService(...)`. |
 
@@ -49,7 +49,7 @@ sequenceDiagram
   SR->>TS: live(variant, mensaje, titulo, options) + chime Web Audio
   SR-->>V: Subject emite evento para refrescar datos
   HUB-->>SR: PlazasActualizadas (sin toast ni sonido)
-  SR-->>V: onPlazasActualizadas -> actualiza contador + pulso .animate-seat-pulse
+  SR-->>V: onPlazasActualizadas -> refresco silencioso + pulso .animate-seat-pulse (o fade-out 300 ms si Cancelado en /trayectos)
 ```
 
 ### 2. Reconexión transparente y conteo de referencias (`ServiceSignalR`)
@@ -80,8 +80,8 @@ La URL se construye en `buildHubUrl()` a partir de `environment.apiPropia` (quit
 | :--- | :--- | :--- | :--- | :--- |
 | **`NuevaReserva`** | Sí (`success`, badge `Nueva reserva`) | Ascendente (`Mi5 → La5`) | `/mi-actividad?tab=viajes` | Conductor; `MiActividadComponent` recarga `viajes`. |
 | **`PromocionCola`** | Sí (`info`, badge `Plaza asignada`) | Ascendente (`Mi5 → La5`) | `/trayectos/{trayectoId}` *(o `/mi-actividad?tab=reservas`)* | Alumno promocionado FIFO; `Detalle` y `MiActividad` refrescan estado. |
-| **`TrayectoCancelado`** | Sí (`error`, badge `Cancelado`) | Descendente (`Do5 → Sol4`) | `/mi-actividad?tab=reservas` | Pasajeros confirmados y cola; actualiza estado a `Cancelado` en las vistas abiertas. |
-| **`PlazasActualizadas`** | No (silencioso) | — | — | Grupo `trayecto_{id}`; actualiza `plazasDisponibles`/`estadoTrayecto` y lanza pulso `.animate-seat-pulse`. |
+| **`TrayectoCancelado`** | Sí (`error`, badge `Cancelado`) | Descendente (`Do5 → Sol4`) | `/mi-actividad?tab=reservas` | Pasajeros confirmados y cola (sin duplicados vía `.Distinct()`); en `/trayectos` dispara retirada con *fade-out* de `300 ms`, y en `/trayectos/:id` y `/mi-actividad` actualiza el estado a `Cancelado`. |
+| **`PlazasActualizadas`** | No (silencioso) | — | — | Grupo `trayecto_{id}` (emitido en reservas, cancelaciones de reserva sin cola, `EditarTrayectoAsync` y `CancelarTrayectoAsync`); en `/trayectos` y `/trayectos/:id` ejecuta refresco silencioso (`GET /api/trayectos/{id}`) para traer `plazasTotales` y lanza pulso `.animate-seat-pulse`, o fija `Cancelado` / `0` (en `/trayectos` con *fade-out* de `300 ms`). |
 | **`RecibirNotificacion`** | Ignorado intencionalmente | — | — | No se suscribe para evitar duplicados por `Task.WhenAll` en backend. Produce el *warning* inofensivo `No client method with the name 'recibirnotificacion' found.` *(silenciable con un handler vacío opcional)*. |
 
 **Métodos cliente → servidor:** `UnirseATrayecto(trayectoId: number)` y `SalirDeTrayecto(trayectoId: number)`.
@@ -93,12 +93,15 @@ La URL se construye en `buildHubUrl()` a partir de `environment.apiPropia` (quit
 - **Política de autoplay del navegador:** cada pestaña receptora requiere al menos una interacción (clic/tecla) previa para permitir reproducir audio automáticamente.
 - **JWT en query string (`?access_token=...`):** es el mecanismo estándar de `@microsoft/signalr` porque las APIs nativas de WebSocket y SSE en navegadores no permiten añadir `Authorization: Bearer ...`. Recomendaciones de despliegue:
   - Usar siempre **`https://` / `wss://`** en producción (TLS cifra también la query string).
-  - En backend (`JwtBearerEvents.OnMessageReceived`), leer `access_token` **únicamente** cuando la ruta comience por `/hubs/notificaciones`.
+  - En backend (`JwtBearerEvents.OnMessageReceived` en `Program.cs`), leer `access_token` **únicamente** cuando la ruta comience por `/hubs/notificaciones`.
   - No registrar query strings completas en logs de producción ni compartir capturas o trazas de consola con el token real sin censurar.
-- **Limitaciones detectadas en backend (para seguimiento con David):**
-  - `TrayectoService.CancelarTrayectoAsync` notifica con `NotificarTrayectoCanceladoAsync` a confirmados y cola, pero **no** emite `NotificarPlazasActualizadasAsync` al grupo `trayecto_{id}`.
-  - `TrayectoService.EditarTrayectoAsync` tampoco emite `NotificarPlazasActualizadasAsync` al modificar `PlazasTotales` ni recalcula `Estado` si estaba en `Completo`.
-  - `Reservations.cs` en `POST /api/trayectos/{id}/cola` no cambia plazas ni emite evento SignalR.
+- **Estado y mejoras menores opcionales de backend (seguimiento con David):**
+  - **Ya implementado en `TrayectoService.cs`:** `CancelarTrayectoAsync` emite `NotificarPlazasActualizadasAsync(idTrayecto, 0, "Cancelado")` al grupo `trayecto_{id}` (además de `NotificarTrayectoCanceladoAsync` a confirmados y cola), y `EditarTrayectoAsync` recalcula `Estado` (`Activo` ↔ `Completo`) y emite `NotificarPlazasActualizadasAsync` cuando cambia `PlazasDisponibles` o `Estado`.
+  - **Opcional — `PlazasTotales` en `PlazasActualizadas`:** el evento aún no incluye `PlazasTotales`, por lo que `/trayectos` y `/trayectos/:id` realizan un `GET /api/trayectos/{id}` silencioso para evitar descuadres temporales (`4 / 2` o `2 / 4`).
+  - **Opcional — `PlazasDisponibles` en BD al cancelar:** `CancelarTrayectoAsync` emite `0` por SignalR pero no guarda `trayecto.PlazasDisponibles = 0` en base de datos; el frontend lo normaliza a `0` al recibir el evento y tras el `GET` silencioso en detalle.
+  - **Opcional — subir plazas habiendo cola:** en `EditarTrayectoAsync`, incrementar `PlazasTotales` en un viaje `Completo` con alumnos en cola deja la plaza libre en `Activo` sin promocionar automáticamente al primero.
+  - **Seguridad previa a despliegue (`Program.cs`):** `OnMessageReceived` sigue usando `path.StartsWithSegments("/hubs")`; conviene acotarlo a `/hubs/notificaciones`.
+  - **`POST /api/trayectos/{id}/cola` (`Reservations.cs`):** no cambia plazas ni emite evento SignalR.
 
 ---
 
@@ -108,10 +111,11 @@ La URL se construye en `buildHubUrl()` a partir de `environment.apiPropia` (quit
 | :--- | :--- | :--- |
 | Conexión WebSocket al iniciar sesión | Abrir DevTools (`F12`) → **Network** → **`Socket`** y recargar/iniciar sesión | Aparece `notificaciones?id=...` con estado **`101`** y mensajes `UnirseATrayecto` en la pestaña *Messages*. |
 | `NuevaReserva` + `PlazasActualizadas` | Ventana A (conductor) en `/trayectos` o `/trayectos/:id`; clic previo para audio; Ventana B reserva plaza | A oye tono ascendente, ve toast **«Nueva reserva»** (clic abre `/mi-actividad?tab=viajes`) y el contador baja con pulso `.animate-seat-pulse` sin recargar. |
+| Edición de `PlazasTotales` en vivo | Ventana A mirando `/trayectos` o `/trayectos/:id`; conductor cambia plazas (`2 → 4` y `4 → 2` o `Completo ↔ Activo`) | A actualiza `plazasDisponibles / plazasTotales` y estado (`Activo` / `Completo`) con pulso `.animate-seat-pulse`, sin mostrar valores descuadrados (`4 / 2` ni `2 / 4`). |
 | Entrada en cola FIFO | Con `0 / 1` plazas, Ventana C se une a la cola | C ve confirmación local (`#1`); A y B no reciben toast ni sonido. |
 | `PromocionCola` | Ventana B cancela su reserva con C en cola mirando `/trayectos/:id` o `/mi-actividad` | C oye tono ascendente, recibe toast **«Plaza asignada»** y pasa a *Plaza confirmada* al instante. |
 | Liberación de plaza sin cola | Cancelar la última reserva sin usuarios en cola | A ve subir las plazas con pulso visual, **sin toast ni sonido**. |
-| `TrayectoCancelado` | Conductor cancela un trayecto con pasajeros y/o cola | Afectados oyen tono descendente, ven toast rojo **«Cancelado»** (clic lleva a `/mi-actividad?tab=reservas`) y estado `Cancelado`. |
+| `TrayectoCancelado` + `PlazasActualizadas` | Conductor cancela un trayecto teniendo pasajeros/cola y un observador logueado en `/trayectos` | Afectados oyen tono descendente, ven toast rojo **«Cancelado»** (clic lleva a `/mi-actividad?tab=reservas`) y estado `Cancelado` (`0` plazas, estilo `rose` en `/trayectos/:id`). El observador en `/trayectos` ve *fade-out* de `300 ms` y retirada de la tarjeta sin toast ni sonido. |
 | Botón de silencio | Pulsar icono de altavoz en un toast en vivo | Guarda `rutatech_sound_muted = "true"` en `localStorage`; las siguientes alertas se muestran sin sonido hasta reactivarlo. |
 | Reconexión automática | Parar API con `Ctrl + C` y levantarla en `< 47 s` con `dotnet run --no-build` sin recargar A | Consola muestra `1006` + reintentos a `0 / 2 / 5 / 10 s`; al volver la API se abre un nuevo socket `101`, re-envía `UnirseATrayecto` y vuelven a entrar reservas en vivo. |
-| Build y suite Vitest | `npx ng build` y `npx ng test --watch=false` en `frontend/` | Build OK (`660.41 kB`, solo warning de presupuesto); 16 archivos `.spec.ts` / 37 tests configurados y sin referencias a `ngx-yet-another-toast-library`. |
+| Build y suite Vitest | `npx ng build` y `npx ng test --watch=false` en `frontend/` | Build OK *(último dato previo al último commit: `660.41 kB`, solo warning de presupuesto; `16` `.spec.ts` / `37` tests — re-verificar y actualizar cifra si cambia)*. |
