@@ -1,1 +1,114 @@
-<p>crear-trayectos-component works!</p>
+<section class="crear-trayecto-container">
+    
+  <button type="button" class="volver" (click)="volver()">
+    ← Volver
+  </button>
+
+  <div class="formulario-card">
+
+    <span class="etiqueta">RUTATECH · MOVILIDAD COMPARTIDA</span>
+
+    <h1>Publica tu viaje</h1>
+
+    <p class="introduccion">
+      Comparte tu coche y ayuda a otros alumnos a llegar a su destino.
+    </p>
+
+    <div *ngIf="eventoId !== null" class="evento-asociado">
+      <span>✦</span>
+      Este viaje estará asociado al evento nº {{ eventoId }}.
+    </div>
+
+    <form #formulario="ngForm" (ngSubmit)="publicarTrayecto()">
+
+      <div class="campo">
+        <label for="origen">Punto de origen *</label>
+        <input
+          id="origen"
+          name="origen"
+          type="text"
+          [(ngModel)]="origen"
+          placeholder="Ej. Atocha"
+          maxlength="150"
+          required>
+      </div>
+
+      <div class="campo">
+        <label for="destino">Destino</label>
+        <input
+          id="destino"
+          name="destino"
+          type="text"
+          [(ngModel)]="destino"
+          maxlength="150"
+          placeholder="Tajamar">
+      </div>
+
+      <div class="campos-fila">
+
+        <div class="campo">
+          <label for="fechaHoraSalida">Fecha y hora de salida *</label>
+          <input
+            id="fechaHoraSalida"
+            name="fechaHoraSalida"
+            type="datetime-local"
+            [(ngModel)]="fechaHoraSalida"
+            [min]="fechaHoraSalida"
+            required>
+        </div>
+
+        <div class="campo">
+          <label for="plazasTotales">Plazas disponibles *</label>
+          <input
+            id="plazasTotales"
+            name="plazasTotales"
+            type="number"
+            [(ngModel)]="plazasTotales"
+            min="1"
+            max="9"
+            required>
+        </div>
+
+      </div>
+
+      <div class="campo">
+        <label for="modalidad">Modalidad del viaje *</label>
+        <select
+          id="modalidad"
+          name="modalidad"
+          [(ngModel)]="modalidad"
+          required>
+
+          <option value="SoloIda">Solo ida</option>
+          <option value="SoloVuelta">Solo vuelta</option>
+          <option value="IdaYVuelta">Ida y vuelta</option>
+
+        </select>
+      </div>
+
+      <div class="tipo-trayecto">
+        <strong>Tipo de trayecto:</strong>
+        <span>Puntual</span>
+        <p>Los viajes asociados a eventos son trayectos puntuales.</p>
+      </div>
+
+      <p *ngIf="mensaje" class="mensaje-exito">
+        {{ mensaje }}
+      </p>
+
+      <p *ngIf="error" class="mensaje-error">
+        {{ error }}
+      </p>
+
+      <button
+        type="submit"
+        class="boton-publicar"
+        [disabled]="publicando || formulario.invalid">
+
+        {{ publicando ? 'Publicando viaje...' : 'Publicar mi viaje' }}
+
+      </button>
+
+    </form>
+  </div>
+</section>

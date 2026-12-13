@@ -1,7 +1,9 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { EventoDetalle } from '../../models/evento-detalle';
+import { TrayectoResumen } from '../../models/trayecto';
 import { EventosService } from '../../services/eventos';
+import { TrayectosService } from '../../services/trayectos';
 import { ServiceAuth } from '../../services/service.auth';
 
 @Component({
@@ -20,11 +22,16 @@ export class EventoDetalleComponent implements OnInit {
   errorAsistencia = '';
   mensajeAsistencia = '';
 
+  trayectos: TrayectoResumen[] = [];
+  cargandoTrayectos = true;
+  errorTrayectos = '';
+
   private eventoId = 0;
 
   constructor(
     private route: ActivatedRoute,
     private eventosService: EventosService,
+    private trayectosService: TrayectosService,
     public auth: ServiceAuth,
     private cdr: ChangeDetectorRef
   ) {}
@@ -55,12 +62,35 @@ export class EventoDetalleComponent implements OnInit {
       next: (datos) => {
         this.evento = datos;
         this.cargando = false;
+
+        this.cargarTrayectos();
+
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Error al cargar el detalle del evento:', error);
         this.error = 'No se ha podido cargar la información del evento.';
         this.cargando = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  cargarTrayectos(): void {
+    this.cargandoTrayectos = true;
+    this.errorTrayectos = '';
+
+    this.trayectosService.getTrayectosDeEvento(this.eventoId).subscribe({
+      next: (datos) => {
+        this.trayectos = datos.elementos ?? [];
+        this.cargandoTrayectos = false;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('Error al cargar los coches del evento:', error);
+        this.trayectos = [];
+        this.cargandoTrayectos = false;
+        this.errorTrayectos = 'No se han podido cargar los coches disponibles.';
         this.cdr.markForCheck();
       }
     });

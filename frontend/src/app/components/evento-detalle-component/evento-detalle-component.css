@@ -192,6 +192,125 @@
   color: #fca5a5;
 }
 
+/* Coches asociados al evento */
+
+.coches-evento {
+  max-width: 1000px;
+  margin: 42px auto 0;
+  padding: 30px;
+  background: #171625;
+  border: 1px solid #302b48;
+  border-radius: 20px;
+}
+
+.coches-cabecera {
+  margin-bottom: 26px;
+}
+
+.coches-cabecera h2 {
+  margin: 12px 0;
+  font-size: clamp(22px, 4vw, 28px);
+}
+
+.coches-cabecera > p {
+  margin: 0;
+  color: #aaa6bd;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.sin-coches {
+  padding: 28px 20px;
+  background: #201d32;
+  border: 1px dashed #51446e;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.sin-coches p {
+  margin: 6px 0;
+  color: #c5c0d5;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.coches-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.coche-card {
+  padding: 22px;
+  background: #201d32;
+  border: 1px solid #302b48;
+  border-radius: 14px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.coche-card:hover {
+  border-color: #7c3aed;
+  transform: translateY(-3px);
+}
+
+.conductor-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.conductor-imagen,
+.conductor-placeholder {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.conductor-imagen {
+  object-fit: cover;
+}
+
+.conductor-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #34245a;
+  font-size: 22px;
+}
+
+.conductor-info h3 {
+  margin: 0 0 5px;
+  color: #f5f3ff;
+  font-size: 16px;
+}
+
+.conductor-info p {
+  margin: 0;
+  color: #c4b5fd;
+  font-size: 12px;
+}
+
+.datos-coche {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #39334e;
+}
+
+.datos-coche p {
+  margin: 0;
+  color: #c5c0d5;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.datos-coche strong {
+  color: #a78bfa;
+}
+
 @media (max-width: 600px) {
   .detalle-container {
     padding: 32px 5%;
@@ -212,5 +331,13 @@
 
   .boton-asistencia {
     width: 100%;
+  }
+
+  .coches-evento {
+    padding: 20px;
+  }
+
+  .coches-lista {
+    grid-template-columns: 1fr;
   }
 }

@@ -90,7 +90,7 @@
         <ng-container *ngIf="auth.logged()">
 
           <p *ngIf="evento.inscrito" class="texto-asistencia">
-            ¡Ya estás apuntado a este evento!
+            ¡Ya estás apuntada a este evento!
           </p>
 
           <button
@@ -130,6 +130,121 @@
       </div>
 
     </div>
-    
+
   </article>
+
+  <!-- Trayectos asociados al evento -->
+  <section
+    *ngIf="!cargando && !error && evento"
+    class="coches-evento">
+
+    <div class="coches-cabecera">
+      <span class="etiqueta">MOVILIDAD COMPARTIDA</span>
+      <h2>🚗 Coches que van a este evento</h2>
+      <p>
+        Comparte el viaje con otros asistentes y descubre los coches
+        que tienen plazas disponibles.
+      </p>
+    </div>
+
+    <p *ngIf="cargandoTrayectos" class="mensaje">
+      Buscando coches disponibles...
+    </p>
+
+    <p *ngIf="errorTrayectos" class="mensaje error">
+      {{ errorTrayectos }}
+    </p>
+
+    <div
+      *ngIf="!cargandoTrayectos && !errorTrayectos && trayectos.length === 0"
+      class="sin-coches">
+      <p>🚙 Todavía no hay coches con plazas disponibles para este evento.</p>
+      <p>¡Puedes ser la primera persona en publicar un viaje!</p>
+    </div>
+
+    <div
+      *ngIf="!cargandoTrayectos && trayectos.length > 0"
+      class="coches-lista">
+
+      <article
+        *ngFor="let trayecto of trayectos"
+        class="coche-card">
+
+        <div class="conductor-info">
+
+          <img
+            *ngIf="trayecto.conductorImagen"
+            [src]="trayecto.conductorImagen"
+            [alt]="trayecto.conductorNombre"
+            class="conductor-imagen">
+
+          <div
+            *ngIf="!trayecto.conductorImagen"
+            class="conductor-placeholder">
+            👤
+          </div>
+
+          <div>
+            <h3>{{ trayecto.conductorNombre }}</h3>
+
+            <p *ngIf="trayecto.conductorPuntuacionMedia !== null">
+              ⭐ {{ trayecto.conductorPuntuacionMedia }}
+              ({{ trayecto.conductorTotalResenas }} reseñas)
+            </p>
+          </div>
+
+        </div>
+
+        <div class="datos-coche">
+          <p>
+            <strong>Vehículo:</strong>
+            {{ trayecto.coche || 'No especificado' }}
+          </p>
+
+          <p>
+            <strong>Trayecto:</strong>
+            {{ trayecto.origen }} → {{ trayecto.destino }}
+          </p>
+
+          <p>
+            <strong>Salida:</strong>
+            {{ trayecto.fechaHoraSalida | date:'dd/MM/yyyy · HH:mm' }}
+          </p>
+
+          <p>
+            <strong>Plazas disponibles:</strong>
+            {{ trayecto.plazasDisponibles }} de {{ trayecto.plazasTotales }}
+          </p>
+        </div>
+
+      </article>
+
+    </div>
+
+    <!-- Publicar un viaje asociado al evento -->
+    <div class="asistencia">
+
+      <h2>¿Vas en coche a este evento?</h2>
+
+      <p class="texto-asistencia">
+        Comparte tu vehículo y ofrece plazas a otros asistentes.
+      </p>
+
+      <a
+        *ngIf="auth.logged()"
+        [routerLink]="['/crear-trayecto']"
+        [queryParams]="{ eventoId: evento.id }"
+        class="boton-asistencia">
+        Publicar mi viaje
+      </a>
+
+      <a
+        *ngIf="!auth.logged()"
+        routerLink="/login"
+        class="boton-asistencia">
+        Inicia sesión para publicar
+      </a>
+
+    </div>
+  </section>
 </section>
