@@ -1,184 +1,310 @@
-<nav class="sticky top-0 z-50 w-full bg-[#0b0f19]/85 backdrop-blur-md border-b border-slate-800/80 font-sans">
+<nav
+  class="sticky top-0 z-50 w-full font-sans border-b transition-[background-color,border-color,box-shadow] duration-200"
+  [class]="
+    isScrolled() || menuMobileOpen()
+      ? 'bg-white/95 backdrop-blur-sm border-neutral-200 shadow-[0_2px_12px_rgba(0,0,0,0.06)]'
+      : 'bg-white border-transparent'
+  "
+>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-center justify-between min-h-[4.25rem] py-2 gap-4">
+    <div class="flex items-center justify-between h-16 gap-4">
 
-      <!-- Marca / Logo (mismo estilo que el Login) -->
-      <a [routerLink]="['/']" class="flex items-center gap-2.5 group focus:outline-none">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-orange-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:shadow-indigo-500/40 group-hover:scale-105 transition-all duration-200">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-          </svg>
-        </div>
-        <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">
-          RutaTech
-        </span>
-      </a>
+      <!-- Izquierda: marca T-Llevo + enlaces escritorio -->
+      <div class="flex items-center gap-8 min-w-0">
+        <a
+          [routerLink]="['/']"
+          class="flex items-center gap-2 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-lg"
+        >
+          <span class="text-2xl font-bold tracking-[-0.04em] text-black leading-none">
+            T-Llevo
+          </span>
+        </a>
 
-      <!-- Apartados centrales -->
-      <ul class="flex items-center gap-1 p-1 rounded-2xl bg-slate-900/75 border border-slate-800/80 overflow-x-auto max-w-full">
-        <li>
-          <a 
-            [routerLink]="['/']" 
-            routerLinkActive="!text-white bg-slate-800/90 border-slate-700/70 shadow-sm"
-            [routerLinkActiveOptions]="{ exact: true }"
-            class="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all whitespace-nowrap"
-          >
-            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>Eventos</span>
-          </a>
-        </li>
+        <ul class="hidden lg:flex items-center gap-1">
+          <li>
+            <a
+              [routerLink]="['/']"
+              routerLinkActive="!text-black bg-neutral-100"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="px-3.5 py-2 rounded-full text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors whitespace-nowrap"
+            >
+              Eventos
+            </a>
+          </li>
+          <li>
+            <a
+              [routerLink]="['/trayectos']"
+              routerLinkActive="!text-black bg-neutral-100"
+              class="px-3.5 py-2 rounded-full text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors whitespace-nowrap"
+            >
+              Trayectos
+            </a>
+          </li>
+          @if (logged()) {
+            <li>
+              <a
+                [routerLink]="['/mi-actividad']"
+                routerLinkActive="!text-black bg-neutral-100"
+                class="px-3.5 py-2 rounded-full text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors whitespace-nowrap"
+              >
+                Mi actividad
+              </a>
+            </li>
+          }
+          <li>
+            <a
+              [routerLink]="['/ranking']"
+              routerLinkActive="!text-black bg-neutral-100"
+              class="px-3.5 py-2 rounded-full text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100 transition-colors whitespace-nowrap"
+            >
+              Ranking
+            </a>
+          </li>
+        </ul>
+      </div>
 
-        <li>
-          <a 
-            [routerLink]="['/trayectos']" 
-            routerLinkActive="!text-white bg-slate-800/90 border-slate-700/70 shadow-sm"
-            class="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all whitespace-nowrap"
-          >
-            <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-            </svg>
-            <span>Trayectos</span>
-          </a>
-        </li>
-
-        <li>
-          <a 
-            [routerLink]="['/mi-actividad']" 
-            routerLinkActive="!text-white bg-slate-800/90 border-slate-700/70 shadow-sm"
-            class="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all whitespace-nowrap"
-          >
-            <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-            </svg>
-            <span>Mi actividad</span>
-          </a>
-        </li>
-        <li>
-          <a
-            [routerLink]="['/ranking']"
-            routerLinkActive="!text-white bg-slate-800/90 border-slate-700/70 shadow-sm"
-            class="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all whitespace-nowrap"
-          >
-            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 4h10v8a5 5 0 01-10 0V4zM12 17v4M8 21h8M7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3" />
-            </svg>
-            <span>Ranking</span>
-          </a>
-        </li>
-      </ul>
-
-      <!-- Acciones derecha -->
-      <div class="flex items-center gap-3">
-        @if (!logged()) {
-          <a 
-            [routerLink]="['/login']" 
-            class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white text-sm font-medium transition-all"
-          >
-            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-            <span>Iniciar sesión</span>
-          </a>
-        }
-
+      <!-- Derecha: acciones escritorio -->
+      <div class="hidden lg:flex items-center gap-3 shrink-0">
         @if (logged()) {
+          <a
+            [routerLink]="['/publicar']"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-neutral-100 hover:bg-neutral-200 text-black text-sm font-medium transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Publicar</span>
+          </a>
+
           <div class="relative group">
-            <button 
-              type="button" 
-              class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-slate-700 text-sm font-medium text-slate-200 transition-all cursor-pointer"
+            <button
+              type="button"
+              class="flex items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-full bg-black hover:bg-neutral-800 text-white text-sm font-medium transition-colors cursor-pointer"
             >
               @if (usuario()?.imagen && !imageError) {
-                <img 
-                  [src]="usuario()!.imagen" 
+                <img
+                  [src]="usuario()!.imagen"
                   [alt]="usuario()!.nombre"
                   (error)="imageError = true"
-                  class="w-7 h-7 rounded-lg object-cover border border-indigo-500/30 bg-slate-800"
+                  class="w-6 h-6 rounded-full object-cover bg-neutral-700"
                 />
               } @else {
-                <span class="w-7 h-7 rounded-lg bg-gradient-to-tr from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center text-xs font-bold text-indigo-300 uppercase">
+                <span class="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center text-[11px] font-bold text-white uppercase">
                   {{ usuario()?.nombre?.charAt(0) || 'U' }}
                 </span>
               }
 
-              <span>{{ usuario()?.nombre || 'Usuario' }}</span>
+              <span class="max-w-[140px] truncate">{{ usuario()?.nombre || 'Usuario' }}</span>
 
-              <svg class="w-3.5 h-3.5 text-slate-400 group-hover:rotate-180 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <svg class="w-3.5 h-3.5 text-neutral-300 group-hover:rotate-180 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
             </button>
 
-            <!-- Menú desplegable -->
-            <ul class="invisible opacity-0 translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 absolute right-0 mt-2 w-48 p-1.5 rounded-2xl bg-[#111827] border border-slate-800 shadow-2xl shadow-black/60 transition-all duration-150 z-50">
-              <li>
-                <a 
-                  [routerLink]="['/perfil']" 
-                  class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors"
-                >
-                  <span class="flex items-center gap-2.5">
-                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <span>Perfil</span>
-                  </span>
-                  @if (!perfilCompletado()) {
-                    <span class="px-1.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-[10px] font-semibold text-amber-300">
-                      Pendiente
+            <div class="invisible opacity-0 translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 absolute right-0 top-full pt-2 w-52 transition-all duration-150 z-50">
+              <ul class="p-1.5 rounded-2xl bg-white border border-neutral-200 shadow-xl shadow-black/10">
+                <li>
+                  <a
+                    [routerLink]="['/perfil']"
+                    class="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-800 hover:bg-neutral-100 transition-colors"
+                  >
+                    <span class="flex items-center gap-2.5">
+                      <svg class="w-4 h-4 text-neutral-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z" />
+                      </svg>
+                      <span>Perfil</span>
                     </span>
-                  }
-                </a>
-              </li>
-              <li class="my-1 border-t border-slate-800/80"></li>
-              <li>
-                <button 
-                  type="button" 
-                  (click)="logOut()" 
-                  class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer text-left"
-                >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                  </svg>
-                  <span>Cerrar sesión</span>
-                </button>
-              </li>
-            </ul>
+                    @if (!perfilCompletado()) {
+                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                        Pendiente
+                      </span>
+                    }
+                  </a>
+                </li>
+                <li class="my-1 border-t border-neutral-100"></li>
+                <li>
+                  <button
+                    type="button"
+                    (click)="logOut()"
+                    class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    <span>Cerrar sesión</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
+        } @else if (!isLoginRoute()) {
+          <a
+            [routerLink]="['/login']"
+            class="inline-flex items-center px-4 py-2 rounded-full bg-black hover:bg-neutral-800 text-white text-sm font-medium transition-colors"
+          >
+            Iniciar sesión
+          </a>
+        }
+      </div>
+
+      <!-- Controles móvil / tablet (< lg) -->
+      <div class="flex lg:hidden items-center gap-2 shrink-0">
+        @if (logged()) {
+          <a
+            [routerLink]="['/publicar']"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-black text-white text-xs font-medium"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Publicar</span>
+          </a>
         }
 
-        <!-- Botón Publicar (CTA principal con degradado del login) -->
-        <a 
-          [routerLink]="['/publicar']" 
-          class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:scale-[0.98] text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transition-all"
+        <button
+          type="button"
+          (click)="toggleMenuMobile()"
+          [attr.aria-expanded]="menuMobileOpen()"
+          aria-controls="mobile-menu"
+          [attr.aria-label]="menuMobileOpen() ? 'Cerrar menú' : 'Abrir menú'"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-neutral-100 hover:bg-neutral-200 text-black transition-colors cursor-pointer"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Publicar</span>
-        </a>
+          @if (menuMobileOpen()) {
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          } @else {
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          }
+        </button>
       </div>
 
     </div>
   </div>
+
+  <!-- Panel desplegable móvil -->
+  @if (menuMobileOpen()) {
+    <div id="mobile-menu" class="lg:hidden border-t border-neutral-200 bg-white px-4 py-4 space-y-4">
+      <ul class="space-y-1">
+        <li>
+          <a
+            [routerLink]="['/']"
+            (click)="cerrarMenuMobile()"
+            routerLinkActive="!text-black bg-neutral-100"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="block px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100"
+          >
+            Eventos
+          </a>
+        </li>
+        <li>
+          <a
+            [routerLink]="['/trayectos']"
+            (click)="cerrarMenuMobile()"
+            routerLinkActive="!text-black bg-neutral-100"
+            class="block px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100"
+          >
+            Trayectos
+          </a>
+        </li>
+        @if (logged()) {
+          <li>
+            <a
+              [routerLink]="['/mi-actividad']"
+              (click)="cerrarMenuMobile()"
+              routerLinkActive="!text-black bg-neutral-100"
+              class="block px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100"
+            >
+              Mi actividad
+            </a>
+          </li>
+        }
+        <li>
+          <a
+            [routerLink]="['/ranking']"
+            (click)="cerrarMenuMobile()"
+            routerLinkActive="!text-black bg-neutral-100"
+            class="block px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-600 hover:text-black hover:bg-neutral-100"
+          >
+            Ranking
+          </a>
+        </li>
+      </ul>
+
+      @if (logged() || !isLoginRoute()) {
+        <div class="pt-3 border-t border-neutral-200">
+          @if (!logged()) {
+            <a
+              [routerLink]="['/login']"
+              (click)="cerrarMenuMobile()"
+              class="block w-full text-center px-4 py-2.5 rounded-full bg-black text-white text-sm font-medium"
+            >
+              Iniciar sesión
+            </a>
+          } @else {
+            <div class="space-y-2">
+              <div class="px-4 py-1">
+                <p class="text-sm font-semibold text-black truncate">
+                  {{ usuario()?.nombre || 'Usuario' }} {{ usuario()?.apellidos || '' }}
+                </p>
+                <p class="text-xs text-neutral-500 truncate">{{ usuario()?.email }}</p>
+              </div>
+              <a
+                [routerLink]="['/perfil']"
+                (click)="cerrarMenuMobile()"
+                class="flex items-center justify-between px-4 py-2.5 rounded-xl text-sm font-medium text-neutral-800 hover:bg-neutral-100"
+              >
+                <span>Perfil</span>
+                @if (!perfilCompletado()) {
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                    Pendiente
+                  </span>
+                }
+              </a>
+              <button
+                type="button"
+                (click)="logOut()"
+                class="w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
 </nav>
 
+<!-- Backdrop fuera de <nav> -->
+@if (menuMobileOpen()) {
+  <div
+    class="fixed inset-0 z-40 bg-black/40 lg:hidden"
+    (click)="cerrarMenuMobile()"
+    aria-hidden="true"
+  ></div>
+}
+
+<!-- Franja superior negra de onboarding -->
 @if (logged() && !perfilCompletado()) {
-  <div class="w-full bg-gradient-to-r from-[#151d33] via-[#1c2442] to-[#151d33] border-b border-indigo-500/35 shadow-md shadow-indigo-950/30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-100">
-        <span class="w-2 h-2 rounded-full bg-orange-400 animate-pulse shrink-0"></span>
-        <span>
-          Tu perfil aún no está completado. Añade tus datos de contacto y coche (si conduces) para empezar.
+  <div class="w-full bg-black text-white font-sans">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 text-xs sm:text-sm">
+        <span class="w-2 h-2 rounded-full bg-white shrink-0"></span>
+        <span class="text-neutral-200">
+          <strong class="font-semibold text-white">Completa tu perfil</strong>
+          — añade tu teléfono y coche (si conduces) para empezar en T-Llevo.
         </span>
       </div>
       <a
         [routerLink]="['/perfil']"
         [queryParams]="{ completar: '1' }"
-        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-semibold text-xs shadow-md shadow-indigo-500/25 transition-all"
+        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white hover:bg-neutral-200 text-black font-semibold text-xs transition-colors whitespace-nowrap"
       >
         <span>Completar registro</span>
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
         </svg>
       </a>

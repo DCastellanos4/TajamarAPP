@@ -19,15 +19,22 @@ export class MenuComponent {
   public readonly usuario = this._serviceAuth.currentUser;
   public readonly perfilCompletado = this._serviceAuth.perfilCompletado;
   public readonly menuMobileOpen = signal(false);
+  public readonly isLoginRoute = signal(false);
+  public readonly isScrolled = signal(false);
   public imageError = false;
 
   constructor() {
+    this.actualizarEstadoRuta(this._router.url);
+    this.isScrolled.set(window.scrollY > 8);
+
     this._router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(this._destroyRef)
       )
-      .subscribe(() => {
+      .subscribe((event) => {
+        this.actualizarEstadoRuta(event.urlAfterRedirects);
+        this.isScrolled.set(window.scrollY > 8);
         this.cerrarMenuMobile();
       });
   }
@@ -38,6 +45,11 @@ export class MenuComponent {
 
   cerrarMenuMobile(): void {
     this.menuMobileOpen.set(false);
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.isScrolled.set(window.scrollY > 8);
   }
 
   @HostListener('document:keydown.escape')
@@ -52,5 +64,10 @@ export class MenuComponent {
     this.cerrarMenuMobile();
     this._serviceAuth.logOut();
     void this._router.navigate(['/login']);
+  }
+
+  private actualizarEstadoRuta(url: string): void {
+    const path = url.split('?')[0].split('#')[0];
+    this.isLoginRoute.set(path === '/login');
   }
 }
