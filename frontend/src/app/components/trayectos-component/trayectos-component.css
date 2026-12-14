@@ -310,7 +310,7 @@
   font-size: 13px;
 }
 
-/* Conductor */
+/* Conductor e insignia de valoración */
 
 .conductor {
   display: flex;
@@ -319,11 +319,17 @@
   margin-bottom: 22px;
 }
 
+.conductor-avatar {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+}
+
 .conductor-imagen,
 .conductor-placeholder {
   width: 46px;
   height: 46px;
-  flex-shrink: 0;
   border-radius: 50%;
 }
 
@@ -339,6 +345,24 @@
   background: #34245a;
   color: #c4b5fd;
   font-size: 22px;
+}
+
+.insignia-valoracion {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  background: linear-gradient(145deg, #ffe9a3, #d69b24);
+  border: 2px solid #171625;
+  border-radius: 50%;
+  color: #70470a;
+  font-size: 12px;
+  line-height: 1;
+  box-shadow: 0 0 9px rgba(245, 190, 65, 0.35);
 }
 
 .conductor-info {

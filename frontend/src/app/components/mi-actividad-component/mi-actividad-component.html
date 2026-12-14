@@ -172,6 +172,29 @@
           Evento: {{ reserva.eventoTitulo }}
         </div>
 
+        <!-- VALORACIÓN DEL TRAYECTO -->
+        <div
+          class="valoracion-accion"
+          *ngIf="puedeValorar(reserva)">
+
+          <p>¿Qué tal ha sido tu experiencia con este conductor?</p>
+
+          <button
+            type="button"
+            class="btn-valorar"
+            (click)="abrirModalValoracion(reserva)">
+            ⭐ Valorar trayecto
+          </button>
+
+        </div>
+
+        <div
+          class="valoracion-completada"
+          *ngIf="trayectosValorados.has(reserva.trayectoId)">
+          <span>⭐</span>
+          Ya has valorado este trayecto.
+        </div>
+
       </article>
 
     </div>
@@ -179,3 +202,119 @@
   </section>
 
 </section>
+
+<!-- MODAL DE VALORACIÓN -->
+<div
+  class="modal-overlay"
+  *ngIf="modalValoracionAbierto && reservaSeleccionada">
+
+  <section
+    class="modal-valoracion"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-valoracion">
+
+    <button
+      type="button"
+      class="modal-cerrar"
+      aria-label="Cerrar ventana"
+      (click)="cerrarModalValoracion()">
+      ×
+    </button>
+
+    <span class="modal-etiqueta">TU EXPERIENCIA</span>
+
+    <h2 id="titulo-valoracion">Valora tu viaje</h2>
+
+    <p class="modal-ruta">
+      {{ reservaSeleccionada.origen }}
+      →
+      {{ reservaSeleccionada.destino }}
+    </p>
+
+    <p class="modal-pregunta">
+      ¿Cómo ha sido tu experiencia con
+      <strong>{{ reservaSeleccionada.conductorNombre }}</strong>?
+    </p>
+
+    <!-- ESTRELLAS -->
+    <div class="estrellas-valoracion">
+
+      <button
+        type="button"
+        *ngFor="let estrella of [1, 2, 3, 4, 5]"
+        [class.seleccionada]="estrella <= puntuacionSeleccionada"
+        [attr.aria-label]="'Dar ' + estrella + ' estrellas'"
+        [attr.aria-pressed]="estrella === puntuacionSeleccionada"
+        (click)="seleccionarPuntuacion(estrella)">
+        ★
+      </button>
+
+    </div>
+
+    <p class="ayuda-estrellas">
+      <span *ngIf="puntuacionSeleccionada === 0">
+        Selecciona de 1 a 5 estrellas.
+      </span>
+      <span *ngIf="puntuacionSeleccionada === 1">Muy mejorable</span>
+      <span *ngIf="puntuacionSeleccionada === 2">Podría mejorar</span>
+      <span *ngIf="puntuacionSeleccionada === 3">Bien</span>
+      <span *ngIf="puntuacionSeleccionada === 4">¡Muy bien!</span>
+      <span *ngIf="puntuacionSeleccionada === 5">¡Excelente!</span>
+    </p>
+
+    <!-- ETIQUETAS -->
+    <div class="etiquetas-valoracion">
+      <h3>¿Qué destacarías?</h3>
+
+      <div class="etiquetas-opciones">
+
+        <button
+          type="button"
+          *ngFor="let etiqueta of etiquetasDisponibles"
+          [class.activa]="etiquetasSeleccionadas.includes(etiqueta)"
+          [attr.aria-pressed]="etiquetasSeleccionadas.includes(etiqueta)"
+          (click)="toggleEtiqueta(etiqueta)">
+          {{ etiqueta }}
+        </button>
+
+      </div>
+    </div>
+
+    <!-- COMENTARIO -->
+    <div class="comentario-valoracion">
+      <label for="comentarioValoracion">
+        Cuéntanos algo más (opcional)
+      </label>
+
+      <textarea
+        id="comentarioValoracion"
+        maxlength="500"
+        rows="4"
+        placeholder="Comparte tu experiencia..."
+        [ngModel]="comentarioValoracion"
+        (ngModelChange)="comentarioValoracion = $event">
+      </textarea>
+
+      <span class="contador-caracteres">
+        {{ comentarioValoracion.length }}/500
+      </span>
+    </div>
+
+    <div *ngIf="errorValoracion" class="error-valoracion">
+      {{ errorValoracion }}
+    </div>
+
+    <button
+      type="button"
+      class="btn-enviar-valoracion"
+      [disabled]="enviandoValoracion || puntuacionSeleccionada === 0"
+      (click)="enviarValoracion()">
+
+      {{ enviandoValoracion ? 'Enviando...' : 'Enviar valoración' }}
+
+    </button>
+
+  </section>
+
+</div>

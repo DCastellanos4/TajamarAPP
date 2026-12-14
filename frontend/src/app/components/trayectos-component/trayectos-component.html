@@ -11,33 +11,23 @@
 
   <!-- BUSCADOR Y FILTROS -->
   <section class="filtros-container">
-
     <div class="filtros-grid">
 
       <div class="campo">
         <label for="origen">Origen</label>
-        <input
-          id="origen"
-          type="text"
-          [(ngModel)]="origen"
+        <input id="origen" type="text" [(ngModel)]="origen"
           placeholder="¿Desde dónde sales?">
       </div>
 
       <div class="campo">
         <label for="destino">Destino</label>
-        <input
-          id="destino"
-          type="text"
-          [(ngModel)]="destino"
+        <input id="destino" type="text" [(ngModel)]="destino"
           placeholder="¿A dónde vas?">
       </div>
 
       <div class="campo">
         <label for="fecha">Fecha de salida</label>
-        <input
-          id="fecha"
-          type="date"
-          [(ngModel)]="fecha">
+        <input id="fecha" type="date" [(ngModel)]="fecha">
       </div>
 
       <div class="campo">
@@ -71,32 +61,23 @@
     </div>
 
     <div class="filtros-footer">
-
       <label class="checkbox-plazas">
-        <input
-          type="checkbox"
-          [(ngModel)]="soloConPlazas">
+        <input type="checkbox" [(ngModel)]="soloConPlazas">
         <span>Mostrar solo trayectos con plazas disponibles</span>
       </label>
 
       <div class="acciones-filtros">
-        <button
-          type="button"
-          class="btn-limpiar"
+        <button type="button" class="btn-limpiar"
           (click)="limpiarFiltros()">
           Limpiar filtros
         </button>
 
-        <button
-          type="button"
-          class="btn-buscar"
+        <button type="button" class="btn-buscar"
           (click)="buscarTrayectos()">
           Buscar trayectos
         </button>
       </div>
-
     </div>
-
   </section>
 
   <!-- RESULTADOS -->
@@ -120,22 +101,17 @@
     *ngIf="!cargando && !error && trayectos.length === 0"
     class="estado vacio">
 
-    <div class="vacio-icono">♡</div>
-
+    <div class="vacio-icono">✦</div>
     <h2>No hay trayectos disponibles</h2>
-
     <p>
       No hemos encontrado viajes que coincidan con tu búsqueda.
       Prueba a cambiar los filtros o vuelve a consultar más tarde.
     </p>
 
-    <button
-      type="button"
-      class="btn-limpiar"
+    <button type="button" class="btn-limpiar"
       (click)="limpiarFiltros()">
       Ver todos los trayectos
     </button>
-
   </div>
 
   <!-- TARJETAS DE TRAYECTOS -->
@@ -143,19 +119,16 @@
     *ngIf="!cargando && !error && trayectos.length > 0"
     class="trayectos-grid">
 
-    <article
-      *ngFor="let trayecto of trayectos"
+    <article *ngFor="let trayecto of trayectos"
       class="trayecto-card">
 
       <div class="tarjeta-cabecera">
-        <span
-          class="badge-tipo"
+        <span class="badge-tipo"
           [class.puntual]="trayecto.tipoTrayecto === 'Puntual'">
           {{ trayecto.tipoTrayecto }}
         </span>
 
-        <span
-          class="badge-estado"
+        <span class="badge-estado"
           [class.completo]="trayecto.estado === 'Completo'">
           {{ trayecto.estado }}
         </span>
@@ -191,18 +164,28 @@
         </div>
       </div>
 
+      <!-- CONDUCTOR Y REPUTACIÓN -->
       <div class="conductor">
 
-        <img
-          *ngIf="trayecto.conductorImagen"
-          [src]="trayecto.conductorImagen"
-          [alt]="trayecto.conductorNombre"
-          class="conductor-imagen">
+        <div class="conductor-avatar">
+          <img
+            *ngIf="trayecto.conductorImagen"
+            [src]="trayecto.conductorImagen"
+            [alt]="trayecto.conductorNombre"
+            class="conductor-imagen">
 
-        <div
-          *ngIf="!trayecto.conductorImagen"
-          class="conductor-placeholder">
-          ♡
+          <div *ngIf="!trayecto.conductorImagen"
+            class="conductor-placeholder">
+            ✦
+          </div>
+
+          <span
+            *ngIf="trayecto.conductorTotalResenas > 0"
+            class="insignia-valoracion"
+            title="Conductor con valoraciones"
+            aria-label="Conductor con valoraciones">
+            ★
+          </span>
         </div>
 
         <div class="conductor-info">
@@ -221,7 +204,6 @@
       </div>
 
       <div class="detalles-trayecto">
-
         <div>
           <span class="campo-label">VEHÍCULO</span>
           <strong>{{ trayecto.coche || 'No especificado' }}</strong>
@@ -233,23 +215,15 @@
             {{ trayecto.plazasDisponibles }} de {{ trayecto.plazasTotales }}
           </strong>
         </div>
-
       </div>
 
       <div class="modalidad-info">
         <span>{{ trayecto.modalidad }}</span>
-
-        <span *ngIf="trayecto.turno">
-          · {{ trayecto.turno }}
-        </span>
-
-        <span *ngIf="trayecto.diasSemana">
-          · {{ trayecto.diasSemana }}
-        </span>
+        <span *ngIf="trayecto.turno"> · {{ trayecto.turno }}</span>
+        <span *ngIf="trayecto.diasSemana"> · {{ trayecto.diasSemana }}</span>
       </div>
 
     </article>
-
   </div>
 
   <!-- PAGINACIÓN -->
@@ -258,8 +232,7 @@
     class="paginacion"
     aria-label="Paginación de trayectos">
 
-    <button
-      type="button"
+    <button type="button"
       (click)="cambiarPagina(paginaActual - 1)"
       [disabled]="paginaActual === 1">
       ← Anterior
@@ -269,13 +242,11 @@
       Página {{ paginaActual }} de {{ totalPaginas }}
     </span>
 
-    <button
-      type="button"
+    <button type="button"
       (click)="cambiarPagina(paginaActual + 1)"
       [disabled]="paginaActual === totalPaginas">
       Siguiente →
     </button>
-
   </nav>
 
 </section>
