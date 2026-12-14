@@ -80,7 +80,6 @@ export class CrearTrayectosComponent implements OnInit {
   public readonly eventosError = signal('');
   public readonly eventoSeleccionadoId = signal<number | null>(null);
   public readonly eventoSeleccionado = signal<EventoOpcion | null>(null);
-  public readonly avisoEventoUrl = signal('');
   public readonly destinoOrigenEvento = signal(false);
   public readonly fechaOrigenEvento = signal(false);
   public readonly conflictoDestinoEvento = signal<string | null>(null);
@@ -170,50 +169,42 @@ export class CrearTrayectosComponent implements OnInit {
       } else {
         this.esEdicion.set(false);
         this.trayectoId.set(null);
-        const eventoIdParam = this._route.snapshot?.queryParamMap?.get('eventoId') ?? null;
-        void this.inicializarCreacion(eventoIdParam);
+        void this.inicializarCreacion();
       }
     });
   }
 
-  async inicializarCreacion(eventoIdParam: string | null = null): Promise<void> {
-    this.resetEstadoPantalla();
-    this.minFechaSalida.set(getNowDateTimeLocalMin());
-    this.aplicarValidadoresModo(false);
+  async inicializarCreacion(): Promise<void> {
+  this.resetEstadoPantalla();
+  this.minFechaSalida.set(getNowDateTimeLocalMin());
+  this.aplicarValidadoresModo(false);
 
-    try {
-      const perfil = await this._servicePerfil.getMiPerfil();
-      if (!perfil.perfilCompletado || !perfil.perfilApp?.esConductor) {
-        this.requierePerfilConductor.set(true);
-        return;
-      }
-
-      const plazasCoche = perfil.perfilApp.plazasCoche;
-      if (plazasCoche > 0) {
-        this.capacidadCoche.set(plazasCoche);
-        this.trayectoForm.controls.plazasTotales.setValue(Math.min(9, plazasCoche));
-      }
-      this.aplicarValidadorDias(this.trayectoForm.controls.tipoTrayecto.value);
-
-      const preselectId = this.parseEventoIdQuery(eventoIdParam);
-      if (eventoIdParam !== null && eventoIdParam.trim() !== '' && preselectId === null) {
-        this.avisoEventoUrl.set(
-          'El enlace no incluía un evento válido. Puedes publicar un trayecto general o elegir otro evento.'
-        );
-      }
-      void this.cargarEventos(preselectId);
-    } catch (error: unknown) {
-      if (error instanceof HttpErrorResponse && error.status === 404) {
-        this._authState.setPerfilCompletado(false);
-        this.requierePerfilConductor.set(true);
-      } else {
-        const msg = extractApiErrorMessage(error, 'No se pudo comprobar tu perfil de conductor.');
-        this.loadError.set(msg);
-        this._toast.error(msg, 'Error al cargar');
-      }
-    } finally {
-      this.isInitializing.set(false);
+  try {
+    const perfil = await this._servicePerfil.getMiPerfil();
+    if (!perfil.perfilCompletado || !perfil.perfilApp?.esConductor) {
+      this.requierePerfilConductor.set(true);
+      return;
     }
+
+    const plazasCoche = perfil.perfilApp.plazasCoche;
+    if (plazasCoche > 0) {
+      this.capacidadCoche.set(plazasCoche);
+      this.trayectoForm.controls.plazasTotales.setValue(Math.min(9, plazasCoche));
+    }
+    this.aplicarValidadorDias(this.trayectoForm.controls.tipoTrayecto.value);
+    void this.cargarEventos();
+  } catch (error: unknown) {
+    if (error instanceof HttpErrorResponse && error.status === 404) {
+      this._authState.setPerfilCompletado(false);
+      this.requierePerfilConductor.set(true);
+    } else {
+      const msg = extractApiErrorMessage(error, 'No se pudo comprobar tu perfil de conductor.');
+      this.loadError.set(msg);
+      this._toast.error(msg, 'Error al cargar');
+    }
+  } finally {
+    this.isInitializing.set(false);
+  }
   }
 
   async inicializarEdicion(id: number): Promise<void> {
@@ -267,38 +258,19 @@ export class CrearTrayectosComponent implements OnInit {
     }
   }
 
-  async cargarEventos(preselectId: number | null = null): Promise<void> {
+  async cargarEventos(): Promise<void> {
     this.isLoadingEventos.set(true);
     this.eventosError.set('');
 
     try {
       const lista = await this._serviceEventos.getEventosDisponibles();
       this.eventosDisponibles.set(lista);
-
-      if (preselectId !== null) {
-        const encontrado = lista.find((item) => item.id === preselectId);
-        if (encontrado) {
-          this.modoTrayecto.set('evento');
-          this.onEventoSeleccionado(encontrado);
-        } else {
-          this.modoTrayecto.set('general');
-          this.avisoEventoUrl.set(
-            `El evento #${preselectId} no está disponible o ya ha finalizado. Puedes publicar un trayecto general o elegir otro.`
-          );
-        }
-      }
     } catch (error: unknown) {
       const msg = extractApiErrorMessage(
         error,
         'No se pudieron cargar los eventos disponibles. Puedes seguir publicando un trayecto general.'
       );
       this.eventosError.set(msg);
-      if (preselectId !== null) {
-        this.modoTrayecto.set('general');
-        this.avisoEventoUrl.set(
-          'No se pudo comprobar el evento indicado en el enlace. Puedes continuar con un trayecto general.'
-        );
-      }
     } finally {
       this.isLoadingEventos.set(false);
     }
@@ -321,7 +293,6 @@ export class CrearTrayectosComponent implements OnInit {
 
     this.modoTrayecto.set('general');
     this.onEventoSeleccionado(null);
-    this.avisoEventoUrl.set('');
     this.trayectoForm.controls.tipoTrayecto.setValue(this._tipoGeneralPrevio);
   }
 
@@ -366,7 +337,6 @@ export class CrearTrayectosComponent implements OnInit {
       this._fechaPreviaAlEvento = this.trayectoForm.controls.fechaHoraSalida.value;
     }
 
-    this.avisoEventoUrl.set('');
     this.eventoSeleccionadoId.set(evento.id);
     this.eventoSeleccionado.set(evento);
     this.trayectoForm.controls.eventoId.setValue(String(evento.id));
@@ -464,8 +434,7 @@ export class CrearTrayectosComponent implements OnInit {
     if (this.esEdicion() && id !== null) {
       void this.inicializarEdicion(id);
     } else if (!this.esEdicion()) {
-      const eventoIdParam = this._route.snapshot?.queryParamMap?.get('eventoId') ?? null;
-      void this.inicializarCreacion(eventoIdParam);
+      void this.inicializarCreacion();
     }
   }
 
@@ -583,14 +552,6 @@ export class CrearTrayectosComponent implements OnInit {
     return getEstadoBadge(estado, plazasDisponibles);
   }
 
-  private parseEventoIdQuery(raw: string | null): number | null {
-    if (!raw || !raw.trim()) {
-      return null;
-    }
-    const parsed = Number(raw.trim());
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-  }
-
   private resetEstadoPantalla(): void {
     this.isInitializing.set(true);
     this.loadError.set('');
@@ -603,7 +564,6 @@ export class CrearTrayectosComponent implements OnInit {
     this.eventosError.set('');
     this.eventoSeleccionadoId.set(null);
     this.eventoSeleccionado.set(null);
-    this.avisoEventoUrl.set('');
     this.destinoOrigenEvento.set(false);
     this.fechaOrigenEvento.set(false);
     this.conflictoDestinoEvento.set(null);

@@ -19,7 +19,6 @@ describe('CrearTrayectosComponent', () => {
   let component: CrearTrayectosComponent;
   let fixture: ComponentFixture<CrearTrayectosComponent>;
   let paramMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
-  let queryParams: Record<string, string>;
   let mockTrayectos: {
     getTrayectoPorId: ReturnType<typeof vi.fn>;
     calcularCoste: ReturnType<typeof vi.fn>;
@@ -80,7 +79,6 @@ describe('CrearTrayectosComponent', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     paramMap$ = new BehaviorSubject(convertToParamMap({}));
-    queryParams = {};
     mockTrayectos = {
       getTrayectoPorId: vi.fn(),
       calcularCoste: vi.fn().mockResolvedValue({
@@ -114,9 +112,6 @@ describe('CrearTrayectosComponent', () => {
           provide: ActivatedRoute,
           useValue: {
             paramMap: paramMap$.asObservable(),
-            get snapshot() {
-              return { queryParamMap: convertToParamMap(queryParams) };
-            },
           },
         },
       ],
@@ -224,23 +219,6 @@ describe('CrearTrayectosComponent', () => {
         destino: 'Puerta Sur',
       })
     );
-  });
-
-  it('should preselect event from ?eventoId query param and fallback cleanly if missing', async () => {
-    queryParams = { eventoId: '7' };
-    fixture = TestBed.createComponent(CrearTrayectosComponent);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-
-    expect(component.modoTrayecto()).toBe('evento');
-    expect(component.eventoSeleccionadoId()).toBe(7);
-
-    queryParams = { eventoId: '999' };
-    await component.inicializarCreacion('999');
-    await fixture.whenStable();
-
-    expect(component.modoTrayecto()).toBe('general');
-    expect(component.avisoEventoUrl()).toContain('#999');
   });
 
   it('should load existing trip in edit mode, require destino, and call PUT without locked fields', async () => {

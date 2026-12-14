@@ -1,6 +1,8 @@
-import { ChangeDetectorRef, Component, inject, Inject } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { ServiceAuth } from '../../services/service.auth';
-import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-menu-component',
@@ -9,22 +11,46 @@ import { Router } from '@angular/router';
   templateUrl: './menu-component.html',
 })
 export class MenuComponent {
-  private _serviceAuth: ServiceAuth =
-    inject(ServiceAuth)
-  public logged = this._serviceAuth.logged
-  public usuario = this._serviceAuth.currentUser
-  public perfilCompletado = this._serviceAuth.perfilCompletado
-  public imageError = false
+  private readonly _serviceAuth = inject(ServiceAuth);
+  private readonly _router = inject(Router);
+  private readonly _destroyRef = inject(DestroyRef);
 
-  constructor(
-    private _cdr: ChangeDetectorRef,
-    private _router: Router
-  ){}
+  public readonly logged = this._serviceAuth.logged;
+  public readonly usuario = this._serviceAuth.currentUser;
+  public readonly perfilCompletado = this._serviceAuth.perfilCompletado;
+  public readonly menuMobileOpen = signal(false);
+  public imageError = false;
 
+  constructor() {
+    this._router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this._destroyRef)
+      )
+      .subscribe(() => {
+        this.cerrarMenuMobile();
+      });
+  }
+
+  toggleMenuMobile(): void {
+    this.menuMobileOpen.update((open) => !open);
+  }
+
+  cerrarMenuMobile(): void {
+    this.menuMobileOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.menuMobileOpen()) {
+      this.cerrarMenuMobile();
+    }
+  }
 
   logOut(): void {
-    this.imageError = false
+    this.imageError = false;
+    this.cerrarMenuMobile();
     this._serviceAuth.logOut();
-    this._router.navigate(['/login']);
+    void this._router.navigate(['/login']);
   }
 }
