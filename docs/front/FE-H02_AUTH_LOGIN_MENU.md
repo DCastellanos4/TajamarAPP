@@ -63,7 +63,7 @@ sequenceDiagram
 ### 3. Navegación Principal (`MenuComponent`)
 `MenuComponent` consume directamente `ServiceAuth` mediante `inject(ServiceAuth)` y utiliza el breakpoint `lg:` (`1024px`) para evitar que la barra se parta en dos filas en tablet:
 - **Escritorio (`≥ 1024px`):**
-  - **Enlaces centrales:** `Eventos` (`/`), `Trayectos` (`/trayectos`) y `Mi actividad` (`/mi-actividad`).
+  - **Enlaces centrales:** `Eventos` (`/`), `Trayectos` (`/trayectos`), `Mi actividad` (`/mi-actividad`) y `Ranking` (`/ranking`).
   - **Acciones derecha:** `Iniciar sesión` (`/login`) si `!logged()`; menú desplegable de usuario con avatar y fallback de inicial, `Perfil` (`/perfil`, con badge `Pendiente` si `!perfilCompletado()`) y `Cerrar sesión` (`logOut()` + navegación a `/login`) si `logged()`.
   - **CTA principal `Publicar`:** `[routerLink]="['/publicar']"` (redirige a `/trayectos/nuevo`). Centralizado exclusivamente en la barra (se retiró de `/trayectos` y `/mi-actividad`).
 - **Móvil y tablet (`< 1024px`, diseño híbrido):**

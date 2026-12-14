@@ -14,8 +14,8 @@
 | `frontend/src/styles.css` | Importación de Tailwind CSS v4 (`@import 'tailwindcss';`) y `@keyframes`/clases para toasts (`animate-toast-in`, `animate-toast-out`, `toast-progress-bar`) y pulso de plazas (`animate-seat-pulse`). |
 | `frontend/src/index.html` | Documento HTML raíz con `lang="es"` y título `TajamarAPP` (se eliminó `data-bs-theme="dark"` al retirar `ngx-yet-another-toast-library`). |
 | `frontend/src/main.ts` | Arranque de la aplicación con `platformBrowser().bootstrapModule(AppModule)`. |
-| `frontend/src/app/app-module.ts` | "Declaración de los 13 componentes (incluidos `ConfirmModalComponent`, `ToastContainerComponent` y `EventoSelectorComponent`)", importación de `BrowserModule`, `AppRoutingModule`, `ReactiveFormsModule` y registro de `provideHttpClient(withInterceptors([authInterceptor]))`. |
-| `frontend/src/app/app-routing-module.ts` | Definición de rutas públicas, protegidas con `AuthGuard` (`/perfil`, `/mi-actividad`, `/trayectos/nuevo`, `/trayectos/:id/editar`, `/crear-evento`) y redirección `/publicar` → `/trayectos/nuevo`. |
+| `frontend/src/app/app-module.ts` | Declaración de los 14 componentes (incluidos `ConfirmModalComponent`, `ToastContainerComponent`, `EventoSelectorComponent` y `RankingComponent`), importación de `BrowserModule`, `AppRoutingModule`, `ReactiveFormsModule` y registro de `provideHttpClient(withInterceptors([authInterceptor]))`. |
+| `frontend/src/app/app-routing-module.ts` | Definición de rutas públicas (incluyendo `/ranking`), protegidas con `AuthGuard` (`/perfil`, `/mi-actividad`, `/trayectos/nuevo`, `/trayectos/:id/editar`, `/crear-evento`) y redirección `/publicar` → `/trayectos/nuevo`. |
 | `frontend/src/app/app.ts` / `app.html` / `app.spec.ts` | Componente raíz (`App`) con layout `<app-menu-component/>`, `<app-toast-container-component/>` y `<router-outlet/>`; conecta/desconecta `ServiceSignalR` reactivamente mediante `effect()` y `untracked()`. |
 | `frontend/src/app/components/confirm-modal-component/` | Modal reutilizable dark mode (`variant: 'danger' \| 'warning' \| 'info'`, `infoItems`, bloqueo por `isLoading` y cierre con `Escape` / backdrop). |
 | `frontend/src/app/components/toast-container-component/` | Contenedor global de toasts flotantes animados (`top-20 right-4 z-[100]`), pausa en `hover`, barra de progreso, navegación por clic y control de silencio. |
@@ -32,7 +32,7 @@
 
 ## 🏗️ Arquitectura, Componentes y Servicios
 
-### 1. Arquitectura `NgModule` + Signals + Control Flow moderno
+### 1. Arquitectura `NgModule` + Signals + Control Flow moderno + Service Ranking
 Aunque la documentación histórica del repositorio (`README.md` y `docs/KANBAN_TASKS.md`) mencionaba *Standalone Components*, el proyecto real está configurado en `angular.json` con `standalone: false`:
 - Todos los componentes se declaran en `AppModule` (`frontend/src/app/app-module.ts`).
 - Las plantillas usan el control flow nativo de Angular (`@if`, `@else`, `@for (...) { ... }`).
@@ -51,7 +51,8 @@ src/app/
 │   ├── login-component/             # Login split-screen
 │   ├── menu-component/              # Navbar sticky + menú movil + banner onboarding
 │   ├── mi-actividad-component/      # Panel personal: reservas, cola, mis viajes y pasajeros
-│   ├── perfil-component/            # Onboarding, lectura y edición de perfil
+│   ├── perfil-component/            # Onboarding, lectura, edición de perfil y vitrina de medallas
+│   ├── ranking-component/           # Ranking con podio (Oro/Plata/Bronce) y tabla de clasificación
 │   ├── toast-container-component/   # Contenedor global de toasts flotantes animados
 │   ├── trayecto-detalle-component/  # Detalle de trayecto + reservas/cola + plazas en vivo
 │   └── trayectos-component/         # Listado buscador paginado + plazas en vivo
@@ -64,6 +65,7 @@ src/app/
 │   ├── loginResponse.ts
 │   ├── notificacion.ts
 │   ├── perfil.ts
+│   ├── ranking.ts
 │   ├── reserva.ts
 │   ├── trayecto.ts
 │   ├── usuario.ts
@@ -72,6 +74,7 @@ src/app/
 │   ├── service.auth.ts (+ .spec.ts)
 │   ├── service.login.ts
 │   ├── service.perfil.ts (+ .spec.ts)
+│   ├── service.ranking.ts
 │   ├── service.reservas.ts
 │   ├── service.signalr.ts
 │   ├── service.toast.ts
@@ -155,7 +158,7 @@ Este bloque transversal no consume endpoints REST propios, pero provee:
 - **Compilación estricta (`tsconfig.json`):**
   - El acceso a propiedades dinámicas de objetos de error HTTP (`error.error`) o del diccionario `datos` en `NotificacionDto` debe realizarse con notación por corchetes (`body['mensaje']`, `datos['trayectoId']`) debido a `noPropertyAccessFromIndexSignature: true`.
 - **Tests unitarios (`Vitest 5.1.1`):**
-  - En los `.spec.ts` de componentes que consumen `RouterLink`, `ActivatedRoute`, `ServiceTrayectos`, `ServiceReservas` o `ServiceSignalR`, es necesario importar `RouterModule` / `provideRouter([])` y mockear los servicios (y eliminar cualquier referencia a `provideToastService`).
+  - En los `.spec.ts` de componentes que consumen `RouterLink`, `ActivatedRoute`, `ServiceTrayectos`, `ServiceReservas`, `ServiceSignalR` o `ServiceRanking`, es necesario importar `RouterModule` / `provideRouter([])` y mockear los servicios (y eliminar cualquier referencia a `provideToastService`).
 - **Presupuestos de build (`angular.json`):**
   - Presupuesto de warning inicial: `500 kB` (error en `1 MB`). Tras incorporar `@microsoft/signalr` y los nuevos componentes, el build actual pesa **`660.41 kB`** (`main`: `592.37 kB`, `styles`: `68.04 kB`), generando únicamente un *warning* de `+160.41 kB`.
 
