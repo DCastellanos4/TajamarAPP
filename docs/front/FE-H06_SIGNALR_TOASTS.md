@@ -2,7 +2,7 @@
 
 ## 📌 Resumen de la Tarea
 - **Responsable:** Harry Floresca
-- **Estado:** ✅ Completada *(con mejoras menores opcionales de backend anotadas para David)*
+- **Estado:** ✅ Completada 
 - **Objetivo:** Sustituir `ngx-yet-another-toast-library` por un sistema global de notificaciones flotantes con animación y sonido sutil sintetizado con Web Audio API, integrar `@microsoft/signalr` contra `/hubs/notificaciones` con conexión automática vinculada a la sesión y reconexión transparente, y actualizar reactivamente plazas libres y estados en `/trayectos`, `/trayectos/:id` y `/mi-actividad` sin recargar la página.
 
 ### Archivos principales

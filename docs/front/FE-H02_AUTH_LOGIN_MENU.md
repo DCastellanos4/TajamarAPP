@@ -2,7 +2,7 @@
 
 ## 📌 Resumen de la Tarea
 - **Responsable:** Harry Floresca
-- **Estado:** ✅ Completada *(con aviso enlazado a `/crear-usuario` pendiente de ruta)*
+- **Estado:** ✅ Completada
 - **Objetivo:** Gestionar el inicio y cierre de sesión contra la API propia, persistir de forma reactiva el estado de autenticación, el token JWT y la completitud del perfil en `sessionStorage`, coordinar el ciclo de vida de SignalR, mostrar feedback mediante el `ToastService` propio y ofrecer una barra de navegación adaptable al estado de sesión y onboarding.
 
 ### Archivos principales
@@ -14,7 +14,7 @@
 | `frontend/src/app/services/service.auth.ts` | Estado reactivo global (`logged`, `token`, `currentUser`, `perfilCompletado`) y `getToken()` sincronizados con `sessionStorage`. |
 | `frontend/src/app/services/service.login.ts` | Servicio HTTP para `POST api/auth/login` con `SKIP_TOKEN`. |
 | `frontend/src/app/components/login-component/login-component.ts` / `.html` / `.spec.ts` | Vista split-screen de acceso con validación, loading, toasts propios (`services/service.toast.ts`), toggle de contraseña y redirección `returnUrl`. |
-| `frontend/src/app/components/menu-component/menu-component.ts` / `.html` / `.spec.ts` | Barra sticky **RutaTech**, enlaces centrales, dropdown de usuario con fallback de avatar, CTA `Publicar` y banner de onboarding pendiente. |
+| `frontend/src/app/components/menu-component/menu-component.ts` / `.html` / `.spec.ts` | Barra sticky **RutaTech** (breakpoint `lg:`), CTA `Publicar` centralizado y siempre visible, dropdown de usuario en escritorio, menú móvil desplegable (`#mobile-menu`) con cierre por navegación/`Escape`/backdrop y banner de onboarding pendiente. |
 
 ---
 
@@ -61,12 +61,15 @@ sequenceDiagram
 ```
 
 ### 3. Navegación Principal (`MenuComponent`)
-`MenuComponent` consume directamente `ServiceAuth` mediante `inject(ServiceAuth)`:
-- **Enlaces centrales:** `Eventos` (`/`), `Trayectos` (`/trayectos`) y `Mi actividad` (`/mi-actividad`).
-- **Acciones derecha:**
-  - Si `!logged()`: enlace `Iniciar sesión` → `/login`.
-  - Si `logged()`: menú desplegable con avatar del usuario (si falla la carga con `(error)="imageError = true"`, muestra la inicial en un recuadro con degradado), enlace a `Perfil` (`/perfil`, con badge `Pendiente` si `!perfilCompletado()`) y botón `Cerrar sesión` (`logOut()` + navegación a `/login`).
-  - CTA principal **Publicar** → `[routerLink]="['/publicar']"` (redirige a `/trayectos/nuevo`).
+`MenuComponent` consume directamente `ServiceAuth` mediante `inject(ServiceAuth)` y utiliza el breakpoint `lg:` (`1024px`) para evitar que la barra se parta en dos filas en tablet:
+- **Escritorio (`≥ 1024px`):**
+  - **Enlaces centrales:** `Eventos` (`/`), `Trayectos` (`/trayectos`) y `Mi actividad` (`/mi-actividad`).
+  - **Acciones derecha:** `Iniciar sesión` (`/login`) si `!logged()`; menú desplegable de usuario con avatar y fallback de inicial, `Perfil` (`/perfil`, con badge `Pendiente` si `!perfilCompletado()`) y `Cerrar sesión` (`logOut()` + navegación a `/login`) si `logged()`.
+  - **CTA principal `Publicar`:** `[routerLink]="['/publicar']"` (redirige a `/trayectos/nuevo`). Centralizado exclusivamente en la barra (se retiró de `/trayectos` y `/mi-actividad`).
+- **Móvil y tablet (`< 1024px`, diseño híbrido):**
+  - Cabecera superior visible con el logo, el botón compacto **`+ Publicar`** a un toque y el botón hamburguesa `☰` (`aria-expanded`, `aria-controls="mobile-menu"`, `aria-label` dinámico).
+  - Panel desplegable `#mobile-menu` controlado por `menuMobileOpen = signal(false)`: incluye los 3 enlaces de navegación y, sin depender de `group-hover` en pantallas táctiles, el botón `Iniciar sesión` o la cabecera de usuario (`nombre`, `email`, `Perfil` con badge `Pendiente` si aplica y `Cerrar sesión`).
+  - **Backdrop y cierres:** el fondo oscuro (`fixed inset-0 z-40`) se renderiza como elemento hermano **fuera de `<nav>`** para evitar el *trap* CSS de `backdrop-blur-md`. El menú se cierra automáticamente al pulsar el backdrop, al pulsar `Escape` (`@HostListener('document:keydown.escape')`) o al navegar (`Router.events` filtrado por `NavigationEnd` con `takeUntilDestroyed`).
 - **Banner inferior de onboarding:** visible cuando `logged() && !perfilCompletado()`, con enlace `[routerLink]="['/perfil']"` y `[queryParams]="{ completar: '1' }"`.
 
 ---
@@ -87,7 +90,7 @@ sequenceDiagram
 - **Visibilidad de contraseña:** `showPassword` (`signal(false)`) alterna `[type]="showPassword() ? 'text' : 'password'"` e icono ojo / ojo tachado.
 - **Preservación de destino (`returnUrl`):** tras autenticar correctamente, lee `ActivatedRoute.snapshot.queryParamMap.get('returnUrl') || '/'` y navega con `navigateByUrl`.
 - **Sesión aislada por pestaña:** al usar `sessionStorage`, cada pestaña/ventana puede mantener una sesión independiente (útil para probar conductor y pasajeros en paralelo con SignalR).
-- **Migración de toasts y tests:** `login-component.ts` y `login-component.spec.ts` usan el `ToastService` propio (`services/service.toast.ts`), sin `provideToastService`. `menu-component.spec.ts` añade `RouterModule` y `provideRouter([])` para resolver `routerLink`.
+- **Migración de toasts, limpieza y tests:** `login-component.ts` y `login-component.spec.ts` usan el `ToastService` propio (`services/service.toast.ts`), sin `provideToastService`. En `menu-component.ts` se eliminaron los imports sin usar (`Inject`, `ChangeDetectorRef`). `menu-component.spec.ts` importa `RouterModule` con `provideRouter([])` y verifica apertura/cierre del menú móvil (`2` tests).
 - **Fallback de avatar:** tanto en `MenuComponent` como en las vistas posteriores, si `usuario.imagen` es nulo o dispara evento `(error)`, se renderiza la inicial del nombre.
 - **Elemento pendiente detectado:** en `login-component.html` existe `<a [routerLink]="['/crear-usuario']">Crear una cuenta</a>`, pero la ruta `/crear-usuario` no está declarada en `AppRoutingModule`.
 
@@ -104,3 +107,7 @@ sequenceDiagram
 | Toggle de contraseña | Pulsar el icono del ojo en el campo contraseña | El input alterna entre `password` y `text` y cambia el icono SVG. |
 | Usuario logueado sin perfil completo | Iniciar sesión con `perfilCompletado: false` | Aparece el banner superior con botón **Completar registro** (`/perfil?completar=1`) y el badge `Pendiente` en el menú de usuario. |
 | Cierre de sesión | Pulsar *Cerrar sesión* en el dropdown del menú | Limpia `sessionStorage`, resetea signals, desconecta SignalR y navega a `/login`. |
+| Barra responsive (`< 1024px` y tablet) | Probar la app entre `360px`, `768px` y `1023px` | Una sola fila limpia con logo, `+ Publicar` y `☰`, sin partirse en dos líneas; `Publicar` queda accesible en un toque. |
+| Menú desplegable móvil y backdrop | Pulsar `☰` con y sin sesión iniciada | `#mobile-menu` muestra enlaces y acciones de cuenta sin necesitar *hover* (con badge `Pendiente` si falta onboarding) y el backdrop oscuro cubre toda la pantalla fuera de `<nav>`. |
+| Cierre automático de `#mobile-menu` | Con el menú abierto, navegar a una ruta, pulsar el backdrop o pulsar `Escape` | El panel `#mobile-menu` y el backdrop se cierran y `aria-expanded` vuelve a `false`. |
+| Tests de `MenuComponent` | Ejecutar `npx ng test --watch=false` en `frontend/` | `menu-component.spec.ts` supera los `2` tests en Vitest. |

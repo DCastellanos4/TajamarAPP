@@ -57,7 +57,7 @@ flowchart TD
 ```
 
 ### 4. Panel personal (`MiActividadComponent` en `/mi-actividad`)
-Protegido con `AuthGuard` y organizado en dos pestañas sincronizadas con el query param `?tab=reservas|viajes`:
+Protegido con `AuthGuard` y organizado en dos pestañas sincronizadas con el query param `?tab=reservas|viajes`. La cabecera ya no incluye el botón `Publicar`, que queda centralizado en `MenuComponent`:
 
 1. **Mis reservas y cola (`tab = 'reservas'`):**
    - Toggle **Activas** (por defecto, ordenadas ascendente por `fechaHoraSalida`) vs **Histórico** (ordenadas descendente).

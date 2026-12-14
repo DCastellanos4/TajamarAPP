@@ -36,7 +36,7 @@
 Aunque la documentación histórica del repositorio (`README.md` y `docs/KANBAN_TASKS.md`) mencionaba *Standalone Components*, el proyecto real está configurado en `angular.json` con `standalone: false`:
 - Todos los componentes se declaran en `AppModule` (`frontend/src/app/app-module.ts`).
 - Las plantillas usan el control flow nativo de Angular (`@if`, `@else`, `@for (...) { ... }`).
-- El estado reactivo de componentes y servicios utiliza `signal()`, `computed()` y `effect()`, combinados con `inject()`, `ReactiveFormsModule` y `takeUntilDestroyed(this._destroyRef)` para cancelar suscripciones a observables (`valueChanges`, `paramMap`, `queryParamMap` y eventos SignalR).
+- El estado reactivo de componentes y servicios utiliza `signal()`, `computed()` y `effect()`, combinados con `inject()`, `ReactiveFormsModule` y `takeUntilDestroyed(this._destroyRef)` para cancelar suscripciones a observables (`router.events`, `valueChanges`, `paramMap`, `queryParamMap` y eventos SignalR).
 - Los servicios transversales (`ServiceAuth`, `ToastService`, `ServiceSignalR`) usan `providedIn: 'root'`, por lo que no requieren funciones `provide...` en `AppModule` ni en los `TestBed` de Vitest.
 
 ### 2. Estructura de carpetas actual (`frontend/src/app/`)
@@ -49,7 +49,7 @@ src/app/
 │   ├── evento-selector-component/   # Selector visual de eventos (aislado para trayectos)
 │   ├── home-component/              # Scaffold (pendiente)
 │   ├── login-component/             # Login split-screen
-│   ├── menu-component/              # Navbar sticky + banner onboarding
+│   ├── menu-component/              # Navbar sticky + menú movil + banner onboarding
 │   ├── mi-actividad-component/      # Panel personal: reservas, cola, mis viajes y pasajeros
 │   ├── perfil-component/            # Onboarding, lectura y edición de perfil
 │   ├── toast-container-component/   # Contenedor global de toasts flotantes animados
