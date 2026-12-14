@@ -9,6 +9,7 @@ import { CrearEventoComponent } from './components/crear-evento-component/crear-
 import { PerfilComponent } from './components/perfil-component/perfil-component';
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
 import { TrayectoDetalleComponent } from './components/trayecto-detalle-component/trayecto-detalle-component';
+import { RankingComponent } from './components/ranking-component/ranking-component';
 
 const routes: Routes = [
   {path: "", component: HomeComponent},
@@ -41,6 +42,7 @@ const routes: Routes = [
     component: CrearEventoComponent,
     canActivate: [AuthGuard],
   },
+  { path: 'ranking', component: RankingComponent },
 ];
 
 @NgModule({

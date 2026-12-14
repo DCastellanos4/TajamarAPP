@@ -9,8 +9,13 @@ import { UsuarioSesion } from '../../models/usuarioSession';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/service.perfil';
 import { PerfilComponent } from './perfil-component';
+import { MedallaDto } from '../../models/ranking';
+import { ServiceRanking } from '../../services/service.ranking';
 
 describe('PerfilComponent', () => {
+  let mockServiceRanking: {
+    getMisMedallas: ReturnType<typeof vi.fn>;
+  };
   let component: PerfilComponent;
   let fixture: ComponentFixture<PerfilComponent>;
   let mockServicePerfil: {
@@ -24,6 +29,9 @@ describe('PerfilComponent', () => {
   const mockUser = new UsuarioSesion(212, 'David', 'Castellanos', 'david@tajamar365.com', '', 'Alumno');
 
   beforeEach(async () => {
+    mockServiceRanking = {
+      getMisMedallas: vi.fn().mockResolvedValue([]),
+    };
     sessionStorage.clear();
     completarParam = null;
     mockServicePerfil = {
@@ -46,6 +54,7 @@ describe('PerfilComponent', () => {
             },
           },
         },
+        { provide: ServiceRanking, useValue: mockServiceRanking },
       ],
     }).compileComponents();
 
@@ -262,4 +271,54 @@ describe('PerfilComponent', () => {
       marcaCoche: 'Polestar',
     });
   });
+
+  it('should render earned medals in color and pending medals in grayscale with progress bar', async () => {
+    const medallasMock: MedallaDto[] = [
+      {
+        codigo: 'SALVADOR_EXAMENES',
+        nombre: 'Salvador de Exámenes',
+        conseguida: true,
+        progreso: 1,
+        objetivo: 1,
+        otorgadaUtc: '2026-12-10T12:00:00+00:00',
+      },
+      {
+        codigo: 'PUNTUALIDAD_SUIZA',
+        nombre: 'Puntualidad Suiza',
+        conseguida: false,
+        progreso: 1,
+        objetivo: 3,
+        otorgadaUtc: null,
+      },
+    ];
+    mockServicePerfil.getMiPerfil.mockResolvedValue({
+      usuario: mockUser,
+      perfilCompletado: true,
+      perfilApp: {
+        telefono: '611223344',
+        esConductor: true,
+        marcaCoche: 'Seat',
+        modeloCoche: 'Ibiza',
+        colorCoche: 'Gris',
+        matricula: '1234XYZ',
+        plazasCoche: 4,
+        bio: 'Conductor habitual',
+      },
+    });
+    mockServiceRanking.getMisMedallas.mockResolvedValue(medallasMock);
+    authService.setPerfilCompletado(true);
+
+    fixture = TestBed.createComponent(PerfilComponent);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const cards = fixture.nativeElement.querySelectorAll('article');
+    expect(cards.length).toBe(2);
+    expect(cards[0].className).not.toContain('grayscale');
+    expect(cards[1].className).toContain('grayscale');
+    expect(fixture.nativeElement.textContent).toContain('1 / 2 conseguidas');
+    expect(fixture.nativeElement.textContent).toContain('1 / 3');
+  });
+
 });

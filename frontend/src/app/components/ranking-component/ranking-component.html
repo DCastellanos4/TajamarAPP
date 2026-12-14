@@ -1,0 +1,359 @@
+<div class="min-h-[calc(100vh-4.25rem)] w-full bg-[#0b0f19] text-white py-8 px-4 sm:px-6 lg:px-8 font-sans">
+  <div class="max-w-5xl mx-auto space-y-6">
+
+    <!-- Cabecera y selector de ranking -->
+    <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-2xl p-6 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div class="space-y-1.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold tracking-wider text-amber-300 uppercase">
+            Clasificación RutaTech
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Ranking de la comunidad
+          </h1>
+          <p class="text-sm text-slate-400">
+            Compite por el podio compartiendo coche rumbo a Tajamar.
+          </p>
+        </div>
+
+        <!-- Selector Conductores / Pasajeros -->
+        <div
+          role="group"
+          aria-label="Tipo de clasificación"
+          class="inline-grid grid-cols-2 p-1 rounded-2xl bg-slate-950/75 border border-slate-800 w-full sm:w-auto sm:min-w-[270px] shrink-0"
+        >
+          <button
+            type="button"
+            (click)="cambiarTipo('conductores')"
+            [attr.aria-pressed]="tipoActivo() === 'conductores'"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+            [class]="
+              tipoActivo() === 'conductores'
+                ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-500/25'
+                : 'text-slate-400 hover:text-white'
+            "
+          >
+            Conductores
+          </button>
+          <button
+            type="button"
+            (click)="cambiarTipo('pasajeros')"
+            [attr.aria-pressed]="tipoActivo() === 'pasajeros'"
+            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer"
+            [class]="
+              tipoActivo() === 'pasajeros'
+                ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-500/25'
+                : 'text-slate-400 hover:text-white'
+            "
+          >
+            Pasajeros
+          </button>
+        </div>
+      </div>
+
+      <!-- Indicador del alumno autenticado cuando figura en la tabla -->
+      @if (!isLoading() && !loadError() && miEntrada(); as mia) {
+        <div class="mt-5 p-3.5 sm:px-5 rounded-2xl bg-indigo-500/15 border border-indigo-500/35 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="px-3 py-1 rounded-xl bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-extrabold text-sm tabular-nums">
+              #{{ mia.posicion }}
+            </span>
+            <p class="text-sm text-indigo-100 font-medium">
+              Estás en el puesto <span class="font-bold text-white">nº {{ mia.posicion }}</span>
+            </p>
+          </div>
+          <span class="text-xs sm:text-sm font-semibold text-indigo-200 tabular-nums">
+            {{ formatMetrica(mia.item.total) }}
+          </span>
+        </div>
+      }
+    </section>
+
+    <!-- Estado de carga -->
+    @if (isLoading()) {
+      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 p-6 sm:p-8 animate-pulse space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-3 items-end gap-4">
+          <div class="h-44 bg-slate-800/60 rounded-2xl order-2 sm:order-1"></div>
+          <div class="h-56 bg-slate-800/80 rounded-2xl order-1 sm:order-2"></div>
+          <div class="h-36 bg-slate-800/60 rounded-2xl order-3"></div>
+        </div>
+        <div class="space-y-3">
+          <div class="h-12 bg-slate-800/50 rounded-xl"></div>
+          <div class="h-12 bg-slate-800/50 rounded-xl"></div>
+          <div class="h-12 bg-slate-800/50 rounded-xl"></div>
+        </div>
+      </section>
+    } @else if (loadError()) {
+      <!-- Error -->
+      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-rose-500/30 p-8 text-center space-y-4">
+        <p class="text-sm text-rose-300">{{ loadError() }}</p>
+        <button
+          type="button"
+          (click)="cargarRanking()"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold transition-colors cursor-pointer"
+        >
+          Reintentar
+        </button>
+      </section>
+    } @else if (ranking().length === 0) {
+      <!-- Sin datos -->
+      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 p-10 text-center space-y-3">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 4h10v8a5 5 0 01-10 0V4zM12 17v4M8 21h8M7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3" />
+          </svg>
+        </div>
+        <h2 class="text-lg font-bold text-white">Aún no hay clasificados</h2>
+        <p class="text-sm text-slate-400 max-w-md mx-auto">
+          En cuanto se completen trayectos rumbo a Tajamar aparecerán aquí los primeros puestos.
+        </p>
+      </section>
+    } @else {
+      <!-- Podio estilo videojuego -->
+      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-2xl p-6 sm:p-8 overflow-hidden relative">
+        <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <h2 class="relative text-sm font-bold uppercase tracking-wider text-slate-400 mb-6 text-center">
+          Podio · {{ tipoActivo() === 'conductores' ? 'Top Conductores' : 'Top Pasajeros' }}
+        </h2>
+
+        <div class="relative grid grid-cols-1 sm:grid-cols-3 items-end gap-4 sm:gap-5 max-w-4xl mx-auto">
+
+          <!-- 2º Puesto (Plata) -->
+          <div class="order-2 sm:order-1 flex flex-col items-center">
+            @if (topTres().segundo; as p2) {
+              <div
+                class="w-full rounded-2xl bg-gradient-to-b from-slate-300/15 via-slate-800/60 to-slate-950/90 border border-slate-300/40 shadow-lg shadow-slate-900/50 p-4 flex flex-col items-center text-center transition-transform hover:-translate-y-0.5"
+                [class.ring-2]="esUsuarioActual(p2.usuarioId)"
+                [class.ring-indigo-400]="esUsuarioActual(p2.usuarioId)"
+              >
+                <div class="relative mb-3">
+                  @if (tieneImagenValida(p2)) {
+                    <img
+                      [src]="p2.imagen!"
+                      [alt]="p2.nombre"
+                      (error)="onImageError(p2.usuarioId)"
+                      class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-[3px] border-slate-300 shadow-md bg-slate-800"
+                    />
+                  } @else {
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-slate-700/80 border-[3px] border-slate-300 flex items-center justify-center text-xl font-bold text-slate-100">
+                      {{ getIniciales(p2.nombre) }}
+                    </div>
+                  }
+                  <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-slate-300 text-slate-950 text-[11px] font-black shadow">
+                    2º
+                  </span>
+                </div>
+
+                <p class="mt-2 font-bold text-sm sm:text-base text-white line-clamp-1">
+                  {{ p2.nombre }}
+                </p>
+                @if (esUsuarioActual(p2.usuarioId)) {
+                  <span class="mt-1 px-2 py-0.5 rounded-md bg-indigo-500/25 border border-indigo-400/40 text-[10px] font-semibold text-indigo-200 uppercase">
+                    Tú
+                  </span>
+                }
+                <p class="mt-1 text-xs font-semibold text-slate-300 tabular-nums">
+                  {{ formatMetrica(p2.total) }}
+                </p>
+
+                <!-- Escalón del podio -->
+                <div class="w-full mt-4 h-12 sm:h-20 rounded-xl bg-gradient-to-b from-slate-300/25 to-slate-800/40 border border-slate-300/30 flex items-center justify-center">
+                  <span class="text-xs font-black tracking-widest text-slate-200 uppercase">Plata</span>
+                </div>
+              </div>
+            } @else {
+              <div class="hidden sm:flex w-full h-48 rounded-2xl border border-dashed border-slate-700/70 bg-slate-900/30 items-center justify-center text-xs text-slate-500 font-medium">
+                2º puesto vacante
+              </div>
+            }
+          </div>
+
+          <!-- 1º Puesto (Oro) -->
+          <div class="order-1 sm:order-2 flex flex-col items-center">
+            @if (topTres().primero; as p1) {
+              <div
+                class="w-full rounded-2xl bg-gradient-to-b from-amber-400/25 via-amber-500/10 to-slate-950/95 border border-amber-400/60 shadow-2xl shadow-amber-500/15 p-5 flex flex-col items-center text-center transition-transform hover:-translate-y-1"
+                [class.ring-2]="esUsuarioActual(p1.usuarioId)"
+                [class.ring-indigo-400]="esUsuarioActual(p1.usuarioId)"
+              >
+                <div class="mb-1.5 text-amber-300">
+                  <svg class="w-7 h-7 drop-shadow" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
+                  </svg>
+                </div>
+
+                <div class="relative mb-3">
+                  @if (tieneImagenValida(p1)) {
+                    <img
+                      [src]="p1.imagen!"
+                      [alt]="p1.nombre"
+                      (error)="onImageError(p1.usuarioId)"
+                      class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-[3px] border-amber-400 shadow-lg shadow-amber-500/30 bg-slate-800"
+                    />
+                  } @else {
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-amber-500/20 border-[3px] border-amber-400 flex items-center justify-center text-2xl font-bold text-amber-100">
+                      {{ getIniciales(p1.nombre) }}
+                    </div>
+                  }
+                  <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-300 to-yellow-500 text-slate-950 text-xs font-black shadow">
+                    1º
+                  </span>
+                </div>
+
+                <p class="mt-2 font-extrabold text-base sm:text-lg text-white line-clamp-1">
+                  {{ p1.nombre }}
+                </p>
+                @if (esUsuarioActual(p1.usuarioId)) {
+                  <span class="mt-1 px-2 py-0.5 rounded-md bg-indigo-500/25 border border-indigo-400/40 text-[10px] font-semibold text-indigo-200 uppercase">
+                    Tú
+                  </span>
+                }
+                <p class="mt-1 text-xs sm:text-sm font-bold text-amber-300 tabular-nums">
+                  {{ formatMetrica(p1.total) }}
+                </p>
+
+                <!-- Escalón del podio -->
+                <div class="w-full mt-4 h-16 sm:h-28 rounded-xl bg-gradient-to-b from-amber-400/30 to-amber-900/25 border border-amber-400/40 flex items-center justify-center">
+                  <span class="text-xs font-black tracking-widest text-amber-200 uppercase">Oro</span>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- 3º Puesto (Bronce) -->
+          <div class="order-3 flex flex-col items-center">
+            @if (topTres().tercero; as p3) {
+              <div
+                class="w-full rounded-2xl bg-gradient-to-b from-orange-500/20 via-amber-900/15 to-slate-950/90 border border-orange-500/45 shadow-lg shadow-slate-900/50 p-4 flex flex-col items-center text-center transition-transform hover:-translate-y-0.5"
+                [class.ring-2]="esUsuarioActual(p3.usuarioId)"
+                [class.ring-indigo-400]="esUsuarioActual(p3.usuarioId)"
+              >
+                <div class="relative mb-3">
+                  @if (tieneImagenValida(p3)) {
+                    <img
+                      [src]="p3.imagen!"
+                      [alt]="p3.nombre"
+                      (error)="onImageError(p3.usuarioId)"
+                      class="w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full object-cover border-[3px] border-orange-400 shadow-md bg-slate-800"
+                    />
+                  } @else {
+                    <div class="w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] rounded-full bg-orange-950/70 border-[3px] border-orange-400 flex items-center justify-center text-lg font-bold text-orange-100">
+                      {{ getIniciales(p3.nombre) }}
+                    </div>
+                  }
+                  <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-orange-400 to-amber-600 text-slate-950 text-[11px] font-black shadow">
+                    3º
+                  </span>
+                </div>
+
+                <p class="mt-2 font-bold text-sm sm:text-base text-white line-clamp-1">
+                  {{ p3.nombre }}
+                </p>
+                @if (esUsuarioActual(p3.usuarioId)) {
+                  <span class="mt-1 px-2 py-0.5 rounded-md bg-indigo-500/25 border border-indigo-400/40 text-[10px] font-semibold text-indigo-200 uppercase">
+                    Tú
+                  </span>
+                }
+                <p class="mt-1 text-xs font-semibold text-orange-300 tabular-nums">
+                  {{ formatMetrica(p3.total) }}
+                </p>
+
+                <!-- Escalón del podio -->
+                <div class="w-full mt-4 h-10 sm:h-14 rounded-xl bg-gradient-to-b from-orange-500/25 to-orange-950/35 border border-orange-500/35 flex items-center justify-center">
+                  <span class="text-xs font-black tracking-widest text-orange-200 uppercase">Bronce</span>
+                </div>
+              </div>
+            } @else {
+              <div class="hidden sm:flex w-full h-40 rounded-2xl border border-dashed border-slate-700/70 bg-slate-900/30 items-center justify-center text-xs text-slate-500 font-medium">
+                3º puesto vacante
+              </div>
+            }
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Tabla de clasificación con scroll -->
+      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between gap-3">
+          <h2 class="text-base font-bold text-white">Tabla de clasificación</h2>
+          <span class="text-xs text-slate-400">{{ ranking().length }} alumnos</span>
+        </div>
+
+        <div class="max-h-[420px] overflow-y-auto overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 z-10 bg-[#0f1625]/95 backdrop-blur-sm border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="py-3 pl-6 pr-3 w-20">Puesto</th>
+                <th class="py-3 px-3">Alumno</th>
+                <th class="py-3 pl-3 pr-6 text-right">{{ getColumnaLabel() }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/60 text-sm">
+              @for (item of ranking(); track item.usuarioId; let i = $index) {
+                <tr
+                  class="transition-colors"
+                  [class]="
+                    esUsuarioActual(item.usuarioId)
+                      ? 'bg-indigo-500/15 hover:bg-indigo-500/20'
+                      : 'hover:bg-slate-800/40'
+                  "
+                >
+                  <td class="py-3.5 pl-6 pr-3">
+                    <span
+                      class="inline-flex items-center justify-center min-w-[2rem] h-7 px-2 rounded-lg text-xs font-extrabold tabular-nums border"
+                      [class]="
+                        i === 0
+                          ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
+                          : i === 1
+                            ? 'bg-slate-300/20 border-slate-300/40 text-slate-200'
+                            : i === 2
+                              ? 'bg-orange-500/20 border-orange-500/45 text-orange-300'
+                              : 'bg-slate-900 border-slate-800 text-slate-400'
+                      "
+                    >
+                      #{{ i + 1 }}
+                    </span>
+                  </td>
+
+                  <td class="py-3.5 px-3">
+                    <div class="flex items-center gap-3 min-w-[180px]">
+                      @if (tieneImagenValida(item)) {
+                        <img
+                          [src]="item.imagen!"
+                          [alt]="item.nombre"
+                          (error)="onImageError(item.usuarioId)"
+                          class="w-9 h-9 rounded-xl object-cover border border-slate-700 bg-slate-800 shrink-0"
+                        />
+                      } @else {
+                        <span class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500/25 to-purple-500/25 border border-indigo-500/30 flex items-center justify-center text-xs font-bold text-indigo-200 shrink-0">
+                          {{ getIniciales(item.nombre) }}
+                        </span>
+                      }
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-semibold text-white truncate">{{ item.nombre }}</span>
+                        @if (esUsuarioActual(item.usuarioId)) {
+                          <span class="px-1.5 py-0.5 rounded-md bg-indigo-500/25 border border-indigo-400/40 text-[10px] font-bold text-indigo-200 uppercase shrink-0">
+                            Tú
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="py-3.5 pl-3 pr-6 text-right font-bold tabular-nums whitespace-nowrap"
+                    [class]="esUsuarioActual(item.usuarioId) ? 'text-indigo-200' : 'text-slate-200'"
+                  >
+                    {{ formatMetrica(item.total) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+  </div>
+</div>

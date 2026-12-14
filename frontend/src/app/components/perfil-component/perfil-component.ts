@@ -7,6 +7,8 @@ import { ToastService } from '../../services/service.toast';
 import { PerfilApp, PerfilMeResponse } from '../../models/perfil';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/service.perfil';
+import { MEDALLA_DESCRIPCIONES, MedallaDto } from '../../models/ranking';
+import { ServiceRanking } from '../../services/service.ranking';
 
 @Component({
   selector: 'app-perfil-component',
@@ -21,6 +23,7 @@ export class PerfilComponent implements OnInit {
   private readonly _authState = inject(ServiceAuth);
   private readonly _toast = inject(ToastService);
   private readonly _route = inject(ActivatedRoute);
+  private readonly _serviceRanking = inject(ServiceRanking);
 
   public readonly isLoading = signal(true);
   public readonly isSaving = signal(false);
@@ -76,6 +79,13 @@ export class PerfilComponent implements OnInit {
     bio: ['', [Validators.maxLength(500)]],
   });
 
+  public readonly medallas = signal<MedallaDto[]>([]);
+  public readonly isLoadingMedallas = signal(false);
+  public readonly medallasError = signal('');
+  public readonly medallasConseguidasCount = computed(
+    () => this.medallas().filter((m) => m.conseguida).length
+  );
+
   ngOnInit(): void {
     this.perfilForm.controls.esConductor.valueChanges
       .pipe(takeUntilDestroyed(this._destroyRef))
@@ -108,6 +118,9 @@ export class PerfilComponent implements OnInit {
       this.perfilData.set(response);
       if (response.perfilApp) {
         this.patchFormFromPerfil(response.perfilApp);
+        if (response.perfilCompletado) {
+          void this.cargarMedallas();
+        }
       }
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -198,7 +211,7 @@ export class PerfilComponent implements OnInit {
       this.isEditing.set(false);
       this.showOnboardingForm.set(false);
       this._toast.success('Tu perfil se ha guardado correctamente.', 'Perfil actualizado');
-
+      void this.cargarMedallas();
       // Sincroniza silenciosamente con GET /api/perfil/me para reflejar exactamente el estado del servidor
       try {
         const fresh = await this._servicePerfil.getMiPerfil();
@@ -215,6 +228,79 @@ export class PerfilComponent implements OnInit {
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  async cargarMedallas(): Promise<void> {
+    this.isLoadingMedallas.set(true);
+    this.medallasError.set('');
+
+    try {
+      const lista = await this._serviceRanking.getMisMedallas();
+      this.medallas.set(Array.isArray(lista) ? lista : []);
+    } catch (error: unknown) {
+      const msg = this.extractErrorMessage(error, 'No se pudieron cargar tus medallas.');
+      this.medallasError.set(msg);
+    } finally {
+      this.isLoadingMedallas.set(false);
+    }
+  }
+
+  getMedallaDescripcion(codigo: string): string {
+    return (
+      MEDALLA_DESCRIPCIONES[codigo] ??
+      'Completa este reto como conductor en RutaTech para desbloquearla.'
+    );
+  }
+
+  getMedallaProgresoPct(medalla: MedallaDto): number {
+    if (medalla.conseguida) {
+      return 100;
+    }
+    if (!medalla.objetivo || medalla.objetivo <= 0) {
+      return 0;
+    }
+    return Math.min(100, Math.max(0, Math.round((medalla.progreso / medalla.objetivo) * 100)));
+  }
+
+  getMedallaAccentClass(codigo: string): string {
+    switch (codigo) {
+      case 'SALVADOR_EXAMENES':
+        return 'from-amber-500/20 via-orange-500/10 to-slate-900/80 border-amber-400/50 shadow-amber-500/15';
+      case 'PUNTUALIDAD_SUIZA':
+        return 'from-emerald-500/20 via-cyan-500/10 to-slate-900/80 border-emerald-400/50 shadow-emerald-500/15';
+      case 'COCHE_ESCOBA':
+        return 'from-indigo-500/20 via-purple-500/10 to-slate-900/80 border-indigo-400/50 shadow-indigo-500/15';
+      default:
+        return 'from-purple-500/20 via-indigo-500/10 to-slate-900/80 border-purple-400/50 shadow-purple-500/15';
+    }
+  }
+
+  getMedallaIconBgClass(codigo: string): string {
+    switch (codigo) {
+      case 'SALVADOR_EXAMENES':
+        return 'from-amber-400 to-orange-500 text-slate-950 shadow-amber-500/30';
+      case 'PUNTUALIDAD_SUIZA':
+        return 'from-emerald-400 to-cyan-500 text-slate-950 shadow-emerald-500/30';
+      case 'COCHE_ESCOBA':
+        return 'from-indigo-400 to-purple-500 text-white shadow-indigo-500/30';
+      default:
+        return 'from-purple-400 to-indigo-500 text-white shadow-purple-500/30';
+    }
+  }
+
+  formatFechaMedalla(isoString: string | null): string {
+    if (!isoString) {
+      return '';
+    }
+    const fecha = new Date(isoString);
+    if (Number.isNaN(fecha.getTime())) {
+      return '';
+    }
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(fecha);
   }
 
   hasFieldError(controlName: keyof typeof this.perfilForm.controls): boolean {
