@@ -65,6 +65,7 @@ export interface TrayectoResumenDto {
   eventoId: number | null;
   conductorPuntuacionMedia: number | null;
   conductorTotalResenas: number;
+  tieneRescateSOS?: boolean;
 }
 
 export interface TrayectoResumenDtoResultadoPaginadoDto {

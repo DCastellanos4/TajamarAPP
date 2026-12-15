@@ -55,6 +55,7 @@ export interface MiReservaDto {
   coche: string | null;
   colorCoche: string | null;
   matricula: string | null;
+  esRescateSOS?: boolean;
 }
 
 export interface PasajeroResumenDto {

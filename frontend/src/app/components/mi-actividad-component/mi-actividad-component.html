@@ -1,34 +1,32 @@
-<div class="min-h-[calc(100vh-4.25rem)] w-full bg-[#0b0f19] text-white py-8 px-4 sm:px-6 lg:px-8 font-sans">
-  <div class="max-w-6xl mx-auto space-y-6">
+<main class="min-h-[calc(100vh-4rem)] w-full bg-white text-black py-8 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans">
+  <div class="max-w-5xl mx-auto space-y-8">
 
-    <header class="space-y-1">
-      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-semibold tracking-wider text-indigo-300 uppercase">
-        Panel personal
-      </span>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+    <!-- Cabecera editorial -->
+    <header class="space-y-2">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-[-0.035em] text-black leading-tight">
         Mi actividad
       </h1>
-      <p class="text-sm text-slate-400">
-        Gestiona tus plazas reservadas, lista de espera y pasajeros de los viajes que publicas.
+      <p class="text-[15px] text-neutral-600 max-w-2xl leading-relaxed">
+        Gestiona tus plazas reservadas, lista de espera, valoraciones y pasajeros de los trayectos que publicas.
       </p>
     </header>
 
-    <!-- Selector de pestañas -->
-    <div class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[#111827]/85 border border-slate-800/80 w-fit">
+    <!-- Pestañas principales con subrayado arquitectónico -->
+    <div class="border-b border-neutral-200 flex items-center gap-8 overflow-x-auto">
       <button
         type="button"
         (click)="cambiarTab('reservas')"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer"
+        class="pb-3.5 -mb-px inline-flex items-center gap-2.5 border-b-2 text-sm transition-colors cursor-pointer whitespace-nowrap"
         [class]="
           activeTab() === 'reservas'
-            ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
-            : 'text-slate-400 hover:text-white'
+            ? 'border-black text-black font-semibold'
+            : 'border-transparent text-neutral-500 hover:text-black font-medium'
         "
       >
         <span>Mis reservas y cola</span>
         <span
-          class="px-2 py-0.5 rounded-full text-[11px] font-bold"
-          [class]="activeTab() === 'reservas' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'"
+          class="px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums"
+          [class]="activeTab() === 'reservas' ? 'bg-black text-white' : 'bg-[#f3f3f3] text-neutral-700'"
         >
           {{ reservasActivas().length }}
         </span>
@@ -37,17 +35,17 @@
       <button
         type="button"
         (click)="cambiarTab('viajes')"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer"
+        class="pb-3.5 -mb-px inline-flex items-center gap-2.5 border-b-2 text-sm transition-colors cursor-pointer whitespace-nowrap"
         [class]="
           activeTab() === 'viajes'
-            ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/25'
-            : 'text-slate-400 hover:text-white'
+            ? 'border-black text-black font-semibold'
+            : 'border-transparent text-neutral-500 hover:text-black font-medium'
         "
       >
-        <span>Mis viajes publicados</span>
+        <span>Mis trayectos publicados</span>
         <span
-          class="px-2 py-0.5 rounded-full text-[11px] font-bold"
-          [class]="activeTab() === 'viajes' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'"
+          class="px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums"
+          [class]="activeTab() === 'viajes' ? 'bg-black text-white' : 'bg-[#f3f3f3] text-neutral-700'"
         >
           {{ viajesActivos().length }}
         </span>
@@ -56,74 +54,74 @@
 
     <!-- PESTAÑA 1: MIS RESERVAS Y COLA -->
     @if (activeTab() === 'reservas') {
-      <section class="space-y-4">
+      <section class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f3f3f3]">
             <button
               type="button"
               (click)="mostrarHistoricoReservas.set(false)"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-              [class]="!mostrarHistoricoReservas() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+              class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer tabular-nums"
+              [class]="!mostrarHistoricoReservas() ? 'bg-white text-black shadow-xs' : 'text-neutral-600 hover:text-black'"
             >
               Activas ({{ reservasActivas().length }})
             </button>
             <button
               type="button"
               (click)="mostrarHistoricoReservas.set(true)"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-              [class]="mostrarHistoricoReservas() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+              class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer tabular-nums"
+              [class]="mostrarHistoricoReservas() ? 'bg-white text-black shadow-xs' : 'text-neutral-600 hover:text-black'"
             >
               Histórico ({{ reservasHistorico().length }})
             </button>
           </div>
 
-            <button
+          <button
             type="button"
             (click)="cargarReservas(false)"
             [disabled]="isRefreshingReservas() || isLoadingReservas()"
-            class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white disabled:opacity-50 transition-colors cursor-pointer"
-            >
+            class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#f3f3f3] border border-neutral-200 text-xs font-medium text-neutral-800 disabled:opacity-50 transition-colors cursor-pointer"
+          >
             {{ isRefreshingReservas() ? 'Actualizando...' : 'Actualizar' }}
-            </button>
+          </button>
         </div>
 
         @if (isLoadingReservas()) {
           <div class="space-y-4">
             @for (item of [1, 2, 3]; track item) {
-              <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-6 animate-pulse space-y-3">
-                <div class="h-5 w-40 bg-slate-800 rounded-full"></div>
-                <div class="h-6 w-2/3 bg-slate-800 rounded-lg"></div>
-                <div class="h-4 w-1/3 bg-slate-800/70 rounded-lg"></div>
+              <div class="rounded-2xl border border-neutral-200 bg-white p-6 animate-pulse space-y-3">
+                <div class="h-5 w-44 bg-[#f3f3f3] rounded-full"></div>
+                <div class="h-6 w-2/3 bg-[#f3f3f3] rounded-lg"></div>
+                <div class="h-4 w-1/3 bg-[#f3f3f3] rounded-lg"></div>
               </div>
             }
           </div>
         } @else if (errorReservas()) {
-          <div class="bg-[#111827]/80 rounded-3xl border border-rose-500/30 p-8 text-center space-y-4">
-            <p class="text-sm text-rose-300">{{ errorReservas() }}</p>
+          <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-8 text-center space-y-4">
+            <p class="text-sm font-medium text-[#c81e1e]">{{ errorReservas() }}</p>
             <button
               type="button"
               (click)="cargarReservas()"
-              class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold cursor-pointer"
+              class="px-4 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold cursor-pointer"
             >
               Reintentar
             </button>
           </div>
         } @else if (reservasMostradas().length === 0) {
-          <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-10 text-center space-y-3">
-            <h2 class="text-lg font-bold text-white">
+          <div class="rounded-2xl border border-neutral-200 bg-[#f3f3f3]/55 p-10 text-center space-y-3">
+            <h2 class="text-lg font-bold text-black">
               {{ mostrarHistoricoReservas() ? 'No hay reservas en el histórico' : 'No tienes reservas ni colas activas' }}
             </h2>
-            <p class="text-sm text-slate-400">
+            <p class="text-sm text-neutral-600 max-w-md mx-auto">
               {{
                 mostrarHistoricoReservas()
-                  ? 'Aquí aparecerán las reservas canceladas o de trayectos finalizados.'
-                  : 'Explora los trayectos disponibles para reservar tu próxima plaza.'
+                  ? 'Aquí aparecerán tus reservas canceladas o de trayectos finalizados para que puedas valorarlos.'
+                  : 'Explora los trayectos disponibles para reservar plaza o entrar en lista de espera.'
               }}
             </p>
             @if (!mostrarHistoricoReservas()) {
               <a
                 [routerLink]="['/trayectos']"
-                class="inline-flex items-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold shadow-md shadow-indigo-500/20"
+                class="inline-flex items-center px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition-colors"
               >
                 Explorar trayectos
               </a>
@@ -132,137 +130,207 @@
         } @else {
           <div class="space-y-4">
             @for (item of reservasMostradas(); track getReservaTrackKey(item)) {
-              <article class="bg-[#111827]/85 backdrop-blur-md rounded-3xl border border-slate-800/80 p-5 sm:p-6 space-y-4">
-                <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                  <div class="space-y-2.5 min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span
-                        class="px-2.5 py-0.5 rounded-full border text-xs font-semibold"
-                        [class]="getEstadoReservaInfo(item.estado).classes"
-                      >
-                        {{
-                          item.estado === 'EnEspera' && item.posicionCola !== null
-                            ? 'En espera · Posición #' + item.posicionCola
-                            : getEstadoReservaInfo(item.estado).label
-                        }}
-                      </span>
-                      <span
-                        class="px-2.5 py-0.5 rounded-full border text-[11px] font-medium"
-                        [class]="getEstadoTrayectoInfo(item.estadoTrayecto, item.plazasDisponibles).classes"
-                      >
-                        Trayecto: {{ getEstadoTrayectoInfo(item.estadoTrayecto, item.plazasDisponibles).label }}
-                      </span>
-                      <span class="px-2.5 py-0.5 rounded-full bg-slate-800/80 border border-slate-700/70 text-[11px] text-slate-300">
-                        {{ getModalidadTexto(item.modalidad) }}
-                      </span>
-                      @if (item.turno) {
-                        <span class="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-[11px] text-purple-300">
-                          Turno {{ getTurnoTexto(item.turno) }}
+              <article class="rounded-2xl border border-neutral-200 bg-white overflow-hidden">
+                <div class="p-5 sm:p-6 space-y-5">
+                  <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                    <div class="space-y-3.5 min-w-0 flex-1">
+                      <!-- Badges de estado y contexto -->
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span
+                          class="px-2.5 py-0.5 rounded-full border text-xs font-semibold"
+                          [class]="getEstadoReservaInfo(item.estado).classes"
+                        >
+                          {{
+                            item.estado === 'EnEspera' && item.posicionCola !== null
+                              ? 'En espera · Posición #' + item.posicionCola
+                              : getEstadoReservaInfo(item.estado).label
+                          }}
                         </span>
+
+                        @if (item.tipoEntrada === 'ColaEspera' && item.estado !== 'EnEspera') {
+                          <span class="px-2.5 py-0.5 rounded-full bg-[#f3f3f3] text-xs font-medium text-neutral-700">
+                            Desde lista de espera
+                          </span>
+                        }
+
+                        <span
+                          class="px-2.5 py-0.5 rounded-full border text-xs font-medium"
+                          [class]="getEstadoTrayectoInfo(item.estadoTrayecto, item.plazasDisponibles).classes"
+                        >
+                          Trayecto {{ getEstadoTrayectoInfo(item.estadoTrayecto, item.plazasDisponibles).label.toLowerCase() }}
+                        </span>
+
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#f3f3f3] text-xs font-medium text-neutral-700">
+                          {{ getModalidadTexto(item.modalidad) }}
+                        </span>
+
+                        @if (item.turno) {
+                          <span class="px-2.5 py-0.5 rounded-full bg-[#f3f3f3] text-xs font-medium text-neutral-700">
+                            Turno {{ getTurnoTexto(item.turno) }}
+                          </span>
+                        }
+
+                        @if (item.esRescateSOS) {
+                          <span class="px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-xs font-semibold text-[#c81e1e]">
+                            SOS · Rescate
+                          </span>
+                        }
+                      </div>
+
+                      <!-- Ruta con conector vertical (• Origen → ■ Destino) -->
+                      <a
+                        [routerLink]="['/trayectos', item.trayectoId]"
+                        class="group flex items-start gap-3.5 focus-visible:outline-2 focus-visible:outline-black rounded-lg"
+                      >
+                        <div class="flex flex-col items-center pt-1.5 shrink-0" aria-hidden="true">
+                          <span class="w-2.5 h-2.5 rounded-full bg-black"></span>
+                          <span class="w-px h-7 bg-neutral-300 my-1"></span>
+                          <span class="w-2.5 h-2.5 rounded-[2px] bg-black"></span>
+                        </div>
+
+                        <div class="min-w-0 space-y-2">
+                          <div>
+                            <p class="text-[11px] font-medium text-neutral-500">Salida</p>
+                            <p class="text-base sm:text-lg font-bold text-black group-hover:underline truncate">
+                              {{ item.origen }}
+                            </p>
+                          </div>
+                          <div>
+                            <p class="text-[11px] font-medium text-neutral-500">Destino</p>
+                            <p class="text-base sm:text-lg font-bold text-black group-hover:underline truncate">
+                              {{ item.destino }}
+                            </p>
+                          </div>
+                        </div>
+                      </a>
+
+                      <!-- Fecha y evento -->
+                      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-neutral-600">
+                        <span>
+                          Fecha: <strong class="font-medium text-black capitalize">{{ formatFecha(item.fechaHoraSalida) }}</strong>
+                        </span>
+                        @if (item.eventoTitulo) {
+                          <span class="px-2.5 py-0.5 rounded-md bg-[#f3f3f3] text-xs font-medium text-neutral-800">
+                            Evento: {{ item.eventoTitulo }}
+                          </span>
+                        }
+                      </div>
+
+                      @if (item.diasSemana) {
+                        <div class="flex flex-wrap gap-1.5 pt-0.5">
+                          @for (dia of getDiasBadges(item.diasSemana); track dia) {
+                            <span class="px-2 py-0.5 rounded bg-[#f3f3f3] text-[11px] font-medium text-neutral-700">
+                              {{ dia }}
+                            </span>
+                          }
+                        </div>
                       }
                     </div>
 
-                    <a
-                      [routerLink]="['/trayectos', item.trayectoId]"
-                      class="block text-lg sm:text-xl font-bold text-white hover:text-indigo-300 transition-colors"
-                    >
-                      {{ item.origen }} → {{ item.destino }}
-                    </a>
+                    <!-- Acciones de la reserva / cola -->
+                    <div class="flex flex-wrap md:flex-col items-stretch md:items-end gap-2 shrink-0">
+                      <a
+                        [routerLink]="['/trayectos', item.trayectoId]"
+                        class="px-4 py-2 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-center text-xs sm:text-sm font-semibold text-black transition-colors"
+                      >
+                        Ver trayecto
+                      </a>
 
-                    <p class="text-xs sm:text-sm text-slate-400 capitalize">
-                      Salida: <span class="text-slate-200 font-medium">{{ formatFecha(item.fechaHoraSalida) }}</span>
-                      @if (item.eventoTitulo) {
-                        <span class="text-orange-300"> · {{ item.eventoTitulo }}</span>
+                      @if (esReservaActiva(item) && item.estado === 'Confirmada' && item.idReserva !== null) {
+                        <button
+                          type="button"
+                          (click)="abrirModalCancelarReserva(item)"
+                          class="px-4 py-2 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-xs sm:text-sm font-semibold text-[#c81e1e] transition-colors cursor-pointer"
+                        >
+                          Cancelar reserva
+                        </button>
+                      } @else if (esReservaActiva(item) && item.estado === 'EnEspera' && item.idCola !== null) {
+                        <button
+                          type="button"
+                          (click)="abrirModalSalirCola(item)"
+                          class="px-4 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs sm:text-sm font-semibold text-amber-900 transition-colors cursor-pointer"
+                        >
+                          Salir de la cola
+                        </button>
                       }
-                    </p>
+                    </div>
+                  </div>
 
-                    @if (item.diasSemana) {
-                      <div class="flex flex-wrap gap-1 pt-0.5">
-                        @for (dia of getDiasBadges(item.diasSemana); track dia) {
-                          <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700/70 text-[10px] font-medium text-slate-300">
-                            {{ dia }}
-                          </span>
+                  <!-- Conductor y contacto rápido -->
+                  <div class="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      @let imgKey = 'cond-' + getReservaTrackKey(item);
+                      @if (item.conductorFoto && !hasFailedImage(imgKey)) {
+                        <img
+                          [src]="item.conductorFoto"
+                          [alt]="item.conductorNombre"
+                          (error)="marcarImagenFallida(imgKey)"
+                          class="w-10 h-10 rounded-lg object-cover border border-neutral-200 bg-[#f3f3f3] shrink-0"
+                        />
+                      } @else {
+                        <span class="w-10 h-10 rounded-lg bg-black text-white flex items-center justify-center text-xs font-bold uppercase shrink-0">
+                          {{ item.conductorNombre.charAt(0) || 'C' }}
+                        </span>
+                      }
+
+                      <div class="min-w-0">
+                        <p class="text-sm font-semibold text-black truncate">{{ item.conductorNombre }}</p>
+                        <p class="text-xs text-neutral-600 truncate">
+                          {{ item.coche || 'Vehículo' }}
+                          @if (item.colorCoche) { · {{ item.colorCoche }} }
+                          @if (item.matricula) { · <span class="font-mono text-black">{{ item.matricula }}</span> }
+                        </p>
+                      </div>
+                    </div>
+
+                    @if (esReservaActiva(item) && item.estado === 'Confirmada' && item.conductorTelefono) {
+                      <div class="flex items-center gap-2">
+                        <a
+                          [href]="'tel:' + item.conductorTelefono"
+                          class="px-3.5 py-1.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-xs font-semibold text-black transition-colors"
+                        >
+                          Llamar
+                        </a>
+                        @if (getWhatsAppLink(item.conductorTelefono, item.origen, item.destino); as waUrl) {
+                          <a
+                            [href]="waUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="px-3.5 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-xs font-semibold text-white transition-colors"
+                          >
+                            WhatsApp
+                          </a>
                         }
                       </div>
                     }
                   </div>
+                </div>
 
-                  <div class="flex flex-wrap md:flex-col items-start md:items-end gap-2 shrink-0">
-                    <a
-                      [routerLink]="['/trayectos', item.trayectoId]"
-                      class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
+                <!-- Bloque de valoración (cuando el trayecto finalizó con plaza confirmada) -->
+                @if (puedeValorar(item)) {
+                  <div class="px-5 sm:px-6 py-4 border-t border-neutral-200 bg-[#f3f3f3]/70 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-xs sm:text-sm text-neutral-700">
+                      ¿Qué tal fue tu viaje con <strong class="font-semibold text-black">{{ item.conductorNombre }}</strong>?
+                    </p>
+                    <button
+                      type="button"
+                      (click)="abrirModalValoracion(item)"
+                      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                     >
-                      Ver trayecto
-                    </a>
-
-                    @if (esReservaActiva(item) && item.estado === 'Confirmada' && item.idReserva !== null) {
-                      <button
-                        type="button"
-                        (click)="abrirModalCancelarReserva(item)"
-                        class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs sm:text-sm font-semibold text-rose-300 transition-colors cursor-pointer"
-                      >
-                        Cancelar reserva
-                      </button>
-                    } @else if (esReservaActiva(item) && item.estado === 'EnEspera' && item.idCola !== null) {
-                      <button
-                        type="button"
-                        (click)="abrirModalSalirCola(item)"
-                        class="px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs sm:text-sm font-semibold text-amber-300 transition-colors cursor-pointer"
-                      >
-                        Salir de la cola
-                      </button>
-                    }
+                      <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                      <span>Valorar trayecto</span>
+                    </button>
                   </div>
-                </div>
-
-                <!-- Conductor y contacto rápido (teléfono solo si está confirmada y existe) -->
-                <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-                  <div class="flex items-center gap-3 min-w-0">
-                    @let imgKey = 'cond-' + getReservaTrackKey(item);
-                    @if (item.conductorFoto && !hasFailedImage(imgKey)) {
-                      <img
-                        [src]="item.conductorFoto"
-                        [alt]="item.conductorNombre"
-                        (error)="marcarImagenFallida(imgKey)"
-                        class="w-10 h-10 rounded-xl object-cover border border-indigo-500/30 bg-slate-800 shrink-0"
-                      />
-                    } @else {
-                      <span class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500/25 to-purple-500/25 border border-indigo-500/35 flex items-center justify-center text-xs font-bold text-indigo-200 uppercase shrink-0">
-                        {{ item.conductorNombre.charAt(0) || 'C' }}
-                      </span>
-                    }
-
-                    <div class="min-w-0">
-                      <p class="text-sm font-semibold text-white truncate">{{ item.conductorNombre }}</p>
-                      <p class="text-xs text-slate-400 truncate">
-                        {{ item.coche || 'Vehículo' }}
-                        @if (item.colorCoche) { · {{ item.colorCoche }} }
-                        @if (item.matricula) { · <span class="font-mono text-slate-300">{{ item.matricula }}</span> }
-                      </p>
-                    </div>
+                } @else if (item.estado === 'Confirmada' && item.estadoTrayecto === 'Finalizado' && yaValorado(item.trayectoId)) {
+                  <div class="px-5 sm:px-6 py-3 border-t border-neutral-200 bg-[#f3f3f3]/45 flex items-center gap-2 text-xs font-medium text-neutral-700">
+                    <svg class="w-4 h-4 text-amber-500 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                    <span>Ya has valorado este trayecto.</span>
                   </div>
-
-                  @if (esReservaActiva(item) && item.estado === 'Confirmada' && item.conductorTelefono) {
-                    <div class="flex items-center gap-2">
-                      <a
-                        [href]="'tel:' + item.conductorTelefono"
-                        class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors"
-                      >
-                        Llamar
-                      </a>
-                      @if (getWhatsAppLink(item.conductorTelefono, item.origen, item.destino); as waUrl) {
-                        <a
-                          [href]="waUrl"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 transition-colors"
-                        >
-                          WhatsApp
-                        </a>
-                      }
-                    </div>
-                  }
-                </div>
+                }
               </article>
             }
           </div>
@@ -270,24 +338,24 @@
       </section>
     }
 
-    <!-- PESTAÑA 2: MIS VIAJES PUBLICADOS -->
+    <!-- PESTAÑA 2: MIS TRAYECTOS PUBLICADOS -->
     @if (activeTab() === 'viajes') {
-      <section class="space-y-4">
+      <section class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex items-center gap-1.5 p-1 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="inline-flex items-center gap-1 p-1 rounded-lg bg-[#f3f3f3]">
             <button
               type="button"
               (click)="mostrarHistoricoViajes.set(false)"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-              [class]="!mostrarHistoricoViajes() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+              class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer tabular-nums"
+              [class]="!mostrarHistoricoViajes() ? 'bg-white text-black shadow-xs' : 'text-neutral-600 hover:text-black'"
             >
               Activos ({{ viajesActivos().length }})
             </button>
             <button
               type="button"
               (click)="mostrarHistoricoViajes.set(true)"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-              [class]="mostrarHistoricoViajes() ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'"
+              class="px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer tabular-nums"
+              [class]="mostrarHistoricoViajes() ? 'bg-white text-black shadow-xs' : 'text-neutral-600 hover:text-black'"
             >
               Histórico ({{ viajesHistorico().length }})
             </button>
@@ -297,52 +365,60 @@
             type="button"
             (click)="cargarViajes(false)"
             [disabled]="isRefreshingViajes() || isLoadingViajes()"
-            class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white disabled:opacity-50 transition-colors cursor-pointer"
-            >
+            class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-[#f3f3f3] border border-neutral-200 text-xs font-medium text-neutral-800 disabled:opacity-50 transition-colors cursor-pointer"
+          >
             {{ isRefreshingViajes() ? 'Actualizando...' : 'Actualizar' }}
-        </button>
+          </button>
         </div>
 
         @if (isLoadingViajes()) {
           <div class="space-y-4">
             @for (item of [1, 2]; track item) {
-              <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-6 animate-pulse space-y-3">
-                <div class="h-5 w-40 bg-slate-800 rounded-full"></div>
-                <div class="h-6 w-2/3 bg-slate-800 rounded-lg"></div>
+              <div class="rounded-2xl border border-neutral-200 bg-white p-6 animate-pulse space-y-3">
+                <div class="h-5 w-44 bg-[#f3f3f3] rounded-full"></div>
+                <div class="h-6 w-2/3 bg-[#f3f3f3] rounded-lg"></div>
               </div>
             }
           </div>
         } @else if (errorViajes()) {
-          <div class="bg-[#111827]/80 rounded-3xl border border-rose-500/30 p-8 text-center space-y-4">
-            <p class="text-sm text-rose-300">{{ errorViajes() }}</p>
+          <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-8 text-center space-y-4">
+            <p class="text-sm font-medium text-[#c81e1e]">{{ errorViajes() }}</p>
             <button
               type="button"
               (click)="cargarViajes()"
-              class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold cursor-pointer"
+              class="px-4 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold cursor-pointer"
             >
               Reintentar
             </button>
           </div>
         } @else if (viajesMostrados().length === 0) {
-          <div class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-10 text-center space-y-3">
-            <h2 class="text-lg font-bold text-white">
-              {{ mostrarHistoricoViajes() ? 'No tienes viajes en el histórico' : 'No has publicado viajes activos' }}
+          <div class="rounded-2xl border border-neutral-200 bg-[#f3f3f3]/55 p-10 text-center space-y-3">
+            <h2 class="text-lg font-bold text-black">
+              {{ mostrarHistoricoViajes() ? 'No tienes trayectos en el histórico' : 'No has publicado trayectos activos' }}
             </h2>
-            <p class="text-sm text-slate-400">
+            <p class="text-sm text-neutral-600 max-w-md mx-auto">
               {{
                 mostrarHistoricoViajes()
                   ? 'Aquí aparecerán tus trayectos finalizados o cancelados.'
                   : 'Publica un trayecto como conductor para compartir gastos con tus compañeros.'
               }}
             </p>
+            @if (!mostrarHistoricoViajes()) {
+              <a
+                [routerLink]="['/publicar']"
+                class="inline-flex items-center px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition-colors"
+              >
+                Publicar trayecto
+              </a>
+            }
           </div>
         } @else {
           <div class="space-y-4">
             @for (viaje of viajesMostrados(); track viaje.id) {
-              <article class="bg-[#111827]/85 backdrop-blur-md rounded-3xl border border-slate-800/80 overflow-hidden">
+              <article class="rounded-2xl border border-neutral-200 bg-white overflow-hidden">
                 <div class="p-5 sm:p-6 space-y-4">
                   <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                    <div class="space-y-2.5 min-w-0">
+                    <div class="space-y-3.5 min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2">
                         <span
                           class="px-2.5 py-0.5 rounded-full border text-xs font-semibold"
@@ -350,42 +426,72 @@
                         >
                           {{ getEstadoTrayectoInfo(viaje.estado, viaje.plazasDisponibles).label }}
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-[11px] font-medium text-indigo-300">
+
+                        <span class="px-2.5 py-0.5 rounded-full bg-[#f3f3f3] text-xs font-medium text-neutral-700">
                           {{ viaje.tipoTrayecto }}
                         </span>
+
                         <span
-                          class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold"
+                          class="px-2.5 py-0.5 rounded-full border text-xs font-semibold tabular-nums"
                           [class]="
                             viaje.plazasDisponibles === 0
-                              ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                              : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                              ? 'bg-amber-50 border-amber-200 text-amber-800'
+                              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
                           "
                         >
                           {{ viaje.plazasTotales - viaje.plazasDisponibles }} / {{ viaje.plazasTotales }} ocupadas
                         </span>
+
                         @if (viaje.turno) {
-                          <span class="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-[11px] text-purple-300">
+                          <span class="px-2.5 py-0.5 rounded-full bg-[#f3f3f3] text-xs font-medium text-neutral-700">
                             Turno {{ getTurnoTexto(viaje.turno) }}
+                          </span>
+                        }
+
+                        @if (viaje.tieneRescateSOS) {
+                          <span class="px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-xs font-semibold text-[#c81e1e]">
+                            SOS · Rescate
                           </span>
                         }
                       </div>
 
+                      <!-- Ruta con conector vertical -->
                       <a
                         [routerLink]="['/trayectos', viaje.id]"
-                        class="block text-lg sm:text-xl font-bold text-white hover:text-indigo-300 transition-colors"
+                        class="group flex items-start gap-3.5 focus-visible:outline-2 focus-visible:outline-black rounded-lg"
                       >
-                        {{ viaje.origen }} → {{ viaje.destino }}
+                        <div class="flex flex-col items-center pt-1.5 shrink-0" aria-hidden="true">
+                          <span class="w-2.5 h-2.5 rounded-full bg-black"></span>
+                          <span class="w-px h-7 bg-neutral-300 my-1"></span>
+                          <span class="w-2.5 h-2.5 rounded-[2px] bg-black"></span>
+                        </div>
+
+                        <div class="min-w-0 space-y-2">
+                          <div>
+                            <p class="text-[11px] font-medium text-neutral-500">Salida</p>
+                            <p class="text-base sm:text-lg font-bold text-black group-hover:underline truncate">
+                              {{ viaje.origen }}
+                            </p>
+                          </div>
+                          <div>
+                            <p class="text-[11px] font-medium text-neutral-500">Destino</p>
+                            <p class="text-base sm:text-lg font-bold text-black group-hover:underline truncate">
+                              {{ viaje.destino }}
+                            </p>
+                          </div>
+                        </div>
                       </a>
 
-                      <p class="text-xs sm:text-sm text-slate-400 capitalize">
-                        Salida: <span class="text-slate-200 font-medium">{{ formatFecha(viaje.fechaHoraSalida) }}</span>
+                      <p class="text-xs sm:text-sm text-neutral-600">
+                        Salida: <strong class="font-medium text-black capitalize">{{ formatFecha(viaje.fechaHoraSalida) }}</strong>
                         · {{ getModalidadTexto(viaje.modalidad) }}
+                        @if (viaje.coche) { · {{ viaje.coche }} }
                       </p>
 
                       @if (viaje.diasSemana) {
-                        <div class="flex flex-wrap gap-1 pt-0.5">
+                        <div class="flex flex-wrap gap-1.5 pt-0.5">
                           @for (dia of getDiasBadges(viaje.diasSemana); track dia) {
-                            <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700/70 text-[10px] font-medium text-slate-300">
+                            <span class="px-2 py-0.5 rounded bg-[#f3f3f3] text-[11px] font-medium text-neutral-700">
                               {{ dia }}
                             </span>
                           }
@@ -397,7 +503,7 @@
                       <button
                         type="button"
                         (click)="togglePasajeros(viaje.id)"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-xs sm:text-sm font-semibold text-indigo-200 transition-colors cursor-pointer"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-xs sm:text-sm font-semibold text-black transition-colors cursor-pointer"
                       >
                         <span>{{ expandedViajeId() === viaje.id ? 'Ocultar pasajeros' : 'Ver pasajeros y cola' }}</span>
                         <svg
@@ -415,14 +521,14 @@
                       @if (esViajeActivo(viaje)) {
                         <a
                           [routerLink]="['/trayectos', viaje.id, 'editar']"
-                          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
+                          class="px-4 py-2 rounded-lg bg-white hover:bg-[#f3f3f3] border border-neutral-200 text-xs sm:text-sm font-semibold text-black transition-colors"
                         >
                           Editar
                         </a>
                         <button
                           type="button"
                           (click)="abrirModalEliminarViaje(viaje)"
-                          class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs sm:text-sm font-semibold text-rose-300 transition-colors cursor-pointer"
+                          class="px-4 py-2 rounded-lg bg-white hover:bg-rose-50 border border-rose-200 text-xs sm:text-sm font-semibold text-[#c81e1e] transition-colors cursor-pointer"
                         >
                           Cancelar
                         </button>
@@ -431,42 +537,42 @@
                   </div>
                 </div>
 
-                <!-- Desplegable de pasajeros confirmados y lista de espera -->
+                <!-- Desplegable de pasajeros confirmados y lista de espera FIFO -->
                 @if (expandedViajeId() === viaje.id) {
-                  <div class="border-t border-slate-800/90 bg-slate-950/45 p-5 sm:p-6 space-y-5">
+                  <div class="border-t border-neutral-200 bg-[#f3f3f3]/55 p-5 sm:p-6 space-y-5">
                     @if (isLoadingPasajeros(viaje.id)) {
-                      <p class="text-sm text-slate-400 animate-pulse">Cargando pasajeros y lista de espera...</p>
+                      <p class="text-sm text-neutral-600 animate-pulse">Cargando pasajeros y lista de espera...</p>
                     } @else if (errorPasajeros()[viaje.id]; as errMsg) {
-                      <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-sm text-rose-300">
+                      <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm text-[#c81e1e]">
                         <span>{{ errMsg }}</span>
                         <button
                           type="button"
                           (click)="cargarPasajeros(viaje.id)"
-                          class="px-3 py-1 rounded-lg bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                          class="px-3 py-1.5 rounded-lg bg-black text-white text-xs font-semibold cursor-pointer"
                         >
                           Reintentar
                         </button>
                       </div>
                     } @else if (pasajerosCache()[viaje.id]; as panel) {
-                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600">
                         <span>
-                          Plazas ocupadas: <strong class="text-white">{{ panel.plazasOcupadas }} / {{ panel.plazasTotales }}</strong>
-                          · En cola: <strong class="text-amber-300">{{ panel.alumnosEnCola.length }}</strong>
+                          Plazas ocupadas: <strong class="font-semibold text-black">{{ panel.plazasOcupadas }} / {{ panel.plazasTotales }}</strong>
+                          · En lista de espera: <strong class="font-semibold text-black">{{ panel.alumnosEnCola.length }}</strong>
                         </span>
                       </div>
 
                       <!-- Pasajeros confirmados -->
                       <div class="space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                        <h3 class="text-xs font-semibold text-neutral-800">
                           Pasajeros confirmados ({{ panel.pasajerosConfirmados.length }})
                         </h3>
 
                         @if (panel.pasajerosConfirmados.length === 0) {
-                          <p class="text-xs text-slate-400">Aún no hay pasajeros con plaza confirmada.</p>
+                          <p class="text-xs text-neutral-600">Aún no hay pasajeros con plaza confirmada.</p>
                         } @else {
                           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                             @for (pasajero of panel.pasajerosConfirmados; track pasajero.idReserva) {
-                              <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
+                              <div class="p-4 rounded-xl bg-white border border-neutral-200 space-y-3">
                                 <div class="flex items-start gap-3">
                                   @let pKey = 'pas-' + viaje.id + '-' + pasajero.idUsuario;
                                   @if (pasajero.foto && !hasFailedImage(pKey)) {
@@ -474,31 +580,31 @@
                                       [src]="pasajero.foto"
                                       [alt]="pasajero.nombre"
                                       (error)="marcarImagenFallida(pKey)"
-                                      class="w-10 h-10 rounded-xl object-cover border border-emerald-500/30 bg-slate-800 shrink-0"
+                                      class="w-10 h-10 rounded-lg object-cover border border-neutral-200 bg-[#f3f3f3] shrink-0"
                                     />
                                   } @else {
-                                    <span class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-xs font-bold text-emerald-200 uppercase shrink-0">
+                                    <span class="w-10 h-10 rounded-lg bg-black text-white flex items-center justify-center text-xs font-bold uppercase shrink-0">
                                       {{ pasajero.nombre.charAt(0) || 'P' }}
                                     </span>
                                   }
                                   <div class="min-w-0 flex-1">
-                                    <p class="text-sm font-semibold text-white truncate">
+                                    <p class="text-sm font-semibold text-black truncate">
                                       {{ pasajero.nombre }} {{ pasajero.apellidos }}
                                     </p>
                                     @if (pasajero.email) {
-                                      <p class="text-xs text-slate-400 truncate">{{ pasajero.email }}</p>
+                                      <p class="text-xs text-neutral-600 truncate">{{ pasajero.email }}</p>
                                     }
                                     @if (pasajero.bio) {
-                                      <p class="text-xs text-slate-300 mt-1">{{ pasajero.bio }}</p>
+                                      <p class="text-xs text-neutral-700 mt-1">{{ pasajero.bio }}</p>
                                     }
                                   </div>
                                 </div>
 
-                                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
+                                <div class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-neutral-100">
                                   @if (pasajero.email) {
                                     <a
                                       [href]="'mailto:' + pasajero.email"
-                                      class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition-colors"
+                                      class="px-3 py-1 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-xs font-semibold text-black transition-colors"
                                     >
                                       Email
                                     </a>
@@ -506,7 +612,7 @@
                                   @if (pasajero.telefono) {
                                     <a
                                       [href]="'tel:' + pasajero.telefono"
-                                      class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 transition-colors"
+                                      class="px-3 py-1 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-xs font-semibold text-black transition-colors"
                                     >
                                       Llamar
                                     </a>
@@ -515,7 +621,7 @@
                                         [href]="waUrl"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        class="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 transition-colors"
+                                        class="px-3 py-1 rounded-lg bg-black hover:bg-neutral-800 text-xs font-semibold text-white transition-colors"
                                       >
                                         WhatsApp
                                       </a>
@@ -529,19 +635,19 @@
                       </div>
 
                       <!-- Alumnos en lista de espera -->
-                      <div class="space-y-3 pt-2 border-t border-slate-800/70">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">
+                      <div class="space-y-3 pt-3 border-t border-neutral-200">
+                        <h3 class="text-xs font-semibold text-neutral-800">
                           Lista de espera ({{ panel.alumnosEnCola.length }})
                         </h3>
 
                         @if (panel.alumnosEnCola.length === 0) {
-                          <p class="text-xs text-slate-400">No hay alumnos esperando plaza en este trayecto.</p>
+                          <p class="text-xs text-neutral-600">No hay alumnos esperando plaza en este trayecto.</p>
                         } @else {
                           <div class="space-y-2">
                             @for (alumno of panel.alumnosEnCola; track alumno.idCola) {
-                              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
+                              <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white border border-neutral-200">
                                 <div class="flex items-center gap-3 min-w-0">
-                                  <span class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-xs font-bold text-amber-300 shrink-0">
+                                  <span class="w-7 h-7 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-xs font-bold text-amber-900 tabular-nums shrink-0">
                                     #{{ alumno.posicion }}
                                   </span>
                                   @let cKey = 'cola-' + viaje.id + '-' + alumno.idUsuario;
@@ -550,19 +656,19 @@
                                       [src]="alumno.foto"
                                       [alt]="alumno.nombre"
                                       (error)="marcarImagenFallida(cKey)"
-                                      class="w-8 h-8 rounded-lg object-cover border border-slate-700 bg-slate-800 shrink-0"
+                                      class="w-8 h-8 rounded-lg object-cover border border-neutral-200 bg-[#f3f3f3] shrink-0"
                                     />
                                   } @else {
-                                    <span class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-slate-300 uppercase shrink-0">
+                                    <span class="w-8 h-8 rounded-lg bg-[#f3f3f3] text-black flex items-center justify-center text-xs font-bold uppercase shrink-0">
                                       {{ alumno.nombre.charAt(0) || 'A' }}
                                     </span>
                                   }
                                   <div class="min-w-0">
-                                    <p class="text-sm font-medium text-white truncate">
+                                    <p class="text-sm font-medium text-black truncate">
                                       {{ alumno.nombre }} {{ alumno.apellidos }}
                                     </p>
-                                    <p class="text-[11px] text-slate-400 capitalize">
-                                      En espera desde {{ formatFecha(alumno.fechaRegistro) }}
+                                    <p class="text-xs text-neutral-600">
+                                      En espera desde <span class="capitalize">{{ formatFecha(alumno.fechaRegistro) }}</span>
                                     </p>
                                   </div>
                                 </div>
@@ -582,8 +688,148 @@
     }
 
   </div>
-</div>
+</main>
 
+<!-- MODAL DE VALORACIÓN DEL TRAYECTO -->
+@if (modalValoracionAbierto() && reservaSeleccionada(); as reservaVal) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-xs font-sans"
+    (click)="cerrarModalValoracion()"
+  >
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-valoracion"
+      (click)="$event.stopPropagation()"
+      class="w-full max-w-lg rounded-2xl bg-white border border-neutral-200 shadow-2xl overflow-hidden text-black"
+    >
+      <div class="px-6 py-5 border-b border-neutral-200 flex items-start justify-between gap-4">
+        <div>
+          <h2 id="titulo-valoracion" class="text-xl font-bold tracking-[-0.02em] text-black">
+            Valora tu viaje
+          </h2>
+          <p class="text-xs sm:text-sm text-neutral-600 mt-0.5">
+            {{ reservaVal.origen }} → {{ reservaVal.destino }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="cerrarModalValoracion()"
+          [disabled]="enviandoValoracion()"
+          aria-label="Cerrar ventana"
+          class="w-8 h-8 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] disabled:opacity-50 flex items-center justify-center text-neutral-700 hover:text-black transition-colors cursor-pointer shrink-0"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <p class="text-sm text-neutral-700">
+          ¿Cómo ha sido tu experiencia con <strong class="font-semibold text-black">{{ reservaVal.conductorNombre }}</strong>?
+        </p>
+
+        <!-- Selector de 1 a 5 estrellas -->
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2" role="group" aria-label="Puntuación de 1 a 5 estrellas">
+            @for (estrella of [1, 2, 3, 4, 5]; track estrella) {
+              <button
+                type="button"
+                (click)="seleccionarPuntuacion(estrella)"
+                [attr.aria-label]="'Dar ' + estrella + (estrella === 1 ? ' estrella' : ' estrellas')"
+                [attr.aria-pressed]="estrella === puntuacionSeleccionada()"
+                class="w-11 h-11 rounded-xl border text-xl transition-all cursor-pointer flex items-center justify-center"
+                [class]="
+                  estrella <= puntuacionSeleccionada()
+                    ? 'bg-black border-black text-amber-400 scale-[1.03]'
+                    : 'bg-[#f3f3f3] border-transparent text-neutral-400 hover:text-neutral-700 hover:bg-[#eaeaea]'
+                "
+              >
+                ★
+              </button>
+            }
+          </div>
+          <p class="text-xs font-medium text-neutral-600">
+            {{ getTextoPuntuacion(puntuacionSeleccionada()) }}
+          </p>
+        </div>
+
+        <!-- Etiquetas rápidas (incluye 'Puntual' para la medalla PUNTUALIDAD_SUIZA) -->
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-neutral-800">¿Qué destacarías?</p>
+          <div class="flex flex-wrap gap-2">
+            @for (etiqueta of etiquetasDisponibles; track etiqueta) {
+              <button
+                type="button"
+                (click)="toggleEtiqueta(etiqueta)"
+                [attr.aria-pressed]="isEtiquetaSeleccionada(etiqueta)"
+                class="px-3.5 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer"
+                [class]="
+                  isEtiquetaSeleccionada(etiqueta)
+                    ? 'bg-black border-black text-white'
+                    : 'bg-[#f3f3f3] border-transparent text-neutral-700 hover:bg-[#eaeaea] hover:text-black'
+                "
+              >
+                {{ etiqueta }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Comentario opcional -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <label for="comentarioValoracion" class="font-semibold text-neutral-800">
+              Comentario (opcional)
+            </label>
+            <span class="text-neutral-500 tabular-nums">{{ comentarioValoracion().length }}/500</span>
+          </div>
+          <textarea
+            id="comentarioValoracion"
+            maxlength="500"
+            rows="3"
+            placeholder="Comparte algún detalle útil sobre la puntualidad o el viaje..."
+            [value]="comentarioValoracion()"
+            (input)="onComentarioInput($event)"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] border border-transparent text-sm text-black placeholder:text-neutral-500 transition-colors focus:bg-white focus:border-black focus:outline-none resize-none"
+          ></textarea>
+        </div>
+
+        @if (errorValoracion()) {
+          <div
+            role="alert"
+            class="px-3.5 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-[#c81e1e]"
+          >
+            {{ errorValoracion() }}
+          </div>
+        }
+
+        <div class="pt-1 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            (click)="cerrarModalValoracion()"
+            [disabled]="enviandoValoracion()"
+            class="px-4 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] disabled:opacity-50 text-sm font-semibold text-black transition-colors cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            (click)="enviarValoracion()"
+            [disabled]="enviandoValoracion() || puntuacionSeleccionada() === 0"
+            class="px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-500 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors cursor-pointer"
+          >
+            {{ enviandoValoracion() ? 'Enviando...' : 'Enviar valoración' }}
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- MODAL DE CONFIRMACIÓN (CANCELAR RESERVA / SALIR COLA / CANCELAR VIAJE) -->
 <app-confirm-modal-component
   [open]="modalState() !== null"
   [title]="modalConfig().title"

@@ -1,20 +1,31 @@
-import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  Component,
+  DestroyRef,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MiReservaDto, PasajerosTrayectoDto } from '../../models/reserva';
 import { TrayectoResumenDto } from '../../models/trayecto';
+import { CrearValoracion } from '../../models/valoracion';
+import { ServiceAuth } from '../../services/service.auth';
 import { ServiceReservas } from '../../services/service.reservas';
 import { ServiceSignalR } from '../../services/service.signalr';
 import { ServiceTrayectos } from '../../services/service.trayectos';
 import { ToastService } from '../../services/service.toast';
+import { ServiceValoraciones } from '../../services/service.valoraciones';
 import {
   buildWhatsAppUrl,
   extractApiErrorMessage,
   formatFechaHoraEs,
   getDiasSemanaLabels,
-  getEstadoBadge,
   getModalidadLabel,
-  getReservaEstadoBadge,
   getTurnoLabel,
 } from '../../utils/trayecto.helpers';
 
@@ -37,8 +48,10 @@ export class MiActividadComponent implements OnInit, OnDestroy {
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
+  private readonly _serviceAuth = inject(ServiceAuth);
   private readonly _serviceReservas = inject(ServiceReservas);
   private readonly _serviceTrayectos = inject(ServiceTrayectos);
+  private readonly _serviceValoraciones = inject(ServiceValoraciones);
   private readonly _signalr = inject(ServiceSignalR);
   private readonly _toast = inject(ToastService);
 
@@ -67,6 +80,17 @@ export class MiActividadComponent implements OnInit, OnDestroy {
 
   public readonly modalState = signal<ModalActividadState | null>(null);
   public readonly isProcessingModal = signal(false);
+
+  // Estado de valoraciones (integrado de la compañera)
+  public readonly trayectosValorados = signal<Set<number>>(new Set());
+  public readonly modalValoracionAbierto = signal(false);
+  public readonly reservaSeleccionada = signal<MiReservaDto | null>(null);
+  public readonly puntuacionSeleccionada = signal(0);
+  public readonly comentarioValoracion = signal('');
+  public readonly etiquetasSeleccionadas = signal<string[]>([]);
+  public readonly etiquetasDisponibles = ['Puntual', 'Majo', 'Buen coche'] as const;
+  public readonly enviandoValoracion = signal(false);
+  public readonly errorValoracion = signal('');
 
   public readonly reservasActivas = computed(() =>
     this.reservas()
@@ -114,7 +138,8 @@ export class MiActividadComponent implements OnInit, OnDestroy {
     if (state.tipo === 'CANCELAR_RESERVA') {
       return {
         title: '¿Cancelar esta reserva?',
-        description: 'Liberarás tu plaza. Si hay lista de espera, el primero en la cola ocupará tu lugar automáticamente.',
+        description:
+          'Liberarás tu plaza. Si hay lista de espera, el primero en la cola ocupará tu lugar automáticamente.',
         confirmText: 'Cancelar reserva',
         loadingText: 'Cancelando...',
         variant: 'warning' as const,
@@ -202,6 +227,13 @@ export class MiActividadComponent implements OnInit, OnDestroy {
     this._trayectosSuscritos.clear();
   }
 
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.modalValoracionAbierto() && !this.enviandoValoracion()) {
+      this.cerrarModalValoracion();
+    }
+  }
+
   cambiarTab(tab: ActivityTab): void {
     this.activeTab.set(tab);
     void this._router.navigate([], {
@@ -230,6 +262,7 @@ export class MiActividadComponent implements OnInit, OnDestroy {
       this.reservas.set(data);
       this.errorReservas.set('');
       this.sincronizarSuscripcionesSignalR();
+      void this.comprobarValoracionesExistentes(data);
     } catch (error: unknown) {
       const msg = extractApiErrorMessage(error, 'No se pudieron cargar tus reservas.');
       if (showLoader || this.reservas().length === 0) {
@@ -282,6 +315,177 @@ export class MiActividadComponent implements OnInit, OnDestroy {
       }
     }
   }
+
+  // --- VALORACIONES ---
+
+  private async comprobarValoracionesExistentes(reservasList: MiReservaDto[]): Promise<void> {
+    const usuarioId = this._serviceAuth.currentUser()?.idUsuario;
+    if (!usuarioId) {
+      return;
+    }
+
+    const conductoresIds = [
+      ...new Set(
+        reservasList
+          .filter(
+            (r) =>
+              r.estado === 'Confirmada' &&
+              r.estadoTrayecto === 'Finalizado' &&
+              typeof r.conductorIdUsuario === 'number'
+          )
+          .map((r) => r.conductorIdUsuario as number)
+      ),
+    ];
+
+    if (conductoresIds.length === 0) {
+      return;
+    }
+
+    await Promise.all(
+      conductoresIds.map(async (conductorId) => {
+        try {
+          const resumen = await this._serviceValoraciones.getResenasConductor(conductorId);
+          const nuevosIds = (resumen?.resenas ?? [])
+            .filter((resena) => resena.pasajeroUsuarioId === usuarioId)
+            .map((resena) => resena.trayectoId);
+
+          if (nuevosIds.length > 0) {
+            this.trayectosValorados.update((prev) => {
+              const next = new Set(prev);
+              nuevosIds.forEach((id) => next.add(id));
+              return next;
+            });
+          }
+        } catch {
+          // Consulta auxiliar silenciosa: no bloquea la vista si falla
+        }
+      })
+    );
+  }
+
+  puedeValorar(reserva: MiReservaDto): boolean {
+    return (
+      reserva.estado === 'Confirmada' &&
+      reserva.estadoTrayecto === 'Finalizado' &&
+      !this.trayectosValorados().has(reserva.trayectoId)
+    );
+  }
+
+  yaValorado(trayectoId: number): boolean {
+    return this.trayectosValorados().has(trayectoId);
+  }
+
+  abrirModalValoracion(reserva: MiReservaDto): void {
+    if (!this.puedeValorar(reserva)) {
+      return;
+    }
+
+    this.reservaSeleccionada.set(reserva);
+    this.puntuacionSeleccionada.set(0);
+    this.comentarioValoracion.set('');
+    this.etiquetasSeleccionadas.set([]);
+    this.errorValoracion.set('');
+    this.modalValoracionAbierto.set(true);
+  }
+
+  cerrarModalValoracion(): void {
+    if (this.enviandoValoracion()) {
+      return;
+    }
+    this.modalValoracionAbierto.set(false);
+    this.reservaSeleccionada.set(null);
+    this.errorValoracion.set('');
+  }
+
+  seleccionarPuntuacion(puntuacion: number): void {
+    this.puntuacionSeleccionada.set(puntuacion);
+    if (this.errorValoracion()) {
+      this.errorValoracion.set('');
+    }
+  }
+
+  getTextoPuntuacion(puntuacion: number): string {
+    switch (puntuacion) {
+      case 1:
+        return 'Muy mejorable';
+      case 2:
+        return 'Podría mejorar';
+      case 3:
+        return 'Bien';
+      case 4:
+        return 'Muy bien';
+      case 5:
+        return 'Excelente';
+      default:
+        return 'Selecciona de 1 a 5 estrellas';
+    }
+  }
+
+  toggleEtiqueta(etiqueta: string): void {
+    this.etiquetasSeleccionadas.update((prev) =>
+      prev.includes(etiqueta) ? prev.filter((item) => item !== etiqueta) : [...prev, etiqueta]
+    );
+  }
+
+  isEtiquetaSeleccionada(etiqueta: string): boolean {
+    return this.etiquetasSeleccionadas().includes(etiqueta);
+  }
+
+  onComentarioInput(event: Event): void {
+    const target = event.target as HTMLTextAreaElement | null;
+    this.comentarioValoracion.set(target?.value ?? '');
+  }
+
+  async enviarValoracion(): Promise<void> {
+    const reserva = this.reservaSeleccionada();
+    if (!reserva || this.enviandoValoracion()) {
+      return;
+    }
+
+    const puntuacion = this.puntuacionSeleccionada();
+    if (puntuacion < 1 || puntuacion > 5) {
+      this.errorValoracion.set('Selecciona una puntuación de 1 a 5 estrellas.');
+      return;
+    }
+
+    const comentario = this.comentarioValoracion().trim();
+    if (comentario.length > 500) {
+      this.errorValoracion.set('El comentario no puede superar los 500 caracteres.');
+      return;
+    }
+
+    const payload: CrearValoracion = {
+      trayectoId: reserva.trayectoId,
+      puntuacion,
+      comentario: comentario || null,
+      tags: this.etiquetasSeleccionadas().join(',') || null,
+    };
+
+    this.enviandoValoracion.set(true);
+    this.errorValoracion.set('');
+
+    try {
+      const resena = await this._serviceValoraciones.crearValoracion(payload);
+      this.trayectosValorados.update((prev) => {
+        const next = new Set(prev);
+        next.add(resena?.trayectoId ?? reserva.trayectoId);
+        return next;
+      });
+      this.modalValoracionAbierto.set(false);
+      this.reservaSeleccionada.set(null);
+      this._toast.success('Gracias por valorar tu viaje.', 'Valoración enviada');
+    } catch (error: unknown) {
+      const msg =
+        error instanceof HttpErrorResponse && error.status === 400
+          ? 'No se pudo registrar la valoración. Comprueba que el viaje esté finalizado o que no lo hayas valorado antes.'
+          : extractApiErrorMessage(error, 'No se pudo enviar tu valoración. Inténtalo de nuevo.');
+      this.errorValoracion.set(msg);
+    } finally {
+      this.enviandoValoracion.set(false);
+    }
+  }
+
+  // --- PASAJEROS Y COLA (CONDUCTOR) ---
 
   async togglePasajeros(trayectoId: number): Promise<void> {
     if (this.expandedViajeId() === trayectoId) {
@@ -350,6 +554,8 @@ export class MiActividadComponent implements OnInit, OnDestroy {
   isLoadingPasajeros(trayectoId: number): boolean {
     return this.loadingPasajerosIds().has(trayectoId);
   }
+
+  // --- MODALES DE ACCIÓN (CANCELAR RESERVA / SALIR COLA / CANCELAR VIAJE) ---
 
   abrirModalCancelarReserva(item: MiReservaDto): void {
     if (item.idReserva == null) {
@@ -444,6 +650,8 @@ export class MiActividadComponent implements OnInit, OnDestroy {
     }
   }
 
+  // --- HELPERS VISUALES (ESTILO CLARO T-LLEVO) ---
+
   esReservaActiva(item: MiReservaDto): boolean {
     const estadoOk = item.estado === 'Confirmada' || item.estado === 'EnEspera';
     const trayectoOk = item.estadoTrayecto !== 'Finalizado' && item.estadoTrayecto !== 'Cancelado';
@@ -471,7 +679,7 @@ export class MiActividadComponent implements OnInit, OnDestroy {
   }
 
   getWhatsAppLink(telefono: string | null | undefined, origen: string, destino: string): string | null {
-    return buildWhatsAppUrl(telefono, `Hola, te escribo por el trayecto ${origen} → ${destino} en RutaTech.`);
+    return buildWhatsAppUrl(telefono, `Hola, te escribo por el trayecto ${origen} → ${destino} en T-Llevo.`);
   }
 
   formatFecha(fechaIso: string): string {
@@ -486,12 +694,62 @@ export class MiActividadComponent implements OnInit, OnDestroy {
     return getTurnoLabel(turno);
   }
 
-  getEstadoTrayectoInfo(estado: string, plazasDisponibles?: number): { label: string; classes: string } {
-    return getEstadoBadge(estado, plazasDisponibles);
+  getEstadoTrayectoInfo(
+    estado: string,
+    plazasDisponibles?: number
+  ): { label: string; classes: string } {
+    if (estado === 'Cancelado') {
+      return {
+        label: 'Cancelado',
+        classes: 'bg-rose-50 border-rose-200 text-[#c81e1e]',
+      };
+    }
+    if (estado === 'Finalizado') {
+      return {
+        label: 'Finalizado',
+        classes: 'bg-neutral-100 border-neutral-200 text-neutral-600',
+      };
+    }
+    if (estado === 'Completo' || plazasDisponibles === 0) {
+      return {
+        label: 'Completo',
+        classes: 'bg-amber-50 border-amber-200 text-amber-800',
+      };
+    }
+    return {
+      label: 'Activo',
+      classes: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+    };
   }
 
   getEstadoReservaInfo(estado: string): { label: string; classes: string } {
-    return getReservaEstadoBadge(estado);
+    switch (estado) {
+      case 'Confirmada':
+        return {
+          label: 'Confirmada',
+          classes: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+        };
+      case 'EnEspera':
+        return {
+          label: 'En espera',
+          classes: 'bg-amber-50 border-amber-200 text-amber-800',
+        };
+      case 'Promocionado':
+        return {
+          label: 'Promocionado',
+          classes: 'bg-neutral-900 border-neutral-900 text-white',
+        };
+      case 'Cancelada':
+        return {
+          label: 'Cancelada',
+          classes: 'bg-rose-50 border-rose-200 text-[#c81e1e]',
+        };
+      default:
+        return {
+          label: estado,
+          classes: 'bg-neutral-100 border-neutral-200 text-neutral-700',
+        };
+    }
   }
 
   getDiasBadges(diasSemana: string | null): string[] {
