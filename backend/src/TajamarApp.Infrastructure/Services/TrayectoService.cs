@@ -243,6 +243,24 @@ public class TrayectoService : ITrayectoService
             }
         }
 
+        var trayectoIds = trayectos.Select(t => t.Id).ToList();
+        var trayectosConSos = trayectoIds.Count == 0
+            ? new HashSet<int>()
+            : (await _context.ReservasTrayecto
+                .AsNoTracking()
+                .Where(r => trayectoIds.Contains(r.TrayectoId)
+                    && r.Estado == "Confirmada"
+                    && _context.AlertasSos.Any(a => a.ReservaId == r.Id))
+                .Select(r => r.TrayectoId)
+                .Distinct()
+                .ToListAsync())
+                .ToHashSet();
+
+        foreach (var t in trayectos)
+        {
+            t.TieneRescateSOS = trayectosConSos.Contains(t.Id);
+        }
+
         return trayectos;
     }
 

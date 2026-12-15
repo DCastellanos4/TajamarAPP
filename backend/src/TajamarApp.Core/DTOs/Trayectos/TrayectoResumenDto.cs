@@ -19,4 +19,5 @@ public class TrayectoResumenDto
     public int? EventoId { get; set; }
     public decimal? ConductorPuntuacionMedia { get; set; }
     public int ConductorTotalResenas { get; set; }
+    public bool TieneRescateSOS { get; set; }
 }
