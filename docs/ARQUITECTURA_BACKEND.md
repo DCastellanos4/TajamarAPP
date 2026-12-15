@@ -301,3 +301,11 @@ Permite a la comunidad de Tajamar compartir gastos de viaje de manera justa y cu
 - **Rankings y Medallas (`Features/Rankings/Rankings.cs`):** Clasificación de conductores (mensual, zona horaria `Europe/Madrid`) y pasajeros sobre trayectos `Finalizado` reales (`ClaveDemo IS NULL`), más adjudicación automática de medallas (`SALVADOR_EXAMENES`, `PUNTUALIDAD_SUIZA`, `COCHE_ESCOBA`).
 - **Seeder Demo (`Features/Demo/DemoSeed.cs`):** Endpoint `POST /api/demo/seed` habilitado únicamente en `Development` bajo política `DemoAdmin` e idempotente mediante `sys.sp_getapplock` y `TRAYECTOS.ClaveDemo`.
 - **Migración SQL asociada:** [backend/sql/004-mario-sprint2.sql](../backend/sql/004-mario-sprint2.sql).
+
+---
+
+## 🐳 8. Despliegue con Docker y Túnel de Cloudflare
+
+Para desarrollo local y presentación en VPS sin depender de cuotas externas, la solución incluye [backend/Dockerfile](../backend/Dockerfile) y [docker-compose.yml](../docker-compose.yml):
+- **Servicios:** `sqlserver` (`mcr.microsoft.com/mssql/server:2022-latest`, puerto `1433`, volumen `sql_data`), `db-init` (ejecuta `000-init-docker.sql`, `003-valoraciones-app.sql` y `004-mario-sprint2.sql` con `sqlcmd -b -I`), `api` (build multi-stage `.NET 10` en puerto `5050:8080`) y `cloudflared` (perfil `tunnel`, enruta tráfico externo a `http://api:8080`).
+- **Configuración por entorno:** `appsettings.Development.json` apunta al SQL Server local de Docker (`localhost,1433`), mientras que en Compose el contenedor `api` recibe `ConnectionStrings__AzureSqlServer` hacia `sqlserver,1433` y `Cors__AllowedOrigins` vía `CORS_ORIGINS`.
