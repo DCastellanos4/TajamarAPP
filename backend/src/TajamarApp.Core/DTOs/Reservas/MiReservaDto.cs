@@ -33,4 +33,5 @@ public class MiReservaDto
     public string? Coche { get; set; }                // "Marca Modelo"
     public string? ColorCoche { get; set; }
     public string? Matricula { get; set; }
+    public bool EsRescateSOS { get; set; }
 }
