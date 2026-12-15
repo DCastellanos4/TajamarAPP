@@ -141,7 +141,7 @@
               <span class="card-etiqueta">MOVILIDAD</span>
               <h2>Mi vehículo</h2>
             </div>
-            <span class="card-icono">🚗</span>
+            <span class="card-icono">🚙</span>
           </div>
 
           <div class="datos-grid">
@@ -175,6 +175,124 @@
 
         </article>
 
+        <!-- VITRINA DE MEDALLAS -->
+        <section
+          *ngIf="perfilCompletado"
+          class="vitrina-medallas">
+
+          <div class="medallas-cabecera">
+            <div>
+              <span class="card-etiqueta">TUS LOGROS</span>
+              <h2>Vitrina de medallas</h2>
+              <p>
+                Tus retos y logros como parte de la comunidad RutaTech.
+              </p>
+            </div>
+
+            <div class="medallas-contador">
+              <strong>{{ medallasConseguidasCount }}/{{ medallas.length }}</strong>
+              <span>conseguidas</span>
+            </div>
+          </div>
+
+          <div *ngIf="cargandoMedallas" class="estado-medallas">
+            <span class="spinner"></span>
+            <p>Buscando tus logros...</p>
+          </div>
+
+          <div *ngIf="errorMedallas" class="mensaje-error">
+            {{ errorMedallas }}
+
+            <button
+              type="button"
+              class="btn-reintentar-medallas"
+              (click)="cargarMedallas()">
+              Volver a intentarlo
+            </button>
+          </div>
+
+          <div
+            *ngIf="!cargandoMedallas && !errorMedallas && medallas.length > 0"
+            class="medallas-grid">
+
+            <article
+              *ngFor="let medalla of medallas"
+              class="medalla-card"
+              [class.conseguida]="medalla.conseguida"
+              [ngClass]="getMedallaAccentClass(medalla.codigo)">
+
+              <div class="medalla-cabecera-card">
+
+                <div
+                  class="medalla-icono"
+                  [ngClass]="getMedallaIconBgClass(medalla.codigo)">
+
+                  <span *ngIf="medalla.codigo === 'SALVADOR_EXAMENES'">🛟</span>
+                  <span *ngIf="medalla.codigo === 'PUNTUALIDAD_SUIZA'">⏱️</span>
+                  <span *ngIf="medalla.codigo === 'COCHE_ESCOBA'">🚗</span>
+                  <span
+                    *ngIf="
+                      medalla.codigo !== 'SALVADOR_EXAMENES' &&
+                      medalla.codigo !== 'PUNTUALIDAD_SUIZA' &&
+                      medalla.codigo !== 'COCHE_ESCOBA'
+                    ">
+                    🏅
+                  </span>
+
+                </div>
+
+                <span
+                  class="medalla-estado"
+                  [class.desbloqueada]="medalla.conseguida">
+                  {{ medalla.conseguida ? 'Conseguida' : 'Bloqueada' }}
+                </span>
+
+              </div>
+
+              <h3>{{ medalla.nombre }}</h3>
+
+              <p class="medalla-descripcion">
+                {{ getMedallaDescripcion(medalla.codigo) }}
+              </p>
+
+              <div class="medalla-progreso">
+
+                <div class="medalla-progreso-texto">
+                  <span>Progreso</span>
+                  <strong>
+                    {{ medalla.progreso }}/{{ medalla.objetivo }}
+                  </strong>
+                </div>
+
+                <div class="medalla-barra-fondo">
+                  <div
+                    class="medalla-barra-relleno"
+                    [style.width.%]="getMedallaProgresoPct(medalla)">
+                  </div>
+                </div>
+
+              </div>
+
+              <p
+                *ngIf="medalla.conseguida && medalla.otorgadaUtc"
+                class="medalla-fecha">
+                Desbloqueada el {{ formatFechaMedalla(medalla.otorgadaUtc) }}
+              </p>
+
+            </article>
+
+          </div>
+
+          <div
+            *ngIf="!cargandoMedallas && !errorMedallas && medallas.length === 0"
+            class="mensaje-vacio">
+            <span>🏅</span>
+            <h3>Todavía no hay medallas</h3>
+            <p>¡Completa retos para empezar a conseguir tus logros!</p>
+          </div>
+
+        </section>
+
       </ng-container>
 
       <!-- FORMULARIO DE EDICIÓN -->
@@ -187,7 +305,7 @@
             <span class="card-etiqueta">PERSONALIZA TU ESPACIO</span>
             <h2>{{ perfilCompletado ? 'Editar mi perfil' : 'Completa tu perfil' }}</h2>
           </div>
-          <span class="card-icono">✨</span>
+          <span class="card-icono">✏️</span>
         </div>
 
         <p class="formulario-descripcion">
@@ -352,7 +470,7 @@
               <span
                 *ngFor="let estrella of [1, 2, 3, 4, 5]"
                 [class.activa]="estrella <= obtenerEstrellasMedias()">
-                ★
+                ⭐
               </span>
             </div>
 
@@ -368,7 +486,7 @@
               class="fila-estrellas"
               *ngFor="let estrella of estrellas">
 
-              <span>{{ estrella }} ★</span>
+              <span>{{ estrella }} ⭐</span>
 
               <div class="barra-fondo">
                 <div
@@ -427,7 +545,7 @@
                 <span
                   *ngFor="let estrella of [1, 2, 3, 4, 5]"
                   [class.activa]="estrella <= resena.puntuacion">
-                  ★
+                  ⭐
                 </span>
               </div>
 

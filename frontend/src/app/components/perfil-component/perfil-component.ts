@@ -2,9 +2,14 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/perfil';
 import { ValoracionesService } from '../../services/valoraciones';
+import { RankingService } from '../../services/ranking';
 import { UsuarioSesion } from '../../models/usuarioSession';
 import { PerfilApp, PerfilMeResponse } from '../../models/perfil';
 import { ResumenResenasConductor } from '../../models/resumen-resenas';
+import {
+  MedallaDto,
+  MEDALLA_DESCRIPCIONES
+} from '../../models/ranking';
 
 @Component({
   selector: 'app-perfil-component',
@@ -33,12 +38,37 @@ export class PerfilComponent implements OnInit {
   public cargandoOpiniones = false;
   public errorOpiniones = '';
 
+  // MEDALLAS
+
+  public medallas: MedallaDto[] = [];
+  public cargandoMedallas = false;
+  public errorMedallas = '';
+
+  private readonly catalogoMedallas: Omit<
+    MedallaDto,
+    'conseguida' | 'progreso' | 'objetivo' | 'otorgadaUtc'
+  >[] = [
+    {
+      codigo: 'SALVADOR_EXAMENES',
+      nombre: 'Salvador de Exámenes'
+    },
+    {
+      codigo: 'PUNTUALIDAD_SUIZA',
+      nombre: 'Puntualidad Suiza'
+    },
+    {
+      codigo: 'COCHE_ESCOBA',
+      nombre: 'Coche Escoba'
+    }
+  ];
+
   public readonly estrellas = [5, 4, 3, 2, 1];
 
   constructor(
     private authService: ServiceAuth,
     private perfilService: ServicePerfil,
     private valoracionesService: ValoracionesService,
+    private rankingService: RankingService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -83,6 +113,10 @@ export class PerfilComponent implements OnInit {
         this.cargarOpiniones(respuesta.usuario.idUsuario);
       }
 
+      if (respuesta.perfilCompletado) {
+        void this.cargarMedallas();
+      }
+
     } catch (error) {
       console.error('Error al cargar el perfil:', error);
       this.errorPerfil =
@@ -113,6 +147,136 @@ export class PerfilComponent implements OnInit {
           this.cdr.detectChanges();
         }
       });
+  }
+
+  // MEDALLAS
+
+  async cargarMedallas(): Promise<void> {
+    this.cargandoMedallas = true;
+    this.errorMedallas = '';
+
+    try {
+      const respuesta = await this.rankingService.getMisMedallas();
+
+      // El backend solo devuelve las medallas conseguidas.
+      // Creamos un mapa para identificarlas por su código.
+      const medallasObtenidas = Array.isArray(respuesta)
+        ? respuesta
+        : [];
+
+      const obtenidasPorCodigo = new Map(
+        medallasObtenidas.map(medalla => [
+          medalla.codigo,
+          medalla
+        ])
+      );
+
+      // Completamos el catálogo con las medallas pendientes.
+      this.medallas = this.catalogoMedallas.map(medallaCatalogo => {
+        const obtenida = obtenidasPorCodigo.get(
+          medallaCatalogo.codigo
+        );
+
+        return {
+          ...medallaCatalogo,
+          conseguida: !!obtenida,
+          progreso: obtenida ? 1 : 0,
+          objetivo: 1,
+          otorgadaUtc: obtenida?.otorgadaUtc ?? null
+        };
+      });
+
+    } catch (error) {
+      console.error('Error al cargar las medallas:', error);
+      this.errorMedallas =
+        'No se han podido cargar tus medallas. Inténtalo de nuevo.';
+    } finally {
+      this.cargandoMedallas = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  get medallasConseguidasCount(): number {
+    return this.medallas.filter(
+      medalla => medalla.conseguida
+    ).length;
+  }
+
+  getMedallaDescripcion(codigo: string): string {
+    return (
+      MEDALLA_DESCRIPCIONES[codigo] ??
+      'Completa este reto como conductor en RutaTech para desbloquearla.'
+    );
+  }
+
+  getMedallaProgresoPct(medalla: MedallaDto): number {
+    if (medalla.conseguida) {
+      return 100;
+    }
+
+    if (!medalla.objetivo || medalla.objetivo <= 0) {
+      return 0;
+    }
+
+    return Math.min(
+      100,
+      Math.max(
+        0,
+        Math.round(
+          (medalla.progreso / medalla.objetivo) * 100
+        )
+      )
+    );
+  }
+
+  getMedallaAccentClass(codigo: string): string {
+    switch (codigo) {
+      case 'SALVADOR_EXAMENES':
+        return 'medalla-salvador';
+
+      case 'PUNTUALIDAD_SUIZA':
+        return 'medalla-puntualidad';
+
+      case 'COCHE_ESCOBA':
+        return 'medalla-escoba';
+
+      default:
+        return 'medalla-default';
+    }
+  }
+
+  getMedallaIconBgClass(codigo: string): string {
+    switch (codigo) {
+      case 'SALVADOR_EXAMENES':
+        return 'icono-salvador';
+
+      case 'PUNTUALIDAD_SUIZA':
+        return 'icono-puntualidad';
+
+      case 'COCHE_ESCOBA':
+        return 'icono-escoba';
+
+      default:
+        return 'icono-default';
+    }
+  }
+
+  formatFechaMedalla(isoString: string | null): string {
+    if (!isoString) {
+      return '';
+    }
+
+    const fecha = new Date(isoString);
+
+    if (Number.isNaN(fecha.getTime())) {
+      return '';
+    }
+
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(fecha);
   }
 
   abrirEdicion(): void {
@@ -179,6 +343,8 @@ export class PerfilComponent implements OnInit {
         this.resumenResenas = null;
       }
 
+      void this.cargarMedallas();
+
     } catch (error) {
       console.error('Error al guardar el perfil:', error);
       this.errorPerfil =
@@ -204,7 +370,9 @@ export class PerfilComponent implements OnInit {
     const cantidad =
       this.resumenResenas.desgloseEstrellas[estrellas] || 0;
 
-    return (cantidad / this.resumenResenas.totalResenas) * 100;
+    return (
+      cantidad / this.resumenResenas.totalResenas
+    ) * 100;
   }
 
   obtenerEstrellasMedias(): number {

@@ -57,6 +57,20 @@
           </a>
         </li>
 
+        <!-- Ranking público -->
+        <li>
+          <a
+            [routerLink]="['/ranking']"
+            routerLinkActive="!text-white bg-slate-800/90 border-slate-700/70 shadow-sm"
+            class="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-transparent text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/40 transition-all whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 4h10v8a5 5 0 01-10 0V4zM12 17v4M8 21h8M7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3" />
+            </svg>
+            <span>Ranking</span>
+          </a>
+        </li>
+
         @if (logged()) {
           <li>
             <a

@@ -20,6 +20,7 @@ import { EventosComponent } from './components/eventos-component/eventos-compone
 import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
 import { AlertaSosModal } from './components/alerta-sos-modal/alerta-sos-modal';
 import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
+import { RankingComponent } from './components/ranking-component/ranking-component';
 
 @NgModule({
   declarations: [
@@ -37,6 +38,7 @@ import { AlertasSosComponent } from './components/alertas-sos-component/alertas-
     EventoDetalleComponent,
     AlertaSosModal,
     AlertasSosComponent,
+    RankingComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, FormsModule],
   providers: [

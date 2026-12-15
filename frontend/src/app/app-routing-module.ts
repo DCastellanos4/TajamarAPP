@@ -12,47 +12,51 @@ import { CrearTrayectosComponent } from './components/crear-trayectos-component/
 import { EventosComponent } from './components/eventos-component/eventos-component';
 import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
 import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
+import { RankingComponent } from './components/ranking-component/ranking-component';
 
 const routes: Routes = [
-  { path: "", component: HomeComponent },
-  { path: "login", component: LoginComponent },
-  { path: "trayectos", component: TrayectosComponent },
-  { path: "crear-usuario", component: CrearUsuarioComponent },
-  { path: "eventos", component: EventosComponent },
+  { path: '', component: HomeComponent },
+  { path: 'login', component: LoginComponent },
+  { path: 'trayectos', component: TrayectosComponent },
+  { path: 'crear-usuario', component: CrearUsuarioComponent },
+  { path: 'eventos', component: EventosComponent },
+
+  // Ranking público
+  { path: 'ranking', component: RankingComponent },
 
   {
-    path: "mi-actividad",
+    path: 'mi-actividad',
     component: MiActividadComponent,
     canActivate: [AuthGuard]
   },
   {
-    path: "perfil",
+    path: 'perfil',
     component: PerfilComponent,
     canActivate: [AuthGuard]
   },
   {
-    path: "crear-evento",
+    path: 'crear-evento',
     component: CrearEventoComponent,
     canActivate: [AuthGuard]
   },
   {
-    path: "crear-trayecto",
+    path: 'crear-trayecto',
     component: CrearTrayectosComponent,
     canActivate: [AuthGuard]
   },
   {
-    path: "alertas-sos",
+    path: 'alertas-sos',
     component: AlertasSosComponent,
     canActivate: [AuthGuard]
   },
   {
     path: 'eventos/:id',
     component: EventoDetalleComponent
-  },
+  }
 ];
 
 @NgModule({
   imports: [RouterModule.forRoot(routes)],
   exports: [RouterModule]
 })
-export class AppRoutingModule { }
+export class AppRoutingModule {}
