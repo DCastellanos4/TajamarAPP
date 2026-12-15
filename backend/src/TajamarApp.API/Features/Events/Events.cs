@@ -17,9 +17,9 @@ public static class Events
         routes.MapGet("", List);
         routes.MapGet("/{id:int}", Detail).WithName("DetalleEvento");
         routes.MapPost("", (EventInput input, HttpContext http, Database db, TimeProvider clock, CancellationToken ct) =>
-            Save(null, input, http, db, clock, ct)).RequireAuthorization("GestionEventos");
+            Save(null, input, http, db, clock, ct)).RequireAuthorization();
         routes.MapPut("/{id:int}", (int id, EventInput input, HttpContext http, Database db, TimeProvider clock,
-            CancellationToken ct) => Save(id, input, http, db, clock, ct)).RequireAuthorization("GestionEventos");
+            CancellationToken ct) => Save(id, input, http, db, clock, ct)).RequireAuthorization();
         routes.MapPost("/{id:int}/asistir", Register).RequireAuthorization();
         routes.MapDelete("/{id:int}/asistir", Cancel).RequireAuthorization();
     }
