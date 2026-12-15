@@ -28,4 +28,6 @@ export interface MiReserva {
   coche: string | null;
   colorCoche: string | null;
   matricula: string | null;
+
+  esRescateSOS: boolean;
 }

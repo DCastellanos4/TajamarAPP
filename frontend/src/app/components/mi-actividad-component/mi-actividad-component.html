@@ -44,6 +44,10 @@
           <span class="estado-badge">{{ viaje.estado }}</span>
         </div>
 
+        <div class="rescate-sos-contenedor" *ngIf="viaje.tieneRescateSOS">
+          <span class="rescate-sos">SOS · Rescate</span>
+        </div>
+
         <div class="ruta">
           <div class="ruta-punto">
             <span class="punto"></span>
@@ -66,7 +70,7 @@
 
         <div class="card-datos">
           <span>📅 {{ viaje.fechaHoraSalida | date:'dd/MM/yyyy HH:mm' }}</span>
-          <span>💺 {{ viaje.plazasDisponibles }} de {{ viaje.plazasTotales }} plazas libres</span>
+          <span>🪑 {{ viaje.plazasDisponibles }} de {{ viaje.plazasTotales }} plazas libres</span>
         </div>
 
         <div class="card-extra">
@@ -103,7 +107,7 @@
     <div
       *ngIf="!cargandoReservas && !errorReservas && misReservas.length === 0"
       class="mensaje-vacio">
-      <span class="vacio-icono">🎟️</span>
+      <span class="vacio-icono">🎉</span>
       <h3>Aún no tienes reservas</h3>
       <p>Cuando reserves un trayecto o entres en una lista de espera, aparecerá aquí.</p>
     </div>
@@ -127,6 +131,10 @@
             }">
             {{ reserva.estado }}
           </span>
+        </div>
+
+        <div class="rescate-sos-contenedor" *ngIf="reserva.esRescateSOS">
+          <span class="rescate-sos">SOS · Rescate</span>
         </div>
 
         <div class="ruta">

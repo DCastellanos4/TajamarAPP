@@ -694,3 +694,25 @@
     padding: 25px 16px;
   }
 }
+
+/* DISTINTIVO DE RESCATE SOS */
+
+.rescate-sos-contenedor {
+  display: flex;
+  align-items: center;
+  margin-top: -14px;
+  margin-bottom: 22px;
+}
+
+.rescate-sos {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 11px;
+  border: 1px solid #713b4a;
+  border-radius: 9px;
+  background: #44252c;
+  color: #fca5a5;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
