@@ -1,0 +1,202 @@
+<section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-xl p-6 space-y-5">
+  <div class="flex items-center justify-between gap-2">
+    <h2 class="text-base font-bold text-white flex items-center gap-2">
+      <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span>Costes transparentes y Bizum</span>
+    </h2>
+  </div>
+
+  @if (estimacionCoste(); as coste) {
+    <!-- Bloque protagonista de aportación -->
+    <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-indigo-500/12 via-slate-900/85 to-purple-500/12 border border-indigo-500/30 space-y-3">
+      <div class="space-y-1">
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-300">
+          Aportación estimada · Gasolina
+        </p>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span class="text-3xl font-extrabold tracking-tight text-white">
+            {{ importeFormateado() }}
+          </span>
+          <span class="text-sm font-medium text-slate-400">/ persona</span>
+        </div>
+        <p class="text-xs text-slate-300">
+          Reparto actual entre {{ personasReparto() }} {{ personasReparto() === 1 ? 'persona' : 'personas' }} ·
+          {{ distanciaFormateada() }} km ({{ totalFormateado() }} total)
+        </p>
+      </div>
+
+      @if (escenarioCocheLleno(); as lleno) {
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-medium text-indigo-200">
+          <svg class="w-4 h-4 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+          </svg>
+          <span>
+            Baja hasta <strong class="font-bold text-white">{{ lleno.importe }}</strong> si se llenan las {{ lleno.plazas }} plazas
+          </span>
+        </div>
+      }
+
+      @if (mostrarBloqueBizum()) {
+        <div class="pt-1">
+          @if (tieneTelefonoBizum()) {
+            <button
+              type="button"
+              (click)="abrirPagoBizum()"
+              class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 active:scale-[0.99] text-white text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-all cursor-pointer"
+            >
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              <span>Pagar con Bizum</span>
+            </button>
+          } @else {
+            <p class="px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-xs text-slate-400">
+              El conductor aún no ha facilitado un número para Bizum.
+            </p>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Refuerzo positivo secundario (menor peso visual) -->
+    <div class="grid grid-cols-2 gap-3 text-sm">
+      <div class="p-3.5 rounded-2xl bg-slate-900/40 border border-slate-800/80">
+        <p class="text-[11px] text-slate-400 uppercase tracking-wider">Ahorro vs. taxi</p>
+        <p class="text-sm font-semibold text-emerald-300/90 mt-0.5">
+          {{ ahorroTaxiFormateado() }}
+        </p>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-slate-900/40 border border-slate-800/80">
+        <p class="text-[11px] text-slate-400 uppercase tracking-wider">CO₂ ahorrado</p>
+        <p class="text-sm font-semibold text-emerald-300/90 mt-0.5">
+          {{ co2Formateado() }} kg
+        </p>
+      </div>
+    </div>
+  } @else {
+    <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-sm text-slate-400">
+      No hay estimación de coste disponible para este trayecto.
+    </div>
+  }
+</section>
+
+<!-- Modal rápido de Bizum -->
+@if (modalAbierto() && estimacionCoste()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    (click)="cerrarModal()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="bizum-modal-title"
+  >
+    <div
+      class="w-full max-w-md rounded-3xl bg-[#111827] border border-slate-800 shadow-2xl p-6 space-y-5 text-white"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Cabecera -->
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">
+            Envío rápido por Bizum
+          </span>
+          <h3 id="bizum-modal-title" class="text-lg font-extrabold text-white mt-0.5">
+            {{ conductorNombre().trim() || 'Conductor del trayecto' }}
+          </h3>
+        </div>
+        <button
+          type="button"
+          (click)="cerrarModal()"
+          aria-label="Cerrar modal de Bizum"
+          class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Importe protagonista fácil de memorizar -->
+      <div class="p-4 rounded-2xl bg-slate-900/85 border border-indigo-500/30 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-400">Importe sugerido</p>
+          <p class="text-3xl font-extrabold tracking-tight text-white mt-0.5">
+            {{ importeFormateado() }}
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="copiarCampo('importe')"
+          class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer shrink-0"
+        >
+          {{ campoCopiado() === 'importe' ? '✓ Copiado' : 'Copiar importe' }}
+        </button>
+      </div>
+
+      @if (avisoCambioImporte(); as aviso) {
+        <div class="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-xs font-medium text-amber-200 flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>{{ aviso }}</span>
+        </div>
+      }
+
+      <!-- Teléfono con estado copiado integrado -->
+      <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs uppercase tracking-wider text-slate-400">Teléfono Bizum</span>
+          @if (telefonoCopiadoInicial()) {
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
+              ✓ Teléfono copiado al portapapeles
+            </span>
+          }
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <span class="text-lg font-mono font-bold text-white tracking-wide">
+            {{ telefonoLimpio() }}
+          </span>
+          <button
+            type="button"
+            (click)="copiarCampo('telefono')"
+            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer shrink-0"
+          >
+            {{ campoCopiado() === 'telefono' ? '✓ Copiado' : 'Copiar' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Concepto corto -->
+      <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Concepto</p>
+          <p class="text-sm font-semibold text-slate-100 truncate mt-0.5">
+            {{ conceptoCorto() }}
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="copiarCampo('concepto')"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition-colors cursor-pointer shrink-0"
+        >
+          {{ campoCopiado() === 'concepto' ? '✓ Copiado' : 'Copiar concepto' }}
+        </button>
+      </div>
+
+      <!-- Guía ultra breve en 2 pasos para móvil -->
+      <p class="text-xs text-slate-300 bg-slate-900/50 border border-slate-800/80 rounded-2xl px-4 py-3 leading-relaxed">
+        <strong class="text-white">1.</strong> Abre Bizum en tu banco y pega el teléfono ·
+        <strong class="text-white">2.</strong> Introduce el importe y el concepto
+      </p>
+
+      <button
+        type="button"
+        (click)="cerrarModal()"
+        class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition-colors cursor-pointer"
+      >
+        Listo
+      </button>
+    </div>
+  </div>
+}

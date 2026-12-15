@@ -10,6 +10,7 @@ import { ServiceAuth } from '../../services/service.auth';
 import { ServiceReservas } from '../../services/service.reservas';
 import { ServiceTrayectos } from '../../services/service.trayectos';
 import { ConfirmModalComponent } from '../confirm-modal-component/confirm-modal-component';
+import { CosteBizumComponent } from '../coste-bizum-component/coste-bizum-component';
 import { TrayectoDetalleComponent } from './trayecto-detalle-component';
 
 describe('TrayectoDetalleComponent', () => {
@@ -92,7 +93,7 @@ describe('TrayectoDetalleComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [RouterModule.forRoot([])],
-      declarations: [TrayectoDetalleComponent, ConfirmModalComponent],
+      declarations: [TrayectoDetalleComponent, ConfirmModalComponent, CosteBizumComponent],
       providers: [
         { provide: ServiceTrayectos, useValue: mockService },
         { provide: ServiceReservas, useValue: mockReservasService },
@@ -112,31 +113,44 @@ describe('TrayectoDetalleComponent', () => {
     sessionStorage.clear();
   });
 
-  it('should hide telefonoBizum and owner actions when user is logged out', async () => {
+  it('should show transparent breakdown but hide Bizum button and phone when user is logged out or not confirmed', async () => {
     fixture = TestBed.createComponent(TrayectoDetalleComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Inicia sesión para ver el teléfono Bizum del conductor');
+    expect(text).toContain('Aportación estimada · Gasolina');
+    expect(text).toContain('0,45 €');
+    expect(text).not.toContain('Pagar con Bizum');
     expect(text).not.toContain('611223344');
     expect(component.esPropietario()).toBe(false);
   });
 
-  it('should show telefonoBizum and delete via custom modal for owner', async () => {
+  it('should show Bizum button only for confirmed passenger and allow owner deletion via modal', async () => {
     authService.logged.set(true);
     authService.currentUser.set(
-      new UsuarioSesion(212, 'David', 'Castellanos', 'david@tajamar365.com', '', 'Alumno')
+      new UsuarioSesion(206, 'Harry', 'Floresca', 'harry@tajamar365.com', '', 'Alumno')
     );
+    mockReservasService.getMisReservas.mockResolvedValue([
+      { idReserva: 55, trayectoId: 10, estado: 'Confirmada' },
+    ]);
 
     fixture = TestBed.createComponent(TrayectoDetalleComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.textContent).toContain('Pagar con Bizum');
+
+    // Cambiar a propietario: oculta Bizum y muestra acciones de propietario
+    authService.currentUser.set(
+      new UsuarioSesion(212, 'David', 'Castellanos', 'david@tajamar365.com', '', 'Alumno')
+    );
+    fixture.detectChanges();
+
     expect(component.esPropietario()).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('611223344');
+    expect(fixture.nativeElement.textContent).not.toContain('Pagar con Bizum');
 
     const navSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const toastSpy = vi.spyOn(toastService, 'success');

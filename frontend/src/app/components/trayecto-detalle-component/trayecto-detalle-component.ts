@@ -203,6 +203,9 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
         const rawId = notificacion.datos['trayectoId'];
         const id = typeof rawId === 'number' ? rawId : Number(rawId);
         if (id === this.trayectoId()) {
+          this.trayecto.update((actual) =>
+            actual ? { ...actual, plazasDisponibles: 0, estado: 'Cancelado' } : actual
+          );
           void this.refrescarEstado(id);
         }
       });

@@ -295,74 +295,15 @@
           </div>
         </section>
 
-        <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-xl p-6 space-y-5">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>Estimación de coste y Bizum</span>
-          </h2>
-
-          @if (t.estimacionCoste; as coste) {
-            <div class="grid grid-cols-2 gap-3 text-sm">
-              <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-                <p class="text-xs text-slate-400 uppercase tracking-wider">Aportación por plaza</p>
-                <p class="text-xl font-extrabold text-indigo-300 mt-0.5">
-                  {{ coste.costePorPlaza | number: '1.2-2' }} €
-                </p>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-                <p class="text-xs text-slate-400 uppercase tracking-wider">Distancia / Total</p>
-                <p class="text-white font-semibold mt-0.5">
-                  {{ coste.distanciaKm | number: '1.1-1' }} km · {{ coste.costeTotalTrayecto | number: '1.2-2' }} €
-                </p>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
-                <p class="text-xs text-emerald-300/80 uppercase tracking-wider">Ahorro vs. taxi</p>
-                <p class="text-emerald-300 font-bold mt-0.5">
-                  {{ coste.ahorroEstimadoVsTaxi | number: '1.2-2' }} €
-                </p>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
-                <p class="text-xs text-emerald-300/80 uppercase tracking-wider">CO₂ ahorrado</p>
-                <p class="text-emerald-300 font-bold mt-0.5">
-                  {{ coste.co2AhorradoKg | number: '1.2-2' }} kg
-                </p>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2 text-sm">
-              <div>
-                <p class="text-xs text-slate-400 uppercase tracking-wider">Concepto sugerido Bizum</p>
-                <p class="text-slate-100 font-medium mt-0.5">{{ coste.conceptoBizum || 'No disponible' }}</p>
-              </div>
-
-              <div class="pt-2 border-t border-slate-800/80">
-                <p class="text-xs text-slate-400 uppercase tracking-wider">Teléfono Bizum</p>
-                @if (logged()) {
-                  <p class="text-white font-mono font-semibold mt-0.5">
-                    {{ coste.telefonoBizum || 'El conductor no ha facilitado teléfono' }}
-                  </p>
-                } @else {
-                  <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-                    <span>Inicia sesión para ver el teléfono Bizum del conductor.</span>
-                    <a
-                      [routerLink]="['/login']"
-                      [queryParams]="{ returnUrl: currentUrl() }"
-                      class="text-indigo-400 hover:text-indigo-300 font-semibold"
-                    >
-                      Iniciar sesión
-                    </a>
-                  </div>
-                }
-              </div>
-            </div>
-          } @else {
-            <div class="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-sm text-slate-400">
-              No hay estimación de coste disponible para este trayecto.
-            </div>
-          }
-        </section>
+        <app-coste-bizum-component
+          [estimacionCoste]="t.estimacionCoste"
+          [estadoTrayecto]="t.estado"
+          [plazasTotales]="t.plazasTotales"
+          [puedePagarBizum]="estaConfirmado() && !esPropietario()"
+          [conductorNombre]="t.conductor.nombre + ' ' + t.conductor.apellidos"
+          [destino]="t.destino"
+          [fechaHoraSalida]="t.fechaHoraSalida"
+        ></app-coste-bizum-component>
       </div>
     }
 

@@ -20,6 +20,7 @@ import { ConfirmModalComponent } from './components/confirm-modal-component/conf
 import { ToastContainerComponent } from './components/toast-container-component/toast-container-component';
 import { EventoSelectorComponent } from './components/evento-selector-component/evento-selector-component';
 import { RankingComponent } from './components/ranking-component/ranking-component';
+import { CosteBizumComponent } from './components/coste-bizum-component/coste-bizum-component';
 
 @NgModule({
   declarations: [
@@ -37,6 +38,7 @@ import { RankingComponent } from './components/ranking-component/ranking-compone
     ToastContainerComponent,
     EventoSelectorComponent,
     RankingComponent,
+    CosteBizumComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, ReactiveFormsModule],
   providers: [

@@ -21,6 +21,8 @@ const MODALIDAD_LABELS = new Map<string, string>(
   MODALIDAD_OPCIONES.map((m) => [m.value.toLowerCase(), m.label])
 );
 
+const BIZUM_CONCEPTO_MAX_LENGTH = 35;
+
 export function extractApiErrorMessage(
   error: unknown,
   fallback: string,
@@ -258,4 +260,110 @@ export function getEventoFechaBadge(
   }).format(date);
 
   return { dia, mes, horaLine: weekday ? `${weekday}, ${hora}` : hora };
+}
+
+export function formatEurosEs(valor: number | null | undefined): string {
+  const num = typeof valor === 'number' && Number.isFinite(valor) ? valor : 0;
+  const formatted = new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(num);
+  return `${formatted} €`;
+}
+
+export function formatImporteBizumCopia(valor: number | null | undefined): string {
+  const num = typeof valor === 'number' && Number.isFinite(valor) ? valor : 0;
+  return new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+    useGrouping: false,
+  }).format(num);
+}
+
+export function normalizeTelefonoBizum(telefono: string | null | undefined): string {
+  if (!telefono?.trim()) {
+    return '';
+  }
+  return telefono.trim().replace(/\s+/g, '');
+}
+
+export function buildConceptoBizumCorto(
+  conceptoRaw: string | null | undefined,
+  destino?: string | null,
+  fechaHoraSalida?: string | null
+): string {
+  const limpio = conceptoRaw?.trim().replace(/\s+/g, ' ') ?? '';
+  if (limpio && limpio.length <= BIZUM_CONCEPTO_MAX_LENGTH) {
+    return limpio;
+  }
+
+  let fechaCorta = '';
+  if (fechaHoraSalida) {
+    const date = new Date(fechaHoraSalida);
+    if (!Number.isNaN(date.getTime())) {
+      const dia = new Intl.DateTimeFormat('es-ES', { day: '2-digit' }).format(date);
+      const mesRaw = new Intl.DateTimeFormat('es-ES', { month: 'short' })
+        .format(date)
+        .replace(/\./g, '')
+        .trim();
+      const mes = mesRaw ? mesRaw.charAt(0).toUpperCase() + mesRaw.slice(1).toLowerCase() : '';
+      fechaCorta = `${dia}${mes}`;
+    }
+  }
+
+  const lugarBase = (destino?.trim() || limpio.replace(/^TajamarApp\s*/i, '') || 'Tajamar')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const sufijoFecha = fechaCorta ? ` ${fechaCorta}` : '';
+  const maxLugarLen = Math.max(6, BIZUM_CONCEPTO_MAX_LENGTH - 'T-Llevo '.length - sufijoFecha.length);
+  const lugarAcotado = lugarBase.slice(0, maxLugarLen).trim();
+
+  return `T-Llevo ${lugarAcotado}${sufijoFecha}`.slice(0, BIZUM_CONCEPTO_MAX_LENGTH).trim();
+}
+
+export async function copyTextToClipboard(texto: string): Promise<boolean> {
+  if (!texto) {
+    return false;
+  }
+
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch {
+      // Continúa al fallback con textarea si el navegador bloquea Clipboard API
+    }
+  }
+
+  if (typeof document === 'undefined') {
+    return false;
+  }
+
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = texto;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export function formatNumeroEs(
+  valor: number | null | undefined,
+  decimales = 1
+): string {
+  const num = typeof valor === 'number' && Number.isFinite(valor) ? valor : 0;
+  return new Intl.NumberFormat('es-ES', {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+  }).format(num);
 }
