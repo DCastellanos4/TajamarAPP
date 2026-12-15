@@ -1,0 +1,69 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: tajamar-sql
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Tajamar2026!}"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: tajamar-db-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Tajamar2026!}"
+    volumes:
+      - ./backend/sql:/sql:ro
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P "$${MSSQL_SA_PASSWORD}" -C -b -I -i /sql/000-init-docker.sql
+        /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P "$${MSSQL_SA_PASSWORD}" -d AZURETAJAMAR -C -b -I -i /sql/003-valoraciones-app.sql
+        sed '1s/^\xef\xbb\xbf//' /sql/004-mario-sprint2.sql | /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P "$${MSSQL_SA_PASSWORD}" -d AZURETAJAMAR -C -b -I
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tajamar-api
+    restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: "${ASPNETCORE_ENVIRONMENT:-Development}"
+      ConnectionStrings__AzureSqlServer: "Server=sqlserver,1433;Initial Catalog=AZURETAJAMAR;User ID=sa;Password=${SA_PASSWORD:-Tajamar2026!};MultipleActiveResultSets=False;Encrypt=False;TrustServerCertificate=True;Connection Timeout=30;"
+      JwtSettings__Secret: "${JWT_SECRET:-TajamarApp_SuperSecret_SecurityKey_2026_MCSD_David_Key_67890}"
+      Jwt__SigningKey: "${JWT_SECRET:-TajamarApp_SuperSecret_SecurityKey_2026_MCSD_David_Key_67890}"
+      Cors__AllowedOrigins: "${CORS_ORIGINS:-http://localhost:4200}"
+    ports:
+      - "5050:8080"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: tajamar-tunnel
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    depends_on:
+      - api
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+
+volumes:
+  sql_data:

@@ -24,6 +24,7 @@ public class TajamarAppContext : DbContext
     public DbSet<ReservaTrayecto> ReservasTrayecto => Set<ReservaTrayecto>();
     public DbSet<ColaEspera> ColasEspera => Set<ColaEspera>();
     public DbSet<ValoracionApp> ValoracionesApp => Set<ValoracionApp>();
+    public DbSet<AlertaSos> AlertasSos => Set<AlertaSos>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -230,6 +231,13 @@ public class TajamarAppContext : DbContext
                 .HasForeignKey(d => d.PasajeroUsuarioId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_VALORACIONES_PASAJERO");
+        });
+
+        modelBuilder.Entity<AlertaSos>(entity =>
+        {
+            entity.ToTable("ALERTAS_SOS");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Zona).HasMaxLength(200);
         });
     }
 }

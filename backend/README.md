@@ -4,12 +4,21 @@
 - **David (Back)**
 - **Mario (Back)**
 
-## 🚀 Tecnologías
-- **Framework:** .NET 8 / 9 Web API
-- **ORM:** Entity Framework Core
-- **Base de Datos:** Microsoft SQL Server
-- **Autenticación:** JWT + Validación contra API de Paco (`apicharlasalumnostajamartesting`)
+## 🛠️ Tecnologías
+- **Framework:** .NET 10 Web API
+- **ORM / Datos:** Entity Framework Core + `Microsoft.Data.SqlClient`
+- **Base de Datos:** SQL Server 2022 (Docker local/VPS) / Azure SQL Server
+- **Autenticación:** JWT + compatibilidad con hash legacy de Tajamar (`12345`)
 - **Documentación:** Swagger / OpenAPI + Markdown
+
+## 🐳 Levantar con Docker
+Desde la raíz del repositorio (`TajamarAPP/`):
+```bash
+docker compose up -d --build
+```
+- Levanta `sqlserver` (`1433`), ejecuta `db-init` (`sql/000-init-docker.sql`, `003-valoraciones-app.sql`, `004-mario-sprint2.sql`) y expone la API en `http://localhost:5050` (`/swagger`).
+- En `appsettings.Development.json`, `ConnectionStrings:AzureSqlServer` apunta a `Server=localhost,1433;Initial Catalog=AZURETAJAMAR;...` para poder ejecutar también `dotnet run` en local contra el contenedor SQL Server.
+- Para desplegar en VPS con Cloudflare Tunnel (`http://api:8080`), usa `docker compose --profile tunnel up -d --build` con `CLOUDFLARE_TUNNEL_TOKEN` y `CORS_ORIGINS`.
 
 ## 📁 Estructura Recomendada
 ```
