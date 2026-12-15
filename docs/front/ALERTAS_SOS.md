@@ -145,6 +145,7 @@ La URL base se construye a partir de:
 `environment.apiPropia + 'api/alertas'`
 
 ### Endpoints utilizados
+
 | Operación | Método HTTP | Endpoint |
 |---|---|---|
 | Consultar alertas activas | GET | `/api/alertas/activas` |
@@ -235,8 +236,84 @@ frontend/src/app/
 - La interfaz contempla estados de carga y error para informar al usuario del resultado de las operaciones.
 - La disponibilidad de las alertas y la compatibilidad de los trayectos dependen de la información proporcionada por el backend.
 
----
+## 10. Gestión de fechas y zonas horarias
+Para que las alertas S.O.S. puedan reconocer correctamente los trayectos compatibles, es necesario que las fechas de salida y las horas límite se comparen utilizando una referencia horaria común.
 
+Durante las pruebas de integración se detectó una diferencia entre el tratamiento de las fechas de las alertas y el de los trayectos:
+
+- Las alertas S.O.S. almacenaban su hora límite en UTC.
+- Las fechas de salida de algunos trayectos se guardaban sin realizar la conversión correspondiente desde la hora local de Madrid.
+
+Esta diferencia provocaba que trayectos que deberían ser compatibles quedasen excluidos de las búsquedas.
+
+### Corrección aplicada en backend
+
+Se incorporó una normalización de `FechaHoraSalida` a UTC en `TrayectoService`, tanto al crear como al editar trayectos.
+
+La conversión contempla:
+
+- Fechas que ya están expresadas en UTC.
+- Fechas con zona horaria local.
+- Fechas sin información de zona horaria, que se interpretan como hora de `Europe/Madrid`.
+
+Además, en `TajamarAppContext` se configuró la lectura de `FechaHoraSalida` para identificar como UTC las fechas almacenadas en SQL Server.
+
+De esta forma, la comparación entre las horas límite de las alertas y las fechas de salida de los trayectos utiliza una referencia coherente.
+
+**Importante:** esta corrección pertenece al backend y se incorporó a la rama frontend mediante el commit `ff268b5`, procedente de la corrección desarrollada por David.
+
+## 11. Pruebas de funcionamiento
+Se realizaron pruebas de integración utilizando la API y SQL Server ejecutados mediante Docker.
+
+### Publicación y consulta de alertas
+- Se comprobó la publicación de una alerta S.O.S. indicando una zona de recogida y una hora límite.
+- Se verificó que la alerta aparecía en la pantalla de consulta.
+- Se comprobó la presentación de su estado, zona y fecha límite.
+
+### Compatibilidad de trayectos
+Se reprodujo el caso que había permitido detectar el problema de conversión horaria:
+
+| Dato | Valor de prueba |
+|---|---|
+| Zona de recogida | Vallecas |
+| Destino | Tajamar |
+| Fecha del trayecto | 16/12/2026 |
+| Hora de salida | 08:15 |
+| Hora límite de la alerta | 08:38 |
+
+Tras incorporar la corrección de UTC y reconstruir la API mediante Docker, se publicó un nuevo trayecto de prueba.
+
+**Resultado:** el sistema reconoció el trayecto como compatible y lo mostró en la alerta de Vallecas.
+
+### Confirmación del rescate
+Se pulsó el botón **Rescatar alerta** sobre el trayecto compatible.
+
+La API devolvió el mensaje:
+
+`¡Rescate confirmado! Se ha creado la reserva 1.`
+
+Se comprobó también:
+
+- La desaparición de la alerta de la lista de solicitudes activas.
+- La actualización de la información en «Mi actividad».
+- La identificación del trayecto como rescate S.O.S.
+- La actualización de las plazas disponibles.
+
+### Resultado final
+Las pruebas confirmaron el funcionamiento integrado del módulo:
+
+- Publicación de alertas.
+- Consulta de solicitudes activas.
+- Identificación de trayectos compatibles.
+- Comparación correcta de fechas tras la normalización a UTC.
+- Confirmación de rescates.
+- Creación de reservas.
+- Actualización de la información relacionada con el rescate.
+
+## 12. Información del módulo
 **Módulo:** Alertas S.O.S. y Rescate Express  
 **Tecnología:** Angular, TypeScript, RxJS y HttpClient  
 **Ruta de consulta:** `/alertas-sos`
+**Servicio frontend:** `AlertasService`
+**Persistencia:** SQL Server mediante backend .NET
+**Entorno de pruebas:** Docker Compose
