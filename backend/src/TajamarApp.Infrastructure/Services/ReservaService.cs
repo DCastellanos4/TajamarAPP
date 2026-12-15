@@ -39,6 +39,16 @@ public class ReservaService : IReservaService
             .Where(c => c.UsuarioTajamarId == idUsuario && c.Estado == "EnEspera")
             .ToListAsync();
 
+        var reservaIds = reservas.Select(r => r.Id).ToList();
+        var reservasSosIds = reservaIds.Count == 0
+            ? new HashSet<int>()
+            : (await _context.AlertasSos
+                .AsNoTracking()
+                .Where(a => a.ReservaId != null && reservaIds.Contains(a.ReservaId.Value))
+                .Select(a => a.ReservaId!.Value)
+                .ToListAsync())
+                .ToHashSet();
+
         var resultado = new List<MiReservaDto>();
 
         // Mapear reservas
@@ -78,7 +88,8 @@ public class ReservaService : IReservaService
                 ConductorTelefono = cond?.Telefono,
                 Coche = $"{cond?.MarcaCoche} {cond?.ModeloCoche}".Trim(),
                 ColorCoche = cond?.ColorCoche,
-                Matricula = cond?.Matricula
+                Matricula = cond?.Matricula,
+                EsRescateSOS = reservasSosIds.Contains(r.Id)
             });
         }
 
@@ -119,7 +130,8 @@ public class ReservaService : IReservaService
                 ConductorTelefono = cond?.Telefono,
                 Coche = $"{cond?.MarcaCoche} {cond?.ModeloCoche}".Trim(),
                 ColorCoche = cond?.ColorCoche,
-                Matricula = cond?.Matricula
+                Matricula = cond?.Matricula,
+                EsRescateSOS = false
             });
         }
 
