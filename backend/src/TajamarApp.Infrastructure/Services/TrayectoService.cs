@@ -23,6 +23,15 @@ public class TrayectoService : ITrayectoService
         _calculadoraGastosService = calculadoraGastosService;
     }
 
+    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
+
+    private static DateTime NormalizarAUtc(DateTime fechaHora) => fechaHora.Kind switch
+    {
+        DateTimeKind.Utc => fechaHora,
+        DateTimeKind.Local => fechaHora.ToUniversalTime(),
+        _ => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(fechaHora, DateTimeKind.Unspecified), Madrid)
+    };
+
     private async Task<(decimal? Media, int Total)> ObtenerRatingConductorAsync(int conductorPerfilId)
     {
         var valoraciones = await _context.ValoracionesApp
@@ -69,7 +78,7 @@ public class TrayectoService : ITrayectoService
             EventoId = dto.EventoId,
             Origen = dto.Origen.Trim(),
             Destino = string.IsNullOrWhiteSpace(dto.Destino) ? "Tajamar" : dto.Destino.Trim(),
-            FechaHoraSalida = dto.FechaHoraSalida,
+            FechaHoraSalida = NormalizarAUtc(dto.FechaHoraSalida),
             PlazasTotales = dto.PlazasTotales,
             PlazasDisponibles = dto.PlazasTotales,
             TipoTrayecto = dto.TipoTrayecto,
@@ -306,7 +315,7 @@ public class TrayectoService : ITrayectoService
 
         trayecto.Origen = dto.Origen.Trim();
         trayecto.Destino = dto.Destino.Trim();
-        trayecto.FechaHoraSalida = dto.FechaHoraSalida;
+        trayecto.FechaHoraSalida = NormalizarAUtc(dto.FechaHoraSalida);
         trayecto.PlazasTotales = dto.PlazasTotales;
         trayecto.PlazasDisponibles = dto.PlazasTotales - plazasReservadas;
         if (trayecto.Estado is "Activo" or "Completo")
