@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { NotificacionesService } from './services/notificaciones';
 
 @Component({
   selector: 'app-root',
@@ -8,4 +9,8 @@ import { Component, signal } from '@angular/core';
 })
 export class App {
   protected readonly title = signal('tajamarAPP');
+
+  constructor(
+    private notificaciones: NotificacionesService
+  ) {}
 }

@@ -317,3 +317,64 @@ Las pruebas confirmaron el funcionamiento integrado del módulo:
 **Servicio frontend:** `AlertasService`
 **Persistencia:** SQL Server mediante backend .NET
 **Entorno de pruebas:** Docker Compose
+
+## 13. Notificaciones S.O.S. en tiempo real mediante SignalR
+
+Se ha incorporado la recepción de notificaciones S.O.S. en tiempo real para los conductores que tienen trayectos compatibles con una solicitud de rescate.
+
+### Comunicación mediante SignalR
+
+La conexión se gestiona desde `NotificacionesService`, utilizando la biblioteca `@microsoft/signalr`.
+
+Características:
+
+- Conexión al Hub `/hubs/notificaciones`.
+- Autenticación mediante el token JWT almacenado en `sessionStorage`.
+- Conexión y desconexión según el estado de autenticación del usuario.
+- Reconexión automática si se interrumpe la conexión.
+- Recepción de los eventos `RecibirNotificacion` y `NuevaAlertaSos`.
+
+El servicio mantiene la última alerta recibida mediante la señal `alertaSos`, que permite actualizar la interfaz sin necesidad de recargar la página.
+
+### Aviso visual en la navegación
+
+`MenuComponent` recibe la señal `alertaSos` de `NotificacionesService` y muestra automáticamente una tarjeta de aviso debajo de la barra de navegación.
+
+La tarjeta presenta:
+
+- Identificación de la nueva solicitud mediante la etiqueta S.O.S.
+- Nombre del alumno que necesita ayuda.
+- Zona de recogida.
+- Hora límite, mostrada en la hora local del navegador.
+- Botón **Ver solicitud**, que lleva a `/alertas-sos`.
+- Botón de cierre para descartar el aviso.
+
+El aviso solo se muestra cuando existe una sesión iniciada y se ha recibido una nueva alerta.
+
+Al pulsar **Ver solicitud**, se cierra el aviso y se navega al listado de alertas S.O.S.
+
+### Prueba de integración en tiempo real
+
+Se realizó una prueba con dos sesiones de usuario independientes:
+
+| Participante | Rol | Acción |
+|---|---|---|
+| David | Conductor | Mantener abierta la aplicación con un trayecto compatible. |
+| Mónica | Alumna solicitante | Publicar una nueva alerta S.O.S. desde Atocha. |
+
+**Resultado comprobado:**
+
+1. El conductor recibió la notificación sin necesidad de entrar previamente en el apartado «Ayudar».
+2. SignalR recibió correctamente los eventos `RecibirNotificacion` y `NuevaAlertaSos`.
+3. La tarjeta apareció automáticamente debajo de la navegación.
+4. Se mostró el nombre de la alumna, la zona Atocha y la hora límite 20:45.
+5. El botón **Ver solicitud** abrió correctamente el apartado de alertas S.O.S.
+
+**Resultado final:** recepción y presentación visual de nuevas alertas S.O.S. en tiempo real verificadas mediante una prueba funcional con dos usuarios.
+
+### Archivos frontend incorporados
+
+- `services/notificaciones.ts`: conexión SignalR y recepción de eventos.
+- `app.ts`: inicialización del servicio de notificaciones.
+- `components/menu-component/menu-component.ts`: acceso a la señal y gestión de las acciones del aviso.
+- `components/menu-component/menu-component.html`: tarjeta visual de notificación.

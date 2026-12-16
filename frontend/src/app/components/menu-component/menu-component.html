@@ -190,6 +190,89 @@
   </div>
 </nav>
 
+
+<!-- Aviso de nueva alerta S.O.S. recibida en tiempo real -->
+@if (logged() && alertaSos(); as alerta) {
+  <section
+    class="relative z-40 mx-auto mt-4 w-[calc(100%-2rem)] max-w-3xl overflow-hidden rounded-2xl border border-[#FF96D3]/40 bg-[#171625] shadow-xl shadow-[#FF96D3]/10 animate-[fadeIn_0.3s_ease-out]"
+    role="alert"
+    aria-live="assertive"
+  >
+    <div class="absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b from-[#FF96D3] to-[#E6C3F2]"></div>
+
+    <div class="flex flex-col gap-4 p-4 pl-5 sm:flex-row sm:items-center sm:justify-between">
+
+      <div class="flex items-start gap-3">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FF96D3]/10 text-[#FF96D3]">
+          <svg
+            class="h-6 w-6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"
+            />
+          </svg>
+        </div>
+
+        <div class="min-w-0">
+          <div class="mb-1 flex flex-wrap items-center gap-2">
+            <h2 class="font-bold text-[#F5F3FF]">
+              Nueva solicitud de rescate
+            </h2>
+            <span class="rounded-full bg-[#FF96D3]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FF96D3]">
+              SOS
+            </span>
+          </div>
+
+          <p class="text-sm text-[#AAA6BD]">
+            <span class="font-semibold text-[#F5F3FF]">
+              {{ alerta.datos.nombreAlumno || 'Una persona' }}
+            </span>
+            necesita ayuda en
+            <span class="font-semibold text-[#BEDFF4]">
+              {{ alerta.datos.zona }}
+            </span>.
+          </p>
+
+          @if (alerta.datos.horaLimite) {
+            <p class="mt-1 text-xs text-[#AAA6BD]">
+              <span class="text-[#E6C3F2]">Hora límite:</span>
+              {{ alerta.datos.horaLimite | date:'HH:mm' }}
+            </p>
+          }
+        </div>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2 sm:justify-end">
+        <button
+          type="button"
+          (click)="verAlertasSos()"
+          class="rounded-xl bg-[#3F518F] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#5268AD] focus:outline-none focus:ring-2 focus:ring-[#BEDFF4]"
+        >
+          Ver solicitud
+        </button>
+
+        <button
+          type="button"
+          (click)="cerrarAvisoSos()"
+          aria-label="Cerrar aviso"
+          title="Cerrar aviso"
+          class="rounded-xl border border-[#302B48] px-3 py-2.5 text-[#AAA6BD] transition-colors hover:bg-[#211F32] hover:text-white focus:outline-none focus:ring-2 focus:ring-[#E6C3F2]"
+        >
+          ✕
+        </button>
+      </div>
+
+    </div>
+  </section>
+}
+
+
 <!-- Modal para publicar una alerta S.O.S. -->
 <app-alerta-sos-modal
   [visible]="mostrarModalSos"
