@@ -78,7 +78,7 @@ describe('PerfilComponent', () => {
 
     expect(component.perfilCompletado()).toBe(false);
     expect(component.showOnboardingForm()).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Completa tu registro en RutaTech');
+    expect(fixture.nativeElement.textContent).toContain('Completa tu perfil en T-Llevo');
   });
 
   it('should load and display completed profile data', async () => {
@@ -315,8 +315,8 @@ describe('PerfilComponent', () => {
 
     const cards = fixture.nativeElement.querySelectorAll('article');
     expect(cards.length).toBe(2);
-    expect(cards[0].className).not.toContain('grayscale');
-    expect(cards[1].className).toContain('grayscale');
+    expect(cards[0].className).not.toContain('opacity-75');
+    expect(cards[1].className).toContain('opacity-75');
     expect(fixture.nativeElement.textContent).toContain('1 / 2 conseguidas');
     expect(fixture.nativeElement.textContent).toContain('1 / 3');
   });

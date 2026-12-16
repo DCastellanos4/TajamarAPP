@@ -1,0 +1,94 @@
+<main class="min-h-[calc(100vh-4rem)] w-full bg-white text-black py-8 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans">
+  <div class="max-w-5xl mx-auto space-y-8">
+
+    <!-- Cabecera editorial -->
+    <header class="space-y-2">
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-[-0.035em] text-black leading-tight">
+        Publicar en T-Llevo
+      </h1>
+      <p class="text-[15px] text-neutral-600 max-w-2xl leading-relaxed">
+        Elige si quieres ofrecer plazas en tu coche o anunciar un nuevo evento para la comunidad Tajamar.
+      </p>
+    </header>
+
+    <!-- Selector estructural de modo (Trayecto / Evento) -->
+    <div
+      role="tablist"
+      aria-label="¿Qué quieres publicar?"
+      class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-6 border-b border-neutral-200"
+    >
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="tipoActivo() === 'trayecto'"
+        (click)="seleccionarTipo('trayecto')"
+        class="text-left p-4 sm:p-5 rounded-2xl border transition-colors cursor-pointer flex items-start gap-3.5"
+        [class]="
+          tipoActivo() === 'trayecto'
+            ? 'bg-black border-black text-white'
+            : 'bg-[#f3f3f3]/70 hover:bg-[#eaeaea] border-neutral-200 text-black'
+        "
+      >
+        <span
+          class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+          [class]="tipoActivo() === 'trayecto' ? 'bg-white text-black' : 'bg-white border border-neutral-200 text-black'"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10l2 1m8-1h2m0 0l2-1m-2 1v-5a1 1 0 011-1h2.586a1 1 0 01.707.293l2.414 2.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1" />
+          </svg>
+        </span>
+
+        <div class="min-w-0 space-y-0.5">
+          <p class="text-base font-bold leading-snug">Trayecto</p>
+          <p
+            class="text-xs leading-relaxed"
+            [class]="tipoActivo() === 'trayecto' ? 'text-neutral-300' : 'text-neutral-600'"
+          >
+            Ofrece plazas libres de tu vehículo para ir a clase o a un evento.
+          </p>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="tipoActivo() === 'evento'"
+        (click)="seleccionarTipo('evento')"
+        class="text-left p-4 sm:p-5 rounded-2xl border transition-colors cursor-pointer flex items-start gap-3.5"
+        [class]="
+          tipoActivo() === 'evento'
+            ? 'bg-black border-black text-white'
+            : 'bg-[#f3f3f3]/70 hover:bg-[#eaeaea] border-neutral-200 text-black'
+        "
+      >
+        <span
+          class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+          [class]="tipoActivo() === 'evento' ? 'bg-white text-black' : 'bg-white border border-neutral-200 text-black'"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </span>
+
+        <div class="min-w-0 space-y-0.5">
+          <p class="text-base font-bold leading-snug">Evento</p>
+          <p
+            class="text-xs leading-relaxed"
+            [class]="tipoActivo() === 'evento' ? 'text-neutral-300' : 'text-neutral-600'"
+          >
+            Publica una conferencia, taller o actividad para coordinar desplazamientos.
+          </p>
+        </div>
+      </button>
+    </div>
+
+    <!-- Contenido dinámico según selección -->
+    @if (tipoActivo() === 'trayecto') {
+      <app-crear-trayectos-component [embedded]="true"></app-crear-trayectos-component>
+    } @else {
+      <app-crear-evento-component [embedded]="true"></app-crear-evento-component>
+    }
+
+  </div>
+</main>

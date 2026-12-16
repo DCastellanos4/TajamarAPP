@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -53,6 +53,8 @@ export class CrearTrayectosComponent implements OnInit {
   private _ultimaFechaAuto: string | null = null;
   private _destinoPrevioAlEvento: string | null = null;
   private _fechaPreviaAlEvento: string | null = null;
+
+  public readonly embedded = input<boolean>(false);
 
   public readonly tipoTrayectoOpciones = TIPO_TRAYECTO_OPCIONES;
   public readonly modalidadOpciones = MODALIDAD_OPCIONES;

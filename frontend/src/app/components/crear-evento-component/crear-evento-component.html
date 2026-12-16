@@ -1,1 +1,214 @@
-<p>crear-evento-component works!</p>
+<div [class]="embedded() ? 'w-full font-sans' : 'min-h-[calc(100vh-4rem)] w-full bg-white text-black py-8 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans'">
+  <div [class]="embedded() ? 'space-y-6' : 'max-w-5xl mx-auto space-y-8'">
+
+    @if (!embedded()) {
+      <div class="space-y-4">
+        <a
+          [routerLink]="['/']"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-black transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span>Volver a eventos</span>
+        </a>
+
+        <header class="pb-6 border-b border-neutral-200 space-y-1.5">
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-[-0.035em] text-black leading-tight">
+            Publicar evento
+          </h1>
+          <p class="text-[15px] text-neutral-600 max-w-2xl leading-relaxed">
+            Anuncia una charla, taller o actividad para que tus compañeros puedan organizar trayectos compartidos.
+          </p>
+        </header>
+      </div>
+    }
+
+    @if (submitError()) {
+      <div role="alert" class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm font-medium text-[#c81e1e]">
+        {{ submitError() }}
+      </div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Formulario principal -->
+      <form
+        [formGroup]="eventoForm"
+        (ngSubmit)="guardar()"
+        class="lg:col-span-7 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 space-y-6"
+      >
+        <div class="space-y-1.5">
+          <label for="nombreEvento" class="block text-xs font-semibold text-neutral-800">
+            Nombre del evento *
+          </label>
+          <input
+            id="nombreEvento"
+            type="text"
+            formControlName="nombre"
+            placeholder="Ej. Taller de Cloud y .NET en Tajamar"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] border border-transparent text-black text-sm placeholder:text-neutral-500 transition-colors focus:bg-white focus:border-black focus:outline-none"
+          />
+          @if (hasFieldError('nombre')) {
+            <p class="text-xs text-[#c81e1e]">Introduce el nombre del evento (máx. 150 caracteres).</p>
+          }
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div class="space-y-1.5">
+            <label for="inicioEvento" class="block text-xs font-semibold text-neutral-800">
+              Fecha y hora de inicio *
+            </label>
+            <input
+              id="inicioEvento"
+              type="datetime-local"
+              [min]="minFechaInicio()"
+              formControlName="inicio"
+              class="w-full px-3.5 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] border border-transparent text-black text-sm tabular-nums transition-colors focus:bg-white focus:border-black focus:outline-none"
+            />
+            @if (hasFieldError('inicio')) {
+              <p class="text-xs text-[#c81e1e]">
+                {{
+                  eventoForm.controls.inicio.hasError('fechaPasada')
+                    ? 'La fecha de inicio debe ser futura.'
+                    : 'Indica la fecha y hora de inicio.'
+                }}
+              </p>
+            }
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="lugarEvento" class="block text-xs font-semibold text-neutral-800">
+                Lugar *
+              </label>
+              <button
+                type="button"
+                (click)="fijarTajamar()"
+                class="text-xs font-semibold text-neutral-700 hover:text-black underline cursor-pointer"
+              >
+                Usar Tajamar
+              </button>
+            </div>
+            <input
+              id="lugarEvento"
+              type="text"
+              formControlName="lugar"
+              placeholder="Ej. Salón de Actos, Madrid..."
+              class="w-full px-3.5 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] border border-transparent text-black text-sm placeholder:text-neutral-500 transition-colors focus:bg-white focus:border-black focus:outline-none"
+            />
+            @if (hasFieldError('lugar')) {
+              <p class="text-xs text-[#c81e1e]">Indica dónde se celebrará el evento (máx. 150 caracteres).</p>
+            }
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="imagenEvento" class="block text-xs font-semibold text-neutral-800">
+            URL de imagen de portada
+          </label>
+          <input
+            id="imagenEvento"
+            type="url"
+            formControlName="imagen"
+            placeholder="https://ejemplo.com/cartel-evento.jpg"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] border border-transparent text-black text-sm placeholder:text-neutral-500 transition-colors focus:bg-white focus:border-black focus:outline-none"
+          />
+          @if (hasFieldError('imagen')) {
+            <p class="text-xs text-[#c81e1e]">Introduce una URL válida que empiece por http:// o https://.</p>
+          } @else {
+            <p class="text-xs text-neutral-500">
+              Enlace directo a una imagen horizontal para ilustrar el evento.
+            </p>
+          }
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="descripcionEvento" class="block text-xs font-semibold text-neutral-800">
+              Descripción *
+            </label>
+            <span class="text-xs text-neutral-500 tabular-nums">
+              {{ descripcionPreview().length }}/1000
+            </span>
+          </div>
+          <textarea
+            id="descripcionEvento"
+            rows="4"
+            formControlName="descripcion"
+            placeholder="Resume de qué trata el evento, a quién va dirigido y cualquier detalle útil..."
+            class="w-full px-3.5 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] border border-transparent text-black text-sm placeholder:text-neutral-500 transition-colors focus:bg-white focus:border-black focus:outline-none resize-y"
+          ></textarea>
+          @if (hasFieldError('descripcion')) {
+            <p class="text-xs text-[#c81e1e]">Añade una descripción (máx. 1000 caracteres).</p>
+          }
+        </div>
+
+        <div class="pt-2 border-t border-neutral-200 flex items-center justify-end gap-2.5">
+          <a
+            [routerLink]="['/']"
+            class="px-4 py-2.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-black text-sm font-semibold transition-colors"
+          >
+            Cancelar
+          </a>
+          <button
+            type="submit"
+            [disabled]="isSaving()"
+            class="px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer"
+          >
+            <span>{{ isSaving() ? 'Publicando...' : 'Publicar evento' }}</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Vista previa en vivo -->
+      <aside class="lg:col-span-5 space-y-3 lg:sticky lg:top-24">
+        <p class="text-xs font-semibold text-neutral-500">Vista previa en portada</p>
+
+        <article class="rounded-2xl border border-neutral-200 bg-white overflow-hidden">
+          <div class="aspect-16/9 w-full bg-[#f3f3f3] border-b border-neutral-200 overflow-hidden flex items-center justify-center">
+            @if (imagenPreview() && !imagenError()) {
+              <img
+                [src]="imagenPreview()"
+                [alt]="nombrePreview() || 'Vista previa del evento'"
+                (error)="imagenError.set(true)"
+                class="w-full h-full object-cover"
+              />
+            } @else {
+              <div class="text-center px-6 space-y-1.5">
+                <svg class="w-7 h-7 mx-auto text-neutral-400" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <p class="text-xs text-neutral-500">
+                  {{ imagenError() ? 'No se pudo cargar la imagen desde esa URL' : 'Sin imagen de portada' }}
+                </p>
+              </div>
+            }
+          </div>
+
+          <div class="p-5 space-y-3">
+            <p class="text-xs font-semibold text-neutral-600 capitalize tabular-nums">
+              {{ fechaFormateadaPreview() }}
+            </p>
+
+            <h2 class="text-lg font-bold tracking-[-0.02em] text-black leading-snug">
+              {{ nombrePreview().trim() || 'Título del evento' }}
+            </h2>
+
+            <p class="text-xs font-medium text-neutral-700 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-neutral-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span class="truncate">{{ lugarPreview().trim() || 'Ubicación del evento' }}</span>
+            </p>
+
+            <p class="text-sm text-neutral-600 leading-relaxed line-clamp-3">
+              {{ descripcionPreview().trim() || 'Aquí aparecerá la descripción del evento que verán tus compañeros.' }}
+            </p>
+          </div>
+        </article>
+      </aside>
+    </div>
+
+  </div>
+</div>

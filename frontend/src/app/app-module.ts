@@ -23,6 +23,7 @@ import { RankingComponent } from './components/ranking-component/ranking-compone
 import { CosteBizumComponent } from './components/coste-bizum-component/coste-bizum-component';
 import { AlertaSosModalComponent } from './components/alerta-sos-modal-component/alerta-sos-modal-component';
 import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
+import { PublicarComponent } from './components/publicar-component/publicar-component';
 
 @NgModule({
   declarations: [
@@ -43,6 +44,7 @@ import { AlertasSosComponent } from './components/alertas-sos-component/alertas-
     CosteBizumComponent,
     AlertaSosModalComponent,
     AlertasSosComponent,
+    PublicarComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, ReactiveFormsModule],
   providers: [
