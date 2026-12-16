@@ -9,4 +9,5 @@ public interface INotificacionClient
     Task PromocionCola(NotificacionDto notificacion);
     Task TrayectoCancelado(NotificacionDto notificacion);
     Task PlazasActualizadas(NotificacionDto notificacion);
+    Task NuevaAlertaSos(NotificacionDto notificacion);
 }
