@@ -30,6 +30,7 @@ export class MenuComponent {
   public readonly userMenuOpen = signal(false);
   public readonly isLoginRoute = signal(false);
   public readonly isScrolled = signal(false);
+    public readonly rescateModalOpen = signal(false);
   public imageError = false;
 
   constructor() {
@@ -103,5 +104,15 @@ export class MenuComponent {
   private actualizarEstadoRuta(url: string): void {
     const path = url.split('?')[0].split('#')[0];
     this.isLoginRoute.set(path === '/login');
+  }
+
+  abrirModalRescate(): void {
+    this.cerrarUserMenu();
+    this.cerrarMenuMobile();
+    this.rescateModalOpen.set(true);
+  }
+
+  cerrarModalRescate(): void {
+    this.rescateModalOpen.set(false);
   }
 }

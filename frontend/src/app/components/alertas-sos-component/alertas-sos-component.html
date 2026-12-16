@@ -1,0 +1,196 @@
+<main class="min-h-[calc(100vh-4rem)] w-full bg-white text-black py-8 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans">
+  <div class="max-w-5xl mx-auto space-y-8">
+
+    <!-- Cabecera editorial -->
+    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-neutral-200">
+      <div class="space-y-2">
+        <div class="inline-flex items-center gap-2 text-xs font-semibold text-[#c81e1e]">
+          <span class="w-2 h-2 rounded-full bg-[#c81e1e] animate-pulse" aria-hidden="true"></span>
+          <span>Asistencia urgente entre compañeros</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-[-0.035em] text-black leading-tight">
+          Alertas S.O.S.
+        </h1>
+        <p class="text-[15px] text-neutral-600 max-w-2xl leading-relaxed">
+          Compañeros que necesitan llegar a Tajamar antes de su hora límite y encajan con tus trayectos activos.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          (click)="cargarAlertas(false)"
+          [disabled]="actualizando() || cargando()"
+          class="px-3.5 py-2 rounded-lg bg-white hover:bg-[#f3f3f3] border border-neutral-200 text-xs sm:text-sm font-medium text-neutral-800 disabled:opacity-50 transition-colors cursor-pointer"
+        >
+          {{ actualizando() ? 'Actualizando...' : 'Actualizar' }}
+        </button>
+
+        <button
+          type="button"
+          (click)="modalRescateAbierto.set(true)"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#c81e1e] hover:bg-rose-800 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
+          </svg>
+          <span>Solicitar rescate</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Estado de carga -->
+    @if (cargando()) {
+      <div class="space-y-4">
+        @for (item of [1, 2]; track item) {
+          <div class="rounded-2xl border border-neutral-200 bg-white p-6 animate-pulse space-y-4">
+            <div class="h-4 w-48 bg-[#f3f3f3] rounded-full"></div>
+            <div class="h-6 w-1/3 bg-[#f3f3f3] rounded-lg"></div>
+            <div class="h-14 w-full bg-[#f3f3f3] rounded-xl"></div>
+          </div>
+        }
+      </div>
+    } @else if (error()) {
+      <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-8 text-center space-y-4">
+        <p class="text-sm font-medium text-[#c81e1e]">{{ error() }}</p>
+        <button
+          type="button"
+          (click)="cargarAlertas()"
+          class="px-4 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold cursor-pointer"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else if (alertas().length === 0) {
+      <div class="rounded-2xl border border-neutral-200 bg-[#f3f3f3]/55 p-10 sm:p-12 text-center space-y-3">
+        <h2 class="text-lg font-bold text-black">
+          No hay alertas pendientes compatibles con tus viajes
+        </h2>
+        <p class="text-sm text-neutral-600 max-w-md mx-auto leading-relaxed">
+          Cuando un compañero lance un aviso S.O.S. cuya hora límite encaje con uno de tus trayectos activos hacia Tajamar, aparecerá aquí.
+        </p>
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <a
+            [routerLink]="['/publicar']"
+            class="px-4 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition-colors"
+          >
+            Publicar trayecto
+          </a>
+          <button
+            type="button"
+            (click)="modalRescateAbierto.set(true)"
+            class="px-4 py-2.5 rounded-lg bg-white hover:bg-[#f3f3f3] border border-neutral-200 text-sm font-semibold text-black transition-colors cursor-pointer"
+          >
+            Necesito un rescate
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="space-y-4">
+        @for (alerta of alertas(); track alerta.id) {
+          <article class="rounded-2xl border border-neutral-200 bg-white overflow-hidden">
+            <!-- Franja de estado y hora límite -->
+            <div class="px-5 sm:px-6 py-3.5 border-b border-neutral-200 bg-rose-50/60 flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-[#c81e1e] text-white text-xs font-bold tracking-wide">
+                  S.O.S. #{{ alerta.id }}
+                </span>
+                <span class="text-xs font-medium text-neutral-700">
+                  Recogida urgente pendiente
+                </span>
+              </div>
+
+              <p class="text-xs sm:text-sm text-neutral-700">
+                Hora límite:
+                <strong class="font-semibold text-black capitalize tabular-nums">
+                  {{ formatFecha(alerta.horaLimite) }}
+                </strong>
+              </p>
+            </div>
+
+            <!-- Cuerpo dividido: Ruta solicitada vs Trayectos compatibles -->
+            <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <!-- Izquierda: Punto de recogida -> Campus Tajamar -->
+              <div class="lg:col-span-5 flex items-start gap-3.5">
+                <div class="flex flex-col items-center pt-1.5 shrink-0" aria-hidden="true">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#c81e1e]"></span>
+                  <span class="w-px h-8 bg-neutral-300 my-1"></span>
+                  <span class="w-2.5 h-2.5 rounded-[2px] bg-black"></span>
+                </div>
+
+                <div class="min-w-0 space-y-2.5">
+                  <div>
+                    <p class="text-xs font-medium text-neutral-500">Zona de recogida</p>
+                    <h2 class="text-lg sm:text-xl font-bold tracking-[-0.02em] text-black">
+                      {{ alerta.zona }}
+                    </h2>
+                  </div>
+
+                  <div>
+                    <p class="text-xs font-medium text-neutral-500">Destino</p>
+                    <p class="text-base font-semibold text-black">
+                      Tajamar
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Derecha: Trayectos del conductor compatibles -->
+              <div class="lg:col-span-7 space-y-2.5">
+                <p class="text-xs font-semibold text-neutral-800">
+                  Tus trayectos compatibles ({{ alerta.trayectos.length }})
+                </p>
+
+                <div class="space-y-2.5">
+                  @for (t of alerta.trayectos; track t.id) {
+                    @let info = getTrayectoDetalle(t.id);
+                    <div class="p-4 rounded-xl bg-[#f3f3f3]/75 border border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="min-w-0 space-y-0.5">
+                        @if (info) {
+                          <p class="text-sm font-bold text-black truncate">
+                            {{ info.origen }} → {{ info.destino }}
+                          </p>
+                          <p class="text-xs text-neutral-600 tabular-nums">
+                            Salida: <span class="capitalize text-black font-medium">{{ formatFecha(info.fechaHoraSalida) }}</span>
+                            · {{ info.plazasDisponibles }} {{ info.plazasDisponibles === 1 ? 'plaza libre' : 'plazas libres' }}
+                          </p>
+                        } @else {
+                          <p class="text-sm font-bold text-black">
+                            Trayecto #{{ t.id }}
+                          </p>
+                          <p class="text-xs text-neutral-600">
+                            Con plazas disponibles hacia Tajamar
+                          </p>
+                        }
+                      </div>
+
+                      <button
+                        type="button"
+                        (click)="rescatarAlerta(alerta.id, t.id)"
+                        [disabled]="rescateEnCurso() !== null"
+                        class="px-4 py-2 rounded-lg bg-black hover:bg-neutral-800 disabled:bg-neutral-300 disabled:text-neutral-500 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0"
+                      >
+                        {{
+                          rescateEnCurso() === alerta.id + '-' + t.id
+                            ? 'Confirmando...'
+                            : 'Confirmar rescate'
+                        }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+  </div>
+</main>
+
+<app-alerta-sos-modal
+  [visible]="modalRescateAbierto()"
+  (cerrar)="modalRescateAbierto.set(false)"
+  (alertaCreada)="cargarAlertas(false)"
+></app-alerta-sos-modal>

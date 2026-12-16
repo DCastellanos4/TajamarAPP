@@ -10,6 +10,7 @@ import { PerfilComponent } from './components/perfil-component/perfil-component'
 import { CrearTrayectosComponent } from './components/crear-trayectos-component/crear-trayectos-component';
 import { TrayectoDetalleComponent } from './components/trayecto-detalle-component/trayecto-detalle-component';
 import { RankingComponent } from './components/ranking-component/ranking-component';
+import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 
 const routes: Routes = [
   {path: "", component: HomeComponent},
@@ -43,6 +44,11 @@ const routes: Routes = [
     canActivate: [AuthGuard],
   },
   { path: 'ranking', component: RankingComponent },
+  {
+    path: 'alertas',
+    component: AlertasSosComponent,
+    canActivate: [AuthGuard]
+  }
 ];
 
 @NgModule({

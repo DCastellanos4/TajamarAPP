@@ -49,6 +49,15 @@
                 Mi actividad
               </a>
             </li>
+            <li>
+              <a
+                [routerLink]="['/alertas']"
+                routerLinkActive="!text-black !border-black font-semibold"
+                class="h-16 -mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent text-[14px] font-medium text-neutral-600 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black transition-colors whitespace-nowrap"
+              >
+                <span>Alertas S.O.S.</span>
+              </a>
+            </li>
           }
           <li>
             <a
@@ -74,6 +83,15 @@
             </svg>
             <span>Publicar</span>
           </a>
+
+          <button
+            type="button"
+            (click)="abrirModalRescate()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[#c81e1e] text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-[#c81e1e]" aria-hidden="true"></span>
+            <span>Solicitar rescate</span>
+          </button>
 
           <!-- Menú de cuenta -->
           <div class="relative">
@@ -243,6 +261,16 @@
               Mi actividad
             </a>
           </li>
+          <li>
+            <a
+              [routerLink]="['/alertas']"
+              (click)="cerrarMenuMobile()"
+              routerLinkActive="!text-black !border-black font-semibold bg-[#f3f3f3]/60"
+              class="block px-5 py-3.5 border-l-2 border-transparent text-[15px] font-medium text-neutral-600 hover:text-black hover:bg-[#f3f3f3]/50"
+            >
+              Alertas S.O.S.
+            </a>
+          </li>
         }
         <li>
           <a
@@ -300,6 +328,11 @@
     </div>
   }
 </nav>
+
+<app-alerta-sos-modal
+  [visible]="rescateModalOpen()"
+  (cerrar)="cerrarModalRescate()"
+></app-alerta-sos-modal>
 
 <!-- Backdrop fuera de <nav> -->
 @if (menuMobileOpen()) {

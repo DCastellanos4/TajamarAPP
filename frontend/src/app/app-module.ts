@@ -21,6 +21,8 @@ import { ToastContainerComponent } from './components/toast-container-component/
 import { EventoSelectorComponent } from './components/evento-selector-component/evento-selector-component';
 import { RankingComponent } from './components/ranking-component/ranking-component';
 import { CosteBizumComponent } from './components/coste-bizum-component/coste-bizum-component';
+import { AlertaSosModalComponent } from './components/alerta-sos-modal-component/alerta-sos-modal-component';
+import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 
 @NgModule({
   declarations: [
@@ -39,6 +41,8 @@ import { CosteBizumComponent } from './components/coste-bizum-component/coste-bi
     EventoSelectorComponent,
     RankingComponent,
     CosteBizumComponent,
+    AlertaSosModalComponent,
+    AlertasSosComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, ReactiveFormsModule],
   providers: [
