@@ -193,6 +193,44 @@ public class TrayectosController : ControllerBase
     }
 
     /// <summary>
+    /// Marca como 'Finalizado' un trayecto propio publicado por el conductor.
+    /// </summary>
+    [HttpPost("{id:int}/finalizar")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> FinalizarTrayecto(int id)
+    {
+        var idUsuario = GetCurrentUserId();
+        if (idUsuario == null)
+        {
+            return Unauthorized(new { mensaje = "Token inválido." });
+        }
+
+        try
+        {
+            var resultado = await _trayectoService.FinalizarTrayectoAsync(idUsuario.Value, id);
+            if (!resultado)
+            {
+                return NotFound(new { mensaje = $"Trayecto con ID {id} no encontrado." });
+            }
+
+            return Ok(new { mensaje = "Trayecto finalizado correctamente." });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { mensaje = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
+    }
+
+    /// <summary>
     /// Consulta los pasajeros confirmados y los alumnos en lista de espera de un trayecto propio.
     /// </summary>
     [HttpGet("{id:int}/pasajeros")]
