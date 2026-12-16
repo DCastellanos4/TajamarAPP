@@ -4,11 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MiReservaDto } from '../../models/reserva';
 import { TrayectoDetalleDto } from '../../models/trayecto';
+import { ResumenResenasConductor } from '../../models/valoracion';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServiceReservas } from '../../services/service.reservas';
 import { ServiceSignalR } from '../../services/service.signalr';
 import { ServiceTrayectos } from '../../services/service.trayectos';
 import { ToastService } from '../../services/service.toast';
+import { ServiceValoraciones } from '../../services/service.valoraciones';
 import {
   extractApiErrorCode,
   extractApiErrorMessage,
@@ -19,7 +21,13 @@ import {
   getTurnoLabel,
 } from '../../utils/trayecto.helpers';
 
-type AccionModalDetalle = 'ELIMINAR_TRAYECTO' | 'CANCELAR_RESERVA' | 'SALIR_COLA' | 'UNIRSE_COLA' | 'RESERVAR_PLAZA' | null;
+type AccionModalDetalle =
+  | 'ELIMINAR_TRAYECTO'
+  | 'CANCELAR_RESERVA'
+  | 'SALIR_COLA'
+  | 'UNIRSE_COLA'
+  | 'RESERVAR_PLAZA'
+  | null;
 
 @Component({
   selector: 'app-trayecto-detalle-component',
@@ -33,6 +41,7 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
   private readonly _router = inject(Router);
   private readonly _serviceTrayectos = inject(ServiceTrayectos);
   private readonly _serviceReservas = inject(ServiceReservas);
+  private readonly _serviceValoraciones = inject(ServiceValoraciones);
   private readonly _signalr = inject(ServiceSignalR);
   private readonly _authState = inject(ServiceAuth);
   private readonly _toast = inject(ToastService);
@@ -50,6 +59,10 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
   public readonly imageError = signal(false);
   public readonly trayecto = signal<TrayectoDetalleDto | null>(null);
   public readonly seatsJustUpdated = signal(false);
+
+  public readonly resumenResenas = signal<ResumenResenasConductor | null>(null);
+  public readonly isLoadingResenas = signal(false);
+  public readonly resenasError = signal('');
 
   public readonly miReservaActiva = signal<MiReservaDto | null>(null);
   public readonly isProcessingAction = signal(false);
@@ -168,6 +181,29 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
     };
   });
 
+  public readonly totalResenasConductor = computed(() => {
+    const res = this.resumenResenas();
+    if (!res) {
+      return 0;
+    }
+    return res.totalResenas ?? res.resenas.length;
+  });
+
+  public readonly puntuacionMediaConductor = computed(() => {
+    const res = this.resumenResenas();
+    if (!res) {
+      return 0;
+    }
+    if (typeof res.puntuacionMedia === 'number') {
+      return res.puntuacionMedia;
+    }
+    if (res.resenas.length === 0) {
+      return 0;
+    }
+    const suma = res.resenas.reduce((acc, item) => acc + item.puntuacion, 0);
+    return suma / res.resenas.length;
+  });
+
   ngOnInit(): void {
     this._signalr.onPlazasActualizadas
       .pipe(takeUntilDestroyed(this._destroyRef))
@@ -217,6 +253,7 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
         this.trayectoId.set(null);
         this.trayecto.set(null);
         this.miReservaActiva.set(null);
+        this.resumenResenas.set(null);
         this.notFound.set(true);
         this.isLoading.set(false);
         return;
@@ -245,12 +282,16 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
     try {
       const detalle = await this._serviceTrayectos.getTrayectoPorId(id);
       this.trayecto.set(detalle);
-      await this.cargarEstadoReservaUsuario(id);
+      await Promise.all([
+        this.cargarEstadoReservaUsuario(id),
+        this.cargarResenasConductor(detalle.conductor.idUsuario),
+      ]);
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
         this.notFound.set(true);
         this.trayecto.set(null);
         this.miReservaActiva.set(null);
+        this.resumenResenas.set(null);
       } else {
         const msg = extractApiErrorMessage(
           error,
@@ -263,6 +304,32 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  async cargarResenasConductor(conductorId: number): Promise<void> {
+    this.isLoadingResenas.set(true);
+    this.resenasError.set('');
+
+    try {
+      const resenas = await this._serviceValoraciones.getResenasConductor(conductorId);
+      this.resumenResenas.set(resenas);
+    } catch (error: unknown) {
+      this.resenasError.set(
+        extractApiErrorMessage(error, 'No se pudieron cargar las opiniones de este conductor.')
+      );
+    } finally {
+      this.isLoadingResenas.set(false);
+    }
+  }
+
+  parseTags(tags: string | null): string[] {
+    if (!tags) {
+      return [];
+    }
+    return tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
   }
 
   async refrescarEstado(id: number): Promise<void> {
@@ -471,7 +538,29 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
   }
 
   getEstadoInfo(estado: string, plazasDisponibles: number): { label: string; classes: string } {
-    return getEstadoBadge(estado, plazasDisponibles);
+    const label = getEstadoBadge(estado, plazasDisponibles).label;
+    if (estado === 'Cancelado') {
+      return {
+        label,
+        classes: 'bg-rose-50 border-rose-200 text-[#c81e1e]',
+      };
+    }
+    if (estado === 'Finalizado') {
+      return {
+        label,
+        classes: 'bg-[#f3f3f3] border-neutral-200 text-neutral-700',
+      };
+    }
+    if (plazasDisponibles === 0 || estado === 'Completo') {
+      return {
+        label,
+        classes: 'bg-amber-50 border-amber-200 text-amber-900',
+      };
+    }
+    return {
+      label,
+      classes: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+    };
   }
 
   getDiasBadges(diasSemana: string | null): string[] {

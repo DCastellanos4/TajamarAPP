@@ -1,10 +1,10 @@
-<div class="min-h-[calc(100vh-4.25rem)] w-full bg-[#0b0f19] text-white py-8 px-4 sm:px-6 lg:px-8 font-sans">
-  <div class="max-w-5xl mx-auto space-y-6">
+<main class="min-h-[calc(100vh-4rem)] w-full bg-white text-black py-8 sm:py-12 px-4 sm:px-6 lg:px-8 font-sans">
+  <div class="max-w-5xl mx-auto space-y-8">
 
     <div>
       <a
         [routerLink]="['/trayectos']"
-        class="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-white transition-colors"
+        class="inline-flex items-center gap-2 text-sm font-medium text-neutral-600 hover:text-black transition-colors"
       >
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
@@ -14,44 +14,45 @@
     </div>
 
     @if (isLoading()) {
-      <section class="bg-[#111827]/80 rounded-3xl border border-slate-800/80 p-8 animate-pulse space-y-6">
-        <div class="h-7 w-64 bg-slate-800 rounded-lg"></div>
+      <section class="rounded-2xl border border-neutral-200 bg-white p-8 animate-pulse space-y-6">
+        <div class="h-7 w-64 bg-[#f3f3f3] rounded-lg"></div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="h-36 bg-slate-800/70 rounded-2xl"></div>
-          <div class="h-36 bg-slate-800/70 rounded-2xl"></div>
+          <div class="h-36 bg-[#f3f3f3] rounded-xl"></div>
+          <div class="h-36 bg-[#f3f3f3] rounded-xl"></div>
         </div>
       </section>
     } @else if (notFound()) {
-      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 p-10 text-center space-y-4">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-indigo-400 text-xl font-bold">
+      <section class="rounded-2xl border border-neutral-200 bg-[#f3f3f3]/55 p-10 text-center space-y-4">
+        <div class="w-12 h-12 mx-auto rounded-xl bg-black text-white flex items-center justify-center text-base font-bold tabular-nums">
           404
         </div>
         <div class="space-y-1">
-          <h1 class="text-2xl font-extrabold text-white">Trayecto no encontrado</h1>
-          <p class="text-sm text-slate-400">
+          <h1 class="text-2xl font-bold tracking-[-0.025em] text-black">Trayecto no encontrado</h1>
+          <p class="text-sm text-neutral-600">
             El trayecto que buscas no existe o ya no está disponible.
           </p>
         </div>
         <a
           [routerLink]="['/trayectos']"
-          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold shadow-lg shadow-indigo-500/20"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition-colors"
         >
           Ver todos los trayectos
         </a>
       </section>
     } @else if (loadError()) {
-      <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-rose-500/30 p-8 text-center space-y-4">
-        <p class="text-sm text-rose-300">{{ loadError() }}</p>
+      <section class="rounded-2xl border border-rose-200 bg-rose-50/60 p-8 text-center space-y-4">
+        <p class="text-sm font-medium text-[#c81e1e]">{{ loadError() }}</p>
         <button
           type="button"
           (click)="reintentar()"
-          class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold transition-colors cursor-pointer"
+          class="px-4 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition-colors cursor-pointer"
         >
           Reintentar
         </button>
       </section>
     } @else if (trayecto(); as t) {
-      <section class="bg-[#111827]/85 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-2xl p-6 sm:p-8 space-y-6">
+      <!-- Cabecera principal del trayecto -->
+      <section class="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 space-y-6">
         <div class="flex flex-col md:flex-row md:items-start justify-between gap-5">
           <div class="space-y-3">
             <div class="flex flex-wrap items-center gap-2">
@@ -61,42 +62,42 @@
               >
                 {{ getEstadoInfo(t.estado, t.plazasDisponibles).label }}
               </span>
-              <span class="px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-300">
+              <span class="px-3 py-1 rounded-full bg-black text-white text-xs font-semibold">
                 {{ t.tipoTrayecto }}
               </span>
-              <span class="px-3 py-1 rounded-full bg-slate-800/80 border border-slate-700/70 text-xs font-medium text-slate-300">
+              <span class="px-3 py-1 rounded-full bg-[#f3f3f3] text-xs font-medium text-neutral-800">
                 {{ getModalidadTexto(t.modalidad) }}
               </span>
               @if (t.turno) {
-                <span class="px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-xs font-medium text-purple-300">
+                <span class="px-3 py-1 rounded-full bg-[#f3f3f3] text-xs font-medium text-neutral-800">
                   Turno {{ getTurnoTexto(t.turno) }}
                 </span>
               }
             </div>
 
             <div class="space-y-1">
-              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex flex-wrap items-center gap-2.5">
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.035em] text-black flex flex-wrap items-center gap-2.5">
                 <span>{{ t.origen }}</span>
-                <svg class="w-5 h-5 text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <svg class="w-5 h-5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
                 </svg>
                 <span>{{ t.destino }}</span>
               </h1>
-              <p class="text-sm text-slate-400 capitalize">
-                Salida: <span class="text-slate-200 font-medium">{{ formatFecha(t.fechaHoraSalida) }}</span>
+              <p class="text-sm text-neutral-600 capitalize">
+                Salida: <span class="text-black font-semibold tabular-nums">{{ formatFecha(t.fechaHoraSalida) }}</span>
               </p>
             </div>
           </div>
 
           <div class="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 shrink-0">
             <div
-              class="px-4 py-2 rounded-2xl border text-sm font-bold"
+              class="px-3.5 py-1.5 rounded-lg border text-xs sm:text-sm font-bold tabular-nums"
               [class]="
                 t.estado === 'Cancelado' || t.plazasDisponibles === 0
-                  ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+                  ? 'bg-rose-50 border-rose-200 text-[#c81e1e]'
                   : t.plazasDisponibles === 1
-                    ? 'bg-orange-500/15 border-orange-500/30 text-orange-300'
-                    : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                    ? 'bg-amber-50 border-amber-200 text-amber-900'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
               "
               [class.animate-seat-pulse]="seatsJustUpdated()"
             >
@@ -104,32 +105,26 @@
             </div>
 
             @if (esPropietario()) {
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 @if (trayectoDisponibleParaReservas()) {
                   <a
                     [routerLink]="['/trayectos', t.id, 'editar']"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition-colors"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-sm font-semibold text-black transition-colors"
                   >
-                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
                     <span>Editar</span>
                   </a>
                   <button
                     type="button"
                     (click)="abrirModal('ELIMINAR_TRAYECTO')"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-sm font-semibold text-rose-300 transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-sm font-semibold text-[#c81e1e] transition-colors cursor-pointer"
                   >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
                     <span>Eliminar</span>
                   </button>
                 }
                 <a
                   [routerLink]="['/mi-actividad']"
                   [queryParams]="{ tab: 'viajes' }"
-                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/35 text-sm font-semibold text-indigo-300 transition-colors"
+                  class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-black hover:bg-neutral-800 text-sm font-semibold text-white transition-colors"
                 >
                   <span>Ver pasajeros</span>
                 </a>
@@ -139,14 +134,14 @@
                 <a
                   [routerLink]="['/login']"
                   [queryParams]="{ returnUrl: currentUrl() }"
-                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-all"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition-colors"
                 >
                   <span>{{ t.plazasDisponibles > 0 ? 'Inicia sesión para reservar' : 'Inicia sesión para entrar en cola' }}</span>
                 </a>
               }
             } @else if (estaConfirmado()) {
               <div class="flex flex-col items-start md:items-end gap-2">
-                <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-xs font-semibold text-emerald-300">
+                <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
                   Plaza confirmada
                 </span>
                 @if (trayectoDisponibleParaReservas()) {
@@ -154,7 +149,7 @@
                     type="button"
                     (click)="abrirModal('CANCELAR_RESERVA')"
                     [disabled]="isProcessingAction()"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-sm font-semibold text-rose-300 disabled:opacity-50 transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-sm font-semibold text-[#c81e1e] disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     Cancelar mi reserva
                   </button>
@@ -162,7 +157,7 @@
               </div>
             } @else if (estaEnCola()) {
               <div class="flex flex-col items-start md:items-end gap-2">
-                <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-xs font-semibold text-amber-300">
+                <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 tabular-nums">
                   En lista de espera · Posición #{{ miReservaActiva()?.posicionCola ?? '-' }}
                 </span>
                 @if (trayectoDisponibleParaReservas()) {
@@ -170,14 +165,14 @@
                     type="button"
                     (click)="abrirModal('SALIR_COLA')"
                     [disabled]="isProcessingAction()"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-sm font-semibold text-amber-300 disabled:opacity-50 transition-colors cursor-pointer"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-sm font-semibold text-black disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     Salir de la lista de espera
                   </button>
                 }
               </div>
             } @else if (!trayectoDisponibleParaReservas()) {
-              <span class="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/70 text-xs text-slate-300">
+              <span class="px-3 py-1.5 rounded-lg bg-[#f3f3f3] text-xs font-medium text-neutral-600">
                 Este trayecto ya no admite reservas.
               </span>
             } @else if (t.plazasDisponibles > 0 && t.estado === 'Activo') {
@@ -185,7 +180,7 @@
                 type="button"
                 (click)="abrirModal('RESERVAR_PLAZA')"
                 [disabled]="isProcessingAction()"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 disabled:opacity-60 text-white text-sm font-semibold shadow-lg shadow-indigo-500/25 transition-all cursor-pointer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-black hover:bg-neutral-800 disabled:opacity-50 text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 <span>{{ isProcessingAction() ? 'Reservando...' : 'Reservar plaza' }}</span>
               </button>
@@ -194,7 +189,7 @@
                 type="button"
                 (click)="abrirModal('UNIRSE_COLA')"
                 [disabled]="isProcessingAction()"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 disabled:opacity-60 text-amber-200 text-sm font-semibold transition-all cursor-pointer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 disabled:opacity-50 text-amber-950 text-sm font-semibold transition-colors cursor-pointer"
               >
                 <span>{{ isProcessingAction() ? 'Procesando...' : 'Unirme a la lista de espera' }}</span>
               </button>
@@ -203,12 +198,12 @@
         </div>
 
         @if (t.diasSemana || t.eventoId !== null) {
-          <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center gap-4 text-sm">
+          <div class="pt-4 border-t border-neutral-200 flex flex-wrap items-center gap-4 text-sm">
             @if (t.diasSemana) {
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Días:</span>
+                <span class="text-xs font-semibold text-neutral-600">Días:</span>
                 @for (dia of getDiasBadges(t.diasSemana); track dia) {
-                  <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/70 text-xs font-medium text-slate-200">
+                  <span class="px-2.5 py-0.5 rounded-md bg-[#f3f3f3] text-xs font-medium text-neutral-800">
                     {{ dia }}
                   </span>
                 }
@@ -216,14 +211,11 @@
             }
 
             @if (t.eventoId !== null) {
-              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-300 text-xs font-semibold">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-[#f3f3f3] text-black text-xs font-semibold">
                 <span>
                   Evento vinculado: {{ t.eventoTitulo || ('#' + t.eventoId) }}
                   @if (t.eventoTitulo) {
-                    <span class="text-orange-200/70">(#{{ t.eventoId }})</span>
+                    <span class="text-neutral-500">(#{{ t.eventoId }})</span>
                   }
                 </span>
               </div>
@@ -232,14 +224,10 @@
         }
       </section>
 
+      <!-- Conductor y vehículo + Coste Bizum -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section class="bg-[#111827]/80 backdrop-blur-md rounded-3xl border border-slate-800/80 shadow-xl p-6 space-y-5">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span>Conductor y vehículo</span>
-          </h2>
+        <section class="rounded-2xl border border-neutral-200 bg-white p-6 space-y-5">
+          <h2 class="text-base font-bold text-black">Conductor y vehículo</h2>
 
           <div class="flex items-start justify-between gap-4">
             <div class="flex items-center gap-4 min-w-0">
@@ -248,49 +236,49 @@
                   [src]="t.conductor.imagen"
                   [alt]="t.conductor.nombre"
                   (error)="imageError.set(true)"
-                  class="w-14 h-14 rounded-2xl object-cover border border-indigo-500/35 bg-slate-800 shrink-0"
+                  class="w-14 h-14 rounded-xl object-cover border border-neutral-200 bg-[#f3f3f3] shrink-0"
                 />
               } @else {
-                <span class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500/25 to-purple-500/25 border border-indigo-500/35 flex items-center justify-center text-lg font-bold text-indigo-200 uppercase shrink-0">
+                <span class="w-14 h-14 rounded-xl bg-black text-white flex items-center justify-center text-lg font-bold uppercase shrink-0">
                   {{ t.conductor.nombre.charAt(0) || 'C' }}
                 </span>
               }
 
               <div class="min-w-0">
-                <p class="text-lg font-bold text-white truncate">
+                <p class="text-lg font-bold text-black truncate">
                   {{ t.conductor.nombre }} {{ t.conductor.apellidos }}
                 </p>
-                <p class="text-xs text-slate-400">
+                <p class="text-xs text-neutral-600 leading-relaxed">
                   {{ t.conductor.bio || 'Conductor verificado de la comunidad Tajamar.' }}
                 </p>
               </div>
             </div>
 
             @if (t.conductor.totalResenas > 0 && t.conductor.puntuacionMedia !== null) {
-              <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold shrink-0">
-                <svg class="w-3.5 h-3.5 fill-amber-400 text-amber-400" viewBox="0 0 20 20">
+              <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold tabular-nums shrink-0">
+                <svg class="w-3.5 h-3.5 fill-amber-500 text-amber-500" viewBox="0 0 20 20" aria-hidden="true">
                   <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                 </svg>
                 <span>{{ t.conductor.puntuacionMedia | number: '1.1-1' }}</span>
-                <span class="text-amber-200/70">({{ t.conductor.totalResenas }})</span>
+                <span class="text-amber-700">({{ t.conductor.totalResenas }})</span>
               </div>
             }
           </div>
 
           <div class="grid grid-cols-2 gap-3 text-sm">
-            <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-              <p class="text-xs text-slate-400 uppercase tracking-wider">Vehículo</p>
-              <p class="text-white font-medium mt-0.5">
+            <div class="p-3.5 rounded-xl bg-[#f3f3f3]/75">
+              <p class="text-xs font-medium text-neutral-500">Vehículo</p>
+              <p class="text-black font-semibold mt-0.5">
                 {{ t.conductor.marcaCoche || '-' }} {{ t.conductor.modeloCoche || '' }}
               </p>
             </div>
-            <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80">
-              <p class="text-xs text-slate-400 uppercase tracking-wider">Color</p>
-              <p class="text-white font-medium mt-0.5">{{ t.conductor.colorCoche || '-' }}</p>
+            <div class="p-3.5 rounded-xl bg-[#f3f3f3]/75">
+              <p class="text-xs font-medium text-neutral-500">Color</p>
+              <p class="text-black font-semibold mt-0.5">{{ t.conductor.colorCoche || '-' }}</p>
             </div>
-            <div class="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80 col-span-2">
-              <p class="text-xs text-slate-400 uppercase tracking-wider">Matrícula</p>
-              <p class="text-white font-mono font-semibold mt-0.5">{{ t.conductor.matricula || '-' }}</p>
+            <div class="p-3.5 rounded-xl bg-[#f3f3f3]/75 col-span-2">
+              <p class="text-xs font-medium text-neutral-500">Matrícula</p>
+              <p class="text-black font-semibold mt-0.5 tabular-nums">{{ t.conductor.matricula || '-' }}</p>
             </div>
           </div>
         </section>
@@ -305,10 +293,118 @@
           [fechaHoraSalida]="t.fechaHoraSalida"
         ></app-coste-bizum-component>
       </div>
+
+      <!-- Opiniones sobre el conductor -->
+      <section class="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold tracking-[-0.02em] text-black">
+              Opiniones sobre {{ t.conductor.nombre }}
+            </h2>
+            <p class="text-xs text-neutral-600 mt-0.5">
+              Valoraciones de compañeros que han viajado en este vehículo.
+            </p>
+          </div>
+
+          @if (resumenResenas(); as res) {
+            @if (totalResenasConductor() > 0) {
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-950 tabular-nums">
+              <svg class="w-4 h-4 fill-amber-500 text-amber-500" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+              <span>{{ puntuacionMediaConductor() | number:'1.1-1' }} / 5</span>
+              <span class="font-medium text-amber-800">({{ totalResenasConductor() }})</span>
+            </div>
+          }
+          }
+        </div>
+
+        @if (isLoadingResenas()) {
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
+            <div class="h-28 rounded-xl bg-[#f3f3f3]"></div>
+            <div class="h-28 rounded-xl bg-[#f3f3f3]"></div>
+          </div>
+        } @else if (resenasError()) {
+          <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs sm:text-sm text-[#c81e1e]">{{ resenasError() }}</p>
+            <button
+              type="button"
+              (click)="cargarResenasConductor(t.conductor.idUsuario)"
+              class="px-3.5 py-1.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
+        } @else if (resumenResenas() && resumenResenas()!.resenas.length > 0) {
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            @for (resena of resumenResenas()!.resenas; track resena.id ?? $index) {
+              <article class="rounded-xl border border-neutral-200 bg-[#f3f3f3]/45 p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    @if (resena.pasajeroFoto) {
+                      <img
+                        [src]="resena.pasajeroFoto"
+                        [alt]="resena.pasajeroNombre"
+                        class="w-9 h-9 rounded-lg object-cover border border-neutral-200 bg-white shrink-0"
+                      />
+                    } @else {
+                      <span class="w-9 h-9 rounded-lg bg-neutral-900 text-white flex items-center justify-center text-xs font-bold uppercase shrink-0">
+                        {{ resena.pasajeroNombre.charAt(0) || 'P' }}
+                      </span>
+                    }
+
+                    <div class="min-w-0">
+                      <p class="text-sm font-bold text-black truncate">{{ resena.pasajeroNombre }}</p>
+                      <p class="text-[11px] text-neutral-500 tabular-nums">
+                        {{ resena.fechaCreacion | date:'dd/MM/yyyy' }}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-0.5 shrink-0" [attr.aria-label]="resena.puntuacion + ' de 5 estrellas'">
+                    @for (estrella of [1, 2, 3, 4, 5]; track estrella) {
+                      <svg
+                        class="w-3.5 h-3.5"
+                        [class]="estrella <= resena.puntuacion ? 'fill-amber-500 text-amber-500' : 'fill-neutral-200 text-neutral-200'"
+                        viewBox="0 0 20 20"
+                        aria-hidden="true"
+                      >
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                    }
+                  </div>
+                </div>
+
+                @if (resena.comentario) {
+                  <p class="text-xs sm:text-sm text-neutral-800 leading-relaxed">
+                    {{ resena.comentario }}
+                  </p>
+                }
+
+                @if (parseTags(resena.tags).length > 0) {
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    @for (etiqueta of parseTags(resena.tags); track etiqueta) {
+                      <span class="px-2 py-0.5 rounded-full bg-white border border-neutral-200 text-[11px] font-medium text-neutral-700">
+                        {{ etiqueta }}
+                      </span>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="rounded-xl bg-[#f3f3f3]/65 p-6 text-center">
+            <p class="text-sm font-medium text-neutral-700">
+              {{ t.conductor.nombre }} todavía no tiene reseñas de pasajeros.
+            </p>
+          </div>
+        }
+      </section>
     }
 
   </div>
-</div>
+</main>
 
 <app-confirm-modal-component
   [open]="modalAccion() !== null"

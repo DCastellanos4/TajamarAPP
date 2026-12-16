@@ -24,5 +24,6 @@ export interface ResumenResenasConductor {
   conductorPerfilId?: number;
   puntuacionMedia?: number | null;
   totalResenas?: number;
+  desgloseEstrellas?: Record<number, number>;
   resenas: Resena[];
 }

@@ -3,12 +3,14 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { ToastService } from '../../services/service.toast';
 import { PerfilApp, PerfilMeResponse } from '../../models/perfil';
+import { MEDALLA_DESCRIPCIONES, MedallaDto } from '../../models/ranking';
+import { ResumenResenasConductor } from '../../models/valoracion';
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/service.perfil';
-import { MEDALLA_DESCRIPCIONES, MedallaDto } from '../../models/ranking';
 import { ServiceRanking } from '../../services/service.ranking';
+import { ToastService } from '../../services/service.toast';
+import { ServiceValoraciones } from '../../services/service.valoraciones';
 
 @Component({
   selector: 'app-perfil-component',
@@ -24,6 +26,7 @@ export class PerfilComponent implements OnInit {
   private readonly _toast = inject(ToastService);
   private readonly _route = inject(ActivatedRoute);
   private readonly _serviceRanking = inject(ServiceRanking);
+  private readonly _serviceValoraciones = inject(ServiceValoraciones);
 
   public readonly isLoading = signal(true);
   public readonly isSaving = signal(false);
@@ -33,9 +36,14 @@ export class PerfilComponent implements OnInit {
   public readonly imageError = signal(false);
   public readonly perfilData = signal<PerfilMeResponse | null>(null);
   public readonly perfilCompletado = this._authState.perfilCompletado;
+  public readonly pestanaActiva = signal<'perfil' | 'opiniones'>('perfil');
 
   public readonly usuarioResumen = computed(
     () => this.perfilData()?.usuario ?? this._authState.currentUser()
+  );
+
+  public readonly esConductor = computed(
+    () => Boolean(this.perfilData()?.perfilApp?.esConductor)
   );
 
   public readonly MARCA_OTRA = 'OTRO';
@@ -79,12 +87,61 @@ export class PerfilComponent implements OnInit {
     bio: ['', [Validators.maxLength(500)]],
   });
 
+  // Medallas
   public readonly medallas = signal<MedallaDto[]>([]);
   public readonly isLoadingMedallas = signal(false);
   public readonly medallasError = signal('');
   public readonly medallasConseguidasCount = computed(
     () => this.medallas().filter((m) => m.conseguida).length
   );
+
+  // Opiniones / Reseñas del conductor
+  // Opiniones / Reseñas del conductor
+  public readonly resumenResenas = signal<ResumenResenasConductor | null>(null);
+  public readonly isLoadingOpiniones = signal(false);
+  public readonly opinionesError = signal('');
+  public readonly estrellas = [5, 4, 3, 2, 1] as const;
+
+  public readonly totalResenasCount = computed(() => {
+    const res = this.resumenResenas();
+    if (!res) {
+      return 0;
+    }
+    return res.totalResenas ?? res.resenas.length;
+  });
+
+  public readonly puntuacionMediaValor = computed(() => {
+    const res = this.resumenResenas();
+    if (!res) {
+      return 0;
+    }
+    if (typeof res.puntuacionMedia === 'number') {
+      return res.puntuacionMedia;
+    }
+    if (res.resenas.length === 0) {
+      return 0;
+    }
+    const suma = res.resenas.reduce((acc, item) => acc + item.puntuacion, 0);
+    return suma / res.resenas.length;
+  });
+
+  public readonly desgloseEstrellasMap = computed<Record<number, number>>(() => {
+    const res = this.resumenResenas();
+    if (!res) {
+      return { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    }
+    if (res.desgloseEstrellas) {
+      return res.desgloseEstrellas;
+    }
+    const conteo: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    for (const item of res.resenas) {
+      const estrella = Math.round(item.puntuacion);
+      if (estrella >= 1 && estrella <= 5) {
+        conteo[estrella] = (conteo[estrella] ?? 0) + 1;
+      }
+    }
+    return conteo;
+  });
 
   ngOnInit(): void {
     this.perfilForm.controls.esConductor.valueChanges
@@ -121,6 +178,9 @@ export class PerfilComponent implements OnInit {
         if (response.perfilCompletado) {
           void this.cargarMedallas();
         }
+        if (response.perfilApp.esConductor && response.usuario?.idUsuario) {
+          void this.cargarOpiniones(response.usuario.idUsuario);
+        }
       }
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -143,7 +203,12 @@ export class PerfilComponent implements OnInit {
     }
   }
 
+  cambiarPestana(pestana: 'perfil' | 'opiniones'): void {
+    this.pestanaActiva.set(pestana);
+  }
+
   iniciarOnboarding(): void {
+    this.pestanaActiva.set('perfil');
     this.showOnboardingForm.set(true);
   }
 
@@ -152,6 +217,7 @@ export class PerfilComponent implements OnInit {
     if (perfil) {
       this.patchFormFromPerfil(perfil);
     }
+    this.pestanaActiva.set('perfil');
     this.isEditing.set(true);
   }
 
@@ -212,7 +278,14 @@ export class PerfilComponent implements OnInit {
       this.showOnboardingForm.set(false);
       this._toast.success('Tu perfil se ha guardado correctamente.', 'Perfil actualizado');
       void this.cargarMedallas();
-      // Sincroniza silenciosamente con GET /api/perfil/me para reflejar exactamente el estado del servidor
+
+      if (perfilActualizado.esConductor && user?.idUsuario) {
+        void this.cargarOpiniones(user.idUsuario);
+      } else {
+        this.resumenResenas.set(null);
+        this.pestanaActiva.set('perfil');
+      }
+
       try {
         const fresh = await this._servicePerfil.getMiPerfil();
         this.perfilData.set(fresh);
@@ -220,7 +293,7 @@ export class PerfilComponent implements OnInit {
           this.patchFormFromPerfil(fresh.perfilApp);
         }
       } catch {
-        // Si falla la resincronización, ya mostramos los datos recién guardados
+        // Si falla la resincronización silenciosa, mantenemos los datos recién guardados
       }
     } catch (error: unknown) {
       const msg = this.extractErrorMessage(error, 'No se pudo guardar el perfil.');
@@ -228,6 +301,49 @@ export class PerfilComponent implements OnInit {
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  async cargarOpiniones(conductorId: number): Promise<void> {
+    this.isLoadingOpiniones.set(true);
+    this.opinionesError.set('');
+
+    try {
+      const respuesta = await this._serviceValoraciones.getResenasConductor(conductorId);
+      this.resumenResenas.set(respuesta);
+    } catch (error: unknown) {
+      this.opinionesError.set(
+        this.extractErrorMessage(error, 'No se pudieron cargar tus opiniones.')
+      );
+    } finally {
+      this.isLoadingOpiniones.set(false);
+    }
+  }
+
+  getCantidadEstrellas(estrella: number): number {
+    return this.desgloseEstrellasMap()[estrella] ?? 0;
+  }
+
+  obtenerPorcentajeEstrellas(estrella: number): number {
+    const total = this.totalResenasCount();
+    if (total <= 0) {
+      return 0;
+    }
+    const cantidad = this.getCantidadEstrellas(estrella);
+    return Math.round((cantidad / total) * 100);
+  }
+
+  obtenerEstrellasMedias(): number {
+    return Math.round(this.puntuacionMediaValor());
+  }
+
+  parseTags(tags: string | null): string[] {
+    if (!tags) {
+      return [];
+    }
+    return tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
   }
 
   async cargarMedallas(): Promise<void> {
@@ -248,7 +364,7 @@ export class PerfilComponent implements OnInit {
   getMedallaDescripcion(codigo: string): string {
     return (
       MEDALLA_DESCRIPCIONES[codigo] ??
-      'Completa este reto como conductor en RutaTech para desbloquearla.'
+      'Completa este reto como conductor en T-Llevo para desbloquearla.'
     );
   }
 
@@ -260,32 +376,6 @@ export class PerfilComponent implements OnInit {
       return 0;
     }
     return Math.min(100, Math.max(0, Math.round((medalla.progreso / medalla.objetivo) * 100)));
-  }
-
-  getMedallaAccentClass(codigo: string): string {
-    switch (codigo) {
-      case 'SALVADOR_EXAMENES':
-        return 'from-amber-500/20 via-orange-500/10 to-slate-900/80 border-amber-400/50 shadow-amber-500/15';
-      case 'PUNTUALIDAD_SUIZA':
-        return 'from-emerald-500/20 via-cyan-500/10 to-slate-900/80 border-emerald-400/50 shadow-emerald-500/15';
-      case 'COCHE_ESCOBA':
-        return 'from-indigo-500/20 via-purple-500/10 to-slate-900/80 border-indigo-400/50 shadow-indigo-500/15';
-      default:
-        return 'from-purple-500/20 via-indigo-500/10 to-slate-900/80 border-purple-400/50 shadow-purple-500/15';
-    }
-  }
-
-  getMedallaIconBgClass(codigo: string): string {
-    switch (codigo) {
-      case 'SALVADOR_EXAMENES':
-        return 'from-amber-400 to-orange-500 text-slate-950 shadow-amber-500/30';
-      case 'PUNTUALIDAD_SUIZA':
-        return 'from-emerald-400 to-cyan-500 text-slate-950 shadow-emerald-500/30';
-      case 'COCHE_ESCOBA':
-        return 'from-indigo-400 to-purple-500 text-white shadow-indigo-500/30';
-      default:
-        return 'from-purple-400 to-indigo-500 text-white shadow-purple-500/30';
-    }
   }
 
   formatFechaMedalla(isoString: string | null): string {
