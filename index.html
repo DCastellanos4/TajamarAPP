@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TajamarAPP (T-Llevo) — Presentación Técnica</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #121826;
+      --surface-2: #1a2234;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --be: #38bdf8;
+      --be-soft: rgba(56, 189, 248, 0.14);
+      --fe: #f472b6;
+      --fe-soft: rgba(244, 114, 182, 0.14);
+      --accent: #a78bfa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --sos: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(56,189,248,.12), transparent 35%),
+                  radial-gradient(circle at 85% 15%, rgba(244,114,182,.12), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a { color: var(--be); text-decoration: none; }
+    /* Top Navbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 15, 25, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1200px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; font-size: 1.05rem; }
+    .brand-badge {
+      padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--be), var(--fe)); color: #090d16;
+    }
+    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: .88rem; }
+    .nav-links a { color: var(--muted); font-weight: 500; transition: color .15s; }
+    .nav-links a:hover { color: var(--text); }
+    .team-switch {
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px; gap: 4px;
+    }
+    .team-switch button {
+      border: 0; background: transparent; color: var(--muted); cursor: pointer;
+      padding: 5px 12px; border-radius: 999px; font-size: .78rem; font-weight: 600; transition: all .15s;
+    }
+    .team-switch button.active[data-team="all"] { background: var(--accent); color: #090d16; }
+    .team-switch button.active[data-team="be"]  { background: var(--be); color: #090d16; }
+    .team-switch button.active[data-team="fe"]  { background: var(--fe); color: #090d16; }
+
+    /* Layout */
+    .container { max-width: 1200px; margin: 0 auto; padding: 32px 20px 80px; }
+    section { margin-top: 64px; scroll-margin-top: 76px; }
+    .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    .sec-kicker { font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); font-weight: 700; }
+    h2 { font-size: 1.75rem; letter-spacing: -.02em; margin-top: 4px; }
+    .sub { color: var(--muted); font-size: .95rem; max-width: 720px; }
+
+    /* Hero */
+    .hero {
+      margin-top: 16px; padding: 42px 34px; border-radius: 24px;
+      background: linear-gradient(145deg, rgba(26,34,52,.9), rgba(18,24,38,.95));
+      border: 1px solid var(--border); position: relative; overflow: hidden;
+    }
+    .hero h1 { font-size: clamp(2rem, 4vw, 3.1rem); letter-spacing: -.03em; line-height: 1.1; margin: 12px 0 14px; }
+    .grad { background: linear-gradient(90deg, var(--be), var(--accent), var(--fe)); -webkit-background-clip: text; color: transparent; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-top: 28px; }
+    .stat {
+      background: rgba(11,15,25,.65); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+    }
+    .stat strong { display: block; font-size: 1.55rem; letter-spacing: -.02em; }
+    .stat span { font-size: .82rem; color: var(--muted); }
+
+    /* Grid & Cards */
+    .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+      transition: transform .15s, border-color .15s, opacity .2s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.18); }
+    .card.be { border-top: 3px solid var(--be); }
+    .card.fe { border-top: 3px solid var(--fe); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+      font-size: .74rem; font-weight: 700; letter-spacing: .02em;
+    }
+    .pill.be { background: var(--be-soft); color: var(--be); }
+    .pill.fe { background: var(--fe-soft); color: var(--fe); }
+    .pill.ok { background: rgba(52,211,153,.14); color: var(--ok); }
+    .pill.warn { background: rgba(251,191,36,.14); color: var(--warn); }
+    .card h3 { font-size: 1.12rem; margin: 12px 0 8px; }
+    .card p, .card li { color: var(--muted); font-size: .9rem; }
+    .card ul { padding-left: 18px; margin-top: 8px; display: grid; gap: 6px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .82em; background: rgba(255,255,255,.07); padding: 2px 6px; border-radius: 6px; color: #e2e8f0;
+    }
+
+    /* Architecture Diagram */
+    .arch-flow {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;
+      align-items: stretch; margin-bottom: 22px;
+    }
+    .arch-node {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      position: relative;
+    }
+    .arch-node .node-tag { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+    .arch-node h4 { font-size: 1.05rem; margin: 6px 0; }
+    .arch-node p { font-size: .84rem; color: var(--muted); }
+
+    /* Kanban */
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .filter-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 13px; border-radius: 999px; font-size: .8rem; font-weight: 600; cursor: pointer;
+    }
+    .filter-btn.active { background: var(--text); color: #090d16; border-color: var(--text); }
+    .kanban-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .k-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 15px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .k-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .k-code { font-family: ui-monospace, monospace; font-size: .78rem; font-weight: 700; }
+    .k-title { font-weight: 700; font-size: .95rem; }
+    .k-desc { font-size: .83rem; color: var(--muted); }
+    .k-meta { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; color: var(--muted); margin-top: auto; padding-top: 6px; border-top: 1px solid var(--border); }
+
+    /* Demo timeline */
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .step { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center;
+      font-weight: 800; font-size: .82rem; background: var(--accent); color: #090d16; margin-bottom: 10px;
+    }
+    .step h4 { font-size: .98rem; margin-bottom: 6px; }
+    .step p { font-size: .85rem; color: var(--muted); }
+
+    /* Team filter hiding */
+    .hidden-by-team { display: none !important; }
+
+    footer {
+      margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🚗 TajamarAPP</span>
+        <span class="brand-badge">T-Llevo · Presentación</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#arquitectura">Arquitectura</a>
+        <a href="#decisiones">Decisiones</a>
+        <a href="#kanban">Kanban</a>
+        <a href="#demo">Guión Demo</a>
+      </nav>
+      <div class="team-switch" aria-label="Filtrar por equipo">
+        <button class="active" data-team="all">Todo</button>
+        <button data-team="be">Backend</button>
+        <button data-team="fe">Frontend</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero" id="inicio">
+      <span class="pill ok">Proyecto MCSD Tajamar · Sprint 1 &amp; Sprint 2</span>
+      <h1>Movilidad compartida para el campus, <span class="grad">en tiempo real.</span></h1>
+      <p class="sub">
+        Plataforma estilo BlaBlaCar para alumnos y profesores de Tajamar: trayectos diarios de clase, viajes a eventos del centro,
+        cola de espera FIFO automática, alertas de rescate S.O.S. por zona, valoraciones, medallas y reparto de gastos Bizum.
+      </p>
+      <div class="stats">
+        <div class="stat"><strong>4 devs · 2 equipos</strong><span>Backend (.NET 10) &amp; Frontend (Angular 22)</span></div>
+        <div class="stat"><strong>29+ endpoints</strong><span>Controllers + Minimal APIs + Hub SignalR</span></div>
+        <div class="stat"><strong>34 tareas Kanban</strong><span>19 Backend + 15 Frontend en 2 Sprints</span></div>
+        <div class="stat"><strong>Docker + Tunnel</strong><span>SQL Server 2022 + API listos para VPS</span></div>
+      </div>
+    </section>
+
+    <!-- ARQUITECTURA -->
+    <section id="arquitectura">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Visión de conjunto</div>
+          <h2>Arquitectura dividida por equipos</h2>
+        </div>
+        <p class="sub">Separación clara entre SPA Angular, API .NET 10 con SignalR y SQL Server contenerizado.</p>
+      </div>
+
+      <div class="arch-flow">
+        <div class="arch-node" data-team="fe">
+          <div class="node-tag" style="color:var(--fe)">Frontend · Mónica &amp; Harry</div>
+          <h4>Angular 22 + Tailwind v4</h4>
+          <p><code>NgModule</code> + <code>Signals</code>, <code>AuthInterceptor</code>, <code>ServiceSignalR</code>, toasts propios y Web Audio API.</p>
+        </div>
+        <div class="arch-node" data-team="all">
+          <div class="node-tag" style="color:var(--accent)">Edge / Exposición</div>
+          <h4>Cloudflare Tunnel</h4>
+          <p>Enruta HTTPS externo hacia <code>http://api:8080</code> sin abrir puertos del VPS y con CORS configurable.</p>
+        </div>
+        <div class="arch-node" data-team="be">
+          <div class="node-tag" style="color:var(--be)">Backend · David &amp; Mario</div>
+          <h4>.NET 10 Web API + SignalR</h4>
+          <p>Capas <code>API / Core / Infrastructure</code> + Vertical Slices (<code>Events</code>, <code>Reservations</code>, <code>Alerts</code>, <code>Rankings</code>).</p>
+        </div>
+        <div class="arch-node" data-team="be">
+          <div class="node-tag" style="color:var(--be)">Datos · Docker Compose</div>
+          <h4>SQL Server 2022</h4>
+          <p><code>AZURETAJAMAR</code> inicializada con <code>000-init-docker.sql</code>, <code>003</code> y <code>004</code>; bloqueos <code>UPDLOCK, HOLDLOCK</code>.</p>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card be" data-team="be">
+          <span class="pill be">Backend · David &amp; Mario</span>
+          <h3>Capas y módulos principales</h3>
+          <ul>
+            <li><strong>Core:</strong> Entidades de Tajamar + app (<code>Trayecto</code>, <code>ReservaTrayecto</code>, <code>ColaEspera</code>, <code>ValoracionApp</code>, <code>AlertaSos</code>), DTOs e interfaces.</li>
+            <li><strong>Infrastructure:</strong> <code>TajamarAppContext</code> (EF Core 10), <code>AuthService</code>, <code>TrayectoService</code>, <code>ReservaService</code>, <code>ValoracionService</code> y <code>CalculadoraGastosService</code>.</li>
+            <li><strong>API (Vertical Slices + Hub):</strong> <code>Events</code>, <code>Reservations</code> (transaccional), <code>Alerts</code> (S.O.S.), <code>Rankings</code>, <code>DemoSeed</code>, <code>TrayectoLifeCycleBackgroundService</code> y <code>NotificacionesHub</code>.</li>
+          </ul>
+        </div>
+
+        <div class="card fe" data-team="fe">
+          <span class="pill fe">Frontend · Mónica &amp; Harry</span>
+          <h3>Estructura Angular (T-Llevo / RutaTech)</h3>
+          <ul>
+            <li><strong>Core HTTP &amp; Auth:</strong> <code>AuthGuard</code>, <code>authInterceptor</code> con contexto <code>SKIP_TOKEN</code>, persistencia de sesión en <code>sessionStorage</code> y redirección a onboarding.</li>
+            <li><strong>Tiempo real y UX:</strong> <code>ServiceSignalR</code> (reconexión y suscripción por trayecto), <code>ToastService</code> + <code>ToastContainerComponent</code> y <code>notification-sound.ts</code>.</li>
+            <li><strong>Módulos visuales:</strong> Catálogo/detalle de eventos (<code>inscrito</code>), buscador paginado, publicar/editar trayectos, <em>Mi Actividad</em>, Podio + Medallero, Modal Bizum y S.O.S.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- DECISIONES TÉCNICAS -->
+    <section id="decisiones">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Por qué se construyó así</div>
+          <h2>Decisiones de ingeniería clave</h2>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="card be" data-team="be">
+          <span class="pill be">Backend</span>
+          <h3>1. Concurrencia FIFO sin sobreventa</h3>
+          <p>En reservas, cola y rescates S.O.S. se usa <code>Microsoft.Data.SqlClient</code> con transacciones y <code>WITH (UPDLOCK, HOLDLOCK)</code> sobre <code>TRAYECTOS</code> y <code>ALERTAS_SOS</code>, evitando condiciones de carrera cuando dos alumnos reservan la última plaza.</p>
+        </div>
+        <div class="card be" data-team="be">
+          <span class="pill be">Backend</span>
+          <h3>2. SignalR post-commit y dirigido</h3>
+          <p>Las notificaciones (<code>NuevaReserva</code>, <code>PromocionCola</code>, <code>PlazasActualizadas</code>, <code>NuevaAlertaSos</code>) se disparan <strong>después del commit</strong>. En S.O.S. solo se notifica a conductores compatibles de la misma zona y horario.</p>
+        </div>
+        <div class="card be" data-team="be">
+          <span class="pill be">Backend</span>
+          <h3>3. Zona horaria UTC + cierre manual / 1 día</h3>
+          <p><code>TrayectoService</code> normaliza fechas <code>Europe/Madrid</code> a UTC para alinear con S.O.S. El conductor cierra su viaje con botón (<code>POST /api/trayectos/{id}/finalizar</code>) y el worker cierra rezagados tras 24 h.</p>
+        </div>
+        <div class="card be" data-team="be">
+          <span class="pill be">Backend</span>
+          <h3>4. Docker + Cloudflare Tunnel para demo</h3>
+          <p>Al agotarse la cuota gratuita de Azure SQL, contenerizamos SQL Server 2022 + API .NET 10 con seed automático (<code>000-init-docker.sql</code>) y perfil opcional <code>cloudflared</code> para desplegar en VPS sin depender de terceros.</p>
+        </div>
+
+        <div class="card fe" data-team="fe">
+          <span class="pill fe">Frontend</span>
+          <h3>1. Angular Signals + Tailwind CSS v4</h3>
+          <p>Estado reactivo con <code>signal()</code> y <code>computed()</code> sin sobrecarga de NgRx. Rediseño oscuro editorial (<em>T-Llevo</em>) y componentes compartidos (<code>BadgePlazas</code>, <code>ConfirmModalComponent</code>).</p>
+        </div>
+        <div class="card fe" data-team="fe">
+          <span class="pill fe">Frontend</span>
+          <h3>2. Toasts propios + Web Audio API</h3>
+          <p>Se eliminó la librería externa de toasts y se creó <code>ToastService</code> con animaciones CSS y chime sintetizado por Web Audio API (silenciable en <code>localStorage</code>) sin archivos <code>.mp3</code>.</p>
+        </div>
+        <div class="card fe" data-team="fe">
+          <span class="pill fe">Frontend</span>
+          <h3>3. Reservas vs Cola y Bizum realista</h3>
+          <p>Separación explícita de <code>POST /reservar</code> (<code>409 PLAZAS_AGOTADAS</code>) y <code>POST /cola</code>. En Bizum (que no tiene deep link estándar), copia en 1 clic teléfono + concepto y usa <code>navigator.share</code> en móvil.</p>
+        </div>
+        <div class="card fe" data-team="fe">
+          <span class="pill fe">Frontend</span>
+          <h3>4. Desacoplamiento en eventos</h3>
+          <p><code>GET /api/eventos/{id}</code> devuelve <code>inscrito</code> leyendo el JWT sin ensuciar el login, y cualquier usuario autenticado puede crear y editar sus propios eventos.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- KANBAN -->
+    <section id="kanban">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Seguimiento del equipo</div>
+          <h2>Tablero Kanban (Sprint 1 &amp; Sprint 2)</h2>
+        </div>
+      </div>
+
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">Todas (34)</button>
+        <button class="filter-btn" data-filter="David">David · Back (10)</button>
+        <button class="filter-btn" data-filter="Mario">Mario · Back (9)</button>
+        <button class="filter-btn" data-filter="Mónica">Mónica · Front (7)</button>
+        <button class="filter-btn" data-filter="Harry">Harry · Front (8)</button>
+        <button class="filter-btn" data-filter="S1">Sprint 1</button>
+        <button class="filter-btn" data-filter="S2">Sprint 2</button>
+      </div>
+
+      <div class="kanban-grid" id="kanbanGrid"></div>
+    </section>
+
+    <!-- GUION DEMO -->
+    <section id="demo">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Presentación en vivo</div>
+          <h2>Guión recomendado de Demo (5 min)</h2>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h4>Arranque &amp; Seed</h4>
+          <p><code>docker compose up -d</code> + login Admin (<code>david.castellanos@tajamar365.com</code>) + <code>POST /api/demo/seed</code> para poblar 12 viajes.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h4>Eventos y Trayectos</h4>
+          <p>Mónica crea/se apunta a un evento (<code>inscrito: true</code>) y Harry busca viajes por filtro y publica/edita un trayecto.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h4>Reserva, Cola FIFO y SignalR</h4>
+          <p>Se agotan plazas, otro alumno entra en cola, el primero cancela y SignalR notifica la autopromoción y el pulso de plazas.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <h4>S.O.S. por zona + Rescate</h4>
+          <p>Alumno lanza S.O.S. en su zona; solo los conductores compatibles reciben <code>NuevaAlertaSos</code> y uno lo rescata en 1 clic.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <h4>Cierre, Valoración, Podio y Bizum</h4>
+          <p>Conductor finaliza el viaje, el pasajero valora (1-5⭐), se actualiza el Podio/Medallas y se copia el Bizum.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>TajamarAPP · DCastellanos4, Mario, Mónica y Harry</span>
+      <span><a href="https://github.com/DCastellanos4/TajamarAPP" target="_blank" rel="noreferrer">Repositorio en GitHub ↗</a></span>
+    </footer>
+  </main>
+
+  <script>
+    const TASKS = [
+      // David (BE)
+      { code: 'BE-D01', team: 'be', owner: 'David', sprint: 'S1', state: 'En main', title: 'Setup .NET 10 + EF Core', desc: 'Solución API/Core/Infrastructure, DbContext y Swagger.' },
+      { code: 'BE-D02', team: 'be', owner: 'David', sprint: 'S1', state: 'En main', title: 'Auth JWT + PerfilApp', desc: 'Login legacy + SHA256, claims y onboarding conductor/pasajero.' },
+      { code: 'BE-D03', team: 'be', owner: 'David', sprint: 'S1', state: 'En main', title: 'CRUD Trayectos', desc: 'Publicar, editar y cancelar viajes recurrentes o de eventos (UTC).' },
+      { code: 'BE-D04', team: 'be', owner: 'David', sprint: 'S1', state: 'En main', title: 'Buscador paginado', desc: 'Filtros dinámicos por origen, destino, fecha, turno, evento y plazas.' },
+      { code: 'BE-D05', team: 'be', owner: 'David', sprint: 'S1', state: 'En main', title: 'Docs + Swagger JSON', desc: 'Arquitectura, contratos API y exportación OpenAPI.' },
+      { code: 'BE-D06', team: 'be', owner: 'David', sprint: 'S2', state: 'En main', title: 'Mis Reservas + Cola', desc: 'GET /api/reservas/mis-reservas (con esRescateSOS) y salida de cola.' },
+      { code: 'BE-D07', team: 'be', owner: 'David', sprint: 'S2', state: 'En main', title: 'Pasajeros del trayecto', desc: 'Lista de confirmados y cola FIFO protegida para el conductor.' },
+      { code: 'BE-D08', team: 'be', owner: 'David', sprint: 'S2', state: 'En main', title: 'Hub SignalR tiempo real', desc: 'Notificaciones JWT en /hubs/notificaciones (reservas, cola, plazas, SOS).' },
+      { code: 'BE-D09', team: 'be', owner: 'David', sprint: 'S2', state: 'En main', title: 'Módulo de Valoraciones', desc: 'Reseñas 1-5 estrellas, tags y media precalculada por conductor.' },
+      { code: 'BE-D10', team: 'be', owner: 'David', sprint: 'S2', state: 'En main', title: 'Calculadora + Bizum', desc: 'Matriz de distancias Madrid, reparto de combustible, ahorro taxi y CO2.' },
+      // Mario (BE)
+      { code: 'BE-M01', team: 'be', owner: 'Mario', sprint: 'S1', state: 'En main', title: 'CRUD Eventos Tajamar', desc: 'Listado, detalle con inscrito y alta/edición para autenticados.' },
+      { code: 'BE-M02', team: 'be', owner: 'Mario', sprint: 'S1', state: 'En main', title: 'Asistencia a Eventos', desc: 'Apuntarse/desapuntarse con control de unicidad y contador.' },
+      { code: 'BE-M03', team: 'be', owner: 'Mario', sprint: 'S1', state: 'En main', title: 'Motor de Reservas', desc: 'Reserva atómica UPDLOCK/HOLDLOCK y HTTP 409 cuando está completo.' },
+      { code: 'BE-M04', team: 'be', owner: 'Mario', sprint: 'S1', state: 'En main', title: 'Cola FIFO + Autopromoción', desc: 'Al cancelar reserva promociona al #1 de cola automáticamente.' },
+      { code: 'BE-M05', team: 'be', owner: 'Mario', sprint: 'S1', state: 'En main', title: 'Seeders y Tests', desc: 'Scripts SQL de demo y tests unitarios FIFO/Calculadora/SOS.' },
+      { code: 'BE-M06', team: 'be', owner: 'Mario', sprint: 'S2', state: 'En main', title: 'Ciclo de Vida (1 día + botón)', desc: 'BackgroundService (cierre tras 24h) + POST /trayectos/{id}/finalizar.' },
+      { code: 'BE-M07', team: 'be', owner: 'Mario', sprint: 'S2', state: 'En main', title: 'Seeder Demo Idempotente', desc: 'POST /api/demo/seed con sp_getapplock y 12 viajes realistas.' },
+      { code: 'BE-M08', team: 'be', owner: 'Mario', sprint: 'S2', state: 'En main', title: 'Alertas S.O.S. + SignalR', desc: 'Matching estricto por zona/horario y aviso solo a conductores compatibles.' },
+      { code: 'BE-M09', team: 'be', owner: 'Mario', sprint: 'S2', state: 'En main', title: 'Ranking y Medallas', desc: 'Podio público con avatar/desempate y /medallas/me con progreso.' },
+      // Mónica (FE)
+      { code: 'FE-M01', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Setup Angular + AuthInterceptor', desc: 'Estructura funcional, guard e interceptor JWT.' },
+      { code: 'FE-M02', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Login + Onboarding', desc: 'Login Tajamar y redirección automática al perfil inicial.' },
+      { code: 'FE-M03', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Catálogo y Detalle Eventos', desc: 'Grid responsive, filtros y vista /eventos/:id.' },
+      { code: 'FE-M04', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Asistencia y Coches', desc: 'Botón apuntarme/cancelar usando inscrito y coches vinculados.' },
+      { code: 'FE-M05', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Panel Mi Actividad', desc: 'Pestañas de reservas, eventos y viajes publicados.' },
+      { code: 'FE-M06', team: 'fe', owner: 'Mónica', sprint: 'S2', state: 'En progreso', title: 'Botón S.O.S. y Rescate', desc: 'Modal rápido de emergencia y banner de rescate compatible.' },
+      { code: 'FE-M07', team: 'fe', owner: 'Mónica', sprint: 'S2', state: 'En progreso', title: 'Modal Valoración y Opiniones', desc: 'Estrellas interactivas, chips de tags y reputación en perfil.' },
+      // Harry (FE)
+      { code: 'FE-H01', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Design System T-Llevo', desc: 'Navbar, BadgePlazas, ConfirmModal y estilos Tailwind v4.' },
+      { code: 'FE-H02', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Buscador de Trayectos', desc: 'Filtros en URL, paginación y actualización reactiva.' },
+      { code: 'FE-H03', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Publicar / Editar Trayecto', desc: 'Selector de eventos, turnos, días y validación conductor.' },
+      { code: 'FE-H04', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Detalle y Reserva de Plaza', desc: 'Vista /trayectos/:id, privacidad Bizum y flujo de reserva.' },
+      { code: 'FE-H05', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Cola FIFO en UI', desc: 'Modal de lista de espera ante 409, turno y baja voluntaria.' },
+      { code: 'FE-H06', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'Rama Harry', title: 'SignalR + Toasts + Audio', desc: 'ServiceSignalR, ToastService propio y sonido Web Audio API.' },
+      { code: 'FE-H07', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'Rama Harry', title: 'Podio y Vitrina Medallas', desc: 'Ranking /ranking con avatares y barras de progreso en perfil.' },
+      { code: 'FE-H08', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'Rama Harry', title: 'Desglose Coste y Bizum', desc: 'Aportación gasolina, copia en 1 clic y modal rápido.' }
+    ];
+
+    const grid = document.getElementById('kanbanGrid');
+    let activeKanbanFilter = 'all';
+    let activeTeam = 'all';
+
+    function renderKanban() {
+      grid.innerHTML = '';
+      TASKS.filter(t => {
+        if (activeTeam !== 'all' && t.team !== activeTeam) return false;
+        if (activeKanbanFilter === 'all') return true;
+        if (activeKanbanFilter === 'S1' || activeKanbanFilter === 'S2') return t.sprint === activeKanbanFilter;
+        return t.owner === activeKanbanFilter;
+      }).forEach(t => {
+        const el = document.createElement('article');
+        el.className = 'k-item';
+        const pillClass = t.team === 'be' ? 'be' : 'fe';
+        const stateClass = t.state === 'En main' ? 'ok' : 'warn';
+        el.innerHTML = `
+          <div class="k-top">
+            <span class="k-code">${t.code} · ${t.sprint}</span>
+            <span class="pill ${stateClass}">${t.state}</span>
+          </div>
+          <div class="k-title">${t.title}</div>
+          <div class="k-desc">${t.desc}</div>
+          <div class="k-meta">
+            <span class="pill ${pillClass}">${t.owner}</span>
+            <span>${t.team === 'be' ? 'Backend' : 'Frontend'}</span>
+          </div>`;
+        grid.appendChild(el);
+      });
+    }
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeKanbanFilter = btn.dataset.filter;
+        renderKanban();
+      });
+    });
+
+    document.querySelectorAll('.team-switch button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.team-switch button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTeam = btn.dataset.team;
+        document.querySelectorAll('[data-team]').forEach(el => {
+          if (el.tagName === 'BUTTON') return;
+          const t = el.dataset.team;
+          el.classList.toggle('hidden-by-team', activeTeam !== 'all' && t !== 'all' && t !== activeTeam);
+        });
+        renderKanban();
+      });
+    });
+
+    renderKanban();
+  </script>
+</body>
+</html>
