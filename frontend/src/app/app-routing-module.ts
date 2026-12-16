@@ -16,7 +16,7 @@ import { EventosComponent } from './components/eventos-component/eventos-compone
 import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
 
 const routes: Routes = [
-  { path: '', component: EventosComponent },
+  { path: '', component: HomeComponent },
   { path: 'eventos', component: EventosComponent },
   { path: 'eventos/:id', component: EventoDetalleComponent },
   {path: "login", component: LoginComponent},

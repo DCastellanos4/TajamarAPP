@@ -1,1 +1,273 @@
-<p>home-component works!</p>
+<main class="min-h-[calc(100vh-4rem)] w-full bg-white text-black font-sans">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-20">
+
+    <!-- HERO PRINCIPAL -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <div class="lg:col-span-7 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f3f3f3] border border-neutral-200 text-xs font-semibold tracking-wide text-neutral-800">
+          <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+          <span>MOVILIDAD COMPARTIDA · TAJAMAR</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-[-0.04em] text-black leading-[1.06]">
+          Tu camino a Tajamar,
+          <span class="block text-neutral-500">mejor en compañía.</span>
+        </h1>
+
+        <p class="text-base sm:text-lg text-neutral-600 max-w-xl leading-relaxed">
+          Comparte trayecto con otros alumnos, organiza desplazamientos a eventos y encuentra una forma más cómoda y económica de llegar al campus.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            [routerLink]="['/trayectos']"
+            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-sm font-semibold transition-colors"
+          >
+            <span>Buscar trayecto</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
+            </svg>
+          </a>
+
+          <a
+            [routerLink]="auth.logged() ? ['/trayectos/nuevo'] : ['/login']"
+            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-[#f3f3f3] hover:bg-[#eaeaea] text-black text-sm font-semibold transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Publicar viaje</span>
+          </a>
+        </div>
+
+        <p class="text-xs font-medium text-neutral-500 flex items-center gap-2 pt-1">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-black"></span>
+          <span>Una comunidad que se mueve contigo.</span>
+        </p>
+      </div>
+
+      <!-- Visual derecho con tarjetas de resumen -->
+      <div class="lg:col-span-5">
+        <div class="rounded-2xl border border-neutral-200 bg-[#f3f3f3]/75 p-6 sm:p-8 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+            <span class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              En marcha hoy
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-neutral-200 text-xs font-semibold text-black">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              T-Llevo
+            </span>
+          </div>
+
+          <div class="rounded-xl border border-neutral-200 bg-white p-4 flex items-center gap-4">
+            <div class="w-11 h-11 rounded-xl bg-black text-white flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-black">Comparte el viaje</p>
+              <p class="text-xs text-neutral-600 mt-0.5">
+                Divide gastos de gasolina con cálculo transparente y Bizum.
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-neutral-200 bg-white p-4 flex items-center gap-4">
+            <div class="w-11 h-11 rounded-xl bg-[#f3f3f3] border border-neutral-200 text-black flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-black">Conecta con Tajamar</p>
+              <p class="text-xs text-neutral-600 mt-0.5">
+                Trayectos diarios, eventos del centro y ayuda en ruta.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCESOS PRINCIPALES -->
+    <section class="space-y-8">
+      <div class="space-y-2 max-w-2xl">
+        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          DESCUBRE T-LLEVO
+        </p>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-black">
+          Todo empieza con un <span class="text-neutral-500">trayecto.</span>
+        </h2>
+        <p class="text-sm sm:text-[15px] text-neutral-600">
+          Encuentra nuevas formas de conectar y desplazarte con la comunidad Tajamar.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <a
+          [routerLink]="['/trayectos']"
+          class="group rounded-2xl border border-neutral-200 hover:border-black bg-white p-6 flex flex-col justify-between gap-6 transition-colors"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="w-10 h-10 rounded-xl bg-[#f3f3f3] text-black flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                MUÉVETE
+              </span>
+            </div>
+
+            <h3 class="text-lg font-bold tracking-[-0.02em] text-black">
+              Encuentra tu trayecto
+            </h3>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              Descubre viajes disponibles por horario, turno o zona y comparte coche con otros alumnos.
+            </p>
+          </div>
+
+          <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-black group-hover:underline">
+            <span>Explorar trayectos</span>
+            <span>→</span>
+          </span>
+        </a>
+
+        <a
+          [routerLink]="['/eventos']"
+          class="group rounded-2xl border border-neutral-200 hover:border-black bg-white p-6 flex flex-col justify-between gap-6 transition-colors"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="w-10 h-10 rounded-xl bg-[#f3f3f3] text-black flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                PARTICIPA
+              </span>
+            </div>
+
+            <h3 class="text-lg font-bold tracking-[-0.02em] text-black">
+              Eventos Tajamar
+            </h3>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              Consulta actividades, apúntate y mira qué compañeros van en coche con plazas libres.
+            </p>
+          </div>
+
+          <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-black group-hover:underline">
+            <span>Ver eventos</span>
+            <span>→</span>
+          </span>
+        </a>
+
+        <a
+          [routerLink]="['/alertas-sos']"
+          class="group rounded-2xl border border-neutral-200 hover:border-black bg-white p-6 flex flex-col justify-between gap-6 transition-colors"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-[#c81e1e] flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#c81e1e]">
+                COMUNIDAD
+              </span>
+            </div>
+
+            <h3 class="text-lg font-bold tracking-[-0.02em] text-black">
+              Ayuda S.O.S.
+            </h3>
+            <p class="text-sm text-neutral-600 leading-relaxed">
+              Consulta alertas de emergencia de compañeros y echa una mano si ocurre algún imprevisto en ruta.
+            </p>
+          </div>
+
+          <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-black group-hover:underline">
+            <span>Descubrir alertas</span>
+            <span>→</span>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <!-- CÓMO FUNCIONA -->
+    <section class="rounded-2xl border border-neutral-200 bg-[#f3f3f3]/55 p-6 sm:p-10 space-y-8">
+      <div class="space-y-2 max-w-2xl">
+        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          ASÍ DE FÁCIL
+        </p>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-[-0.03em] text-black">
+          Compartir el camino <span class="text-neutral-500">nunca fue tan sencillo.</span>
+        </h2>
+        <p class="text-sm sm:text-[15px] text-neutral-600">
+          En unos pocos pasos puedes encontrar compañía para tus desplazamientos.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <article class="rounded-xl border border-neutral-200 bg-white p-6 space-y-3">
+          <span class="inline-block text-xs font-bold tabular-nums text-neutral-400">01</span>
+          <h3 class="text-base font-bold text-black">Busca</h3>
+          <p class="text-sm text-neutral-600 leading-relaxed">
+            Encuentra un trayecto o evento que encaje con tu horario y punto de salida.
+          </p>
+        </article>
+
+        <article class="rounded-xl border border-neutral-200 bg-white p-6 space-y-3">
+          <span class="inline-block text-xs font-bold tabular-nums text-neutral-400">02</span>
+          <h3 class="text-base font-bold text-black">Reserva</h3>
+          <p class="text-sm text-neutral-600 leading-relaxed">
+            Solicita tu plaza en el vehículo y coordina los detalles con el conductor.
+          </p>
+        </article>
+
+        <article class="rounded-xl border border-neutral-200 bg-white p-6 space-y-3">
+          <span class="inline-block text-xs font-bold tabular-nums text-neutral-400">03</span>
+          <h3 class="text-base font-bold text-black">Disfruta</h3>
+          <p class="text-sm text-neutral-600 leading-relaxed">
+            Llega a Tajamar acompañado, ahorra en el viaje y suma puntos en el ranking.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="rounded-2xl bg-black text-white p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-xl">
+        <p class="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+          TU PRÓXIMO VIAJE EMPIEZA AQUÍ
+        </p>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-[-0.03em]">
+          ¿Compartimos camino?
+        </h2>
+        <p class="text-sm text-neutral-300 leading-relaxed">
+          Publica tu trayecto y ayuda a construir una comunidad más conectada.
+        </p>
+      </div>
+
+      <a
+        [routerLink]="auth.logged() ? ['/trayectos/nuevo'] : ['/login']"
+        class="self-start md:self-auto inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-white hover:bg-neutral-200 text-black text-sm font-semibold transition-colors shrink-0"
+      >
+        <span>Publicar mi trayecto</span>
+        <span>→</span>
+      </a>
+    </section>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="pt-6 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-neutral-500">
+      <span class="font-semibold text-black">T-Llevo · Tajamar</span>
+      <span>Movilidad compartida, comunidad conectada.</span>
+    </footer>
+
+  </div>
+</main>
