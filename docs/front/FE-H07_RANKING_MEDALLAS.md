@@ -58,9 +58,9 @@ flowchart TD
 
 ### 4. Vitrina de medallas en `PerfilComponent`
 Documentada también en [FE-H03](FE-H03_PERFIL_ONBOARDING.md). Se renderiza únicamente dentro del `@else` de lectura (`perfilCompletado === true`):
-- **Conseguidas (`conseguida === true`):** degradado e icono en color diferenciado por código, badge `Conseguida` y fecha formateada con `Intl.DateTimeFormat('es-ES')` (evita depender de `DatePipe` en Vitest).
-- **Pendientes (`conseguida === false`):** tarjeta en escala de grises (`grayscale opacity-75`), badge `Pendiente`, contador `progreso / objetivo` y barra de progreso (`getMedallaProgresoPct()`).
-- **Fallback para nuevos códigos:** cualquier código no contemplado recibe texto, color e icono por defecto.
+- **Conseguidas (`conseguida === true`):** tarjeta blanca de alto contraste (`bg-white border-black`), icono en caja negra (`bg-black text-white`), badge verde `Conseguida` (`bg-emerald-50 border-emerald-200 text-emerald-800`) y fecha formateada con `Intl.DateTimeFormat('es-ES')` (evita depender de `DatePipe` en Vitest).
+- **Pendientes (`conseguida === false`):** tarjeta atenuada (`bg-[#f3f3f3]/55 border-neutral-200 opacity-75`), icono gris neutro, badge `Pendiente`, contador `progreso / objetivo` y barra de progreso negra (`bg-black`, `getMedallaProgresoPct()`).
+- **Fallback para nuevos códigos:** cualquier código no contemplado recibe texto descriptivo e icono por defecto.
 
 ---
 
@@ -96,6 +96,6 @@ Documentada también en [FE-H03](FE-H03_PERFIL_ONBOARDING.md). Se renderiza úni
 | Podio con menos de 3 alumnos o avatar roto | Probar con 1-2 resultados o `imagen` inválida | Muestra huecos vacantes en escritorio (sin romper diseño) y sustituye imágenes fallidas por las iniciales. |
 | Usuario logueado dentro del Top 10 | Entrar a `/ranking` con un usuario clasificado entre `#1` y `#10` | Aparece el banner `Estás en el puesto nº X`, el badge `Tú` y el resaltado indigo en podio/tabla. |
 | Usuario logueado fuera del Top 10 | Entrar con un usuario sin presencia en el `TOP (10)` | Muestra el ranking limpio sin banner ni puesto inventado. |
-| Vitrina de medallas en `/perfil` | Abrir `/perfil` con `perfilCompletado === true` | Conseguidas en color con fecha; pendientes en escala de grises con barra `progreso / objetivo`; contador `X / Y conseguidas`. |
+| Vitrina de medallas en `/perfil` | Abrir `/perfil` con `perfilCompletado === true` | Conseguidas con borde negro, badge verde `Conseguida` y fecha; pendientes atenuadas con barra negra `progreso / objetivo`; contador `X / Y conseguidas`. |
 | Fallo de red en ranking o medallas | Simular caída al llamar a `/api/ranking/*` o `/api/medallas/me` | Muestra error inline con botón **Reintentar**; si falla `/api/medallas/me`, el resto del perfil sigue visible. |
 | Compilación y tests | Ejecutar `npx ng test --watch=false` y `npx ng build` en `frontend/` | Pasan `ranking-component.spec.ts` (`2`) y `perfil-component.spec.ts` (`7`); build sin errores. |
