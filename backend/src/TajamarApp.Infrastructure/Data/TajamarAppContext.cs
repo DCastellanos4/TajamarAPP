@@ -152,6 +152,8 @@ public class TajamarAppContext : DbContext
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Origen).HasMaxLength(150).IsRequired();
             entity.Property(e => e.Destino).HasMaxLength(150).IsRequired();
+            entity.Property(e => e.FechaHoraSalida)
+                .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
             entity.Property(e => e.TipoTrayecto).HasMaxLength(20).IsRequired();
             entity.Property(e => e.Modalidad).HasMaxLength(20).IsRequired();
             entity.Property(e => e.DiasSemana).HasMaxLength(50);
