@@ -447,6 +447,43 @@ public class TrayectoService : ITrayectoService
         return true;
     }
 
+    public async Task<bool> FinalizarTrayectoAsync(int idUsuario, int idTrayecto)
+    {
+        var perfil = await _context.PerfilesApp
+            .FirstOrDefaultAsync(p => p.IdUsuarioTajamar == idUsuario);
+
+        if (perfil == null)
+        {
+            throw new UnauthorizedAccessException("Perfil de conductor no encontrado.");
+        }
+
+        var trayecto = await _context.Trayectos.FindAsync(idTrayecto);
+        if (trayecto == null)
+        {
+            return false;
+        }
+
+        if (trayecto.ConductorPerfilId != perfil.Id)
+        {
+            throw new UnauthorizedAccessException("No tienes permiso para finalizar un trayecto que no es tuyo.");
+        }
+
+        if (trayecto.Estado is not ("Activo" or "Completo"))
+        {
+            throw new InvalidOperationException($"El trayecto ya está en estado '{trayecto.Estado}'.");
+        }
+
+        trayecto.Estado = "Finalizado";
+        await _context.SaveChangesAsync();
+
+        if (_notificacionService != null)
+        {
+            await _notificacionService.NotificarPlazasActualizadasAsync(idTrayecto, 0, "Finalizado");
+        }
+
+        return true;
+    }
+
     public async Task<ResultadoPaginadoDto<TrayectoResumenDto>> BuscarTrayectosAsync(FiltroTrayectosDto filtro)
     {
         var ahoraUtc = DateTime.UtcNow;

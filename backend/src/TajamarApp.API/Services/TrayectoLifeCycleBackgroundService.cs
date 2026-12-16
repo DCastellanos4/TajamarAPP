@@ -18,11 +18,12 @@ public sealed class TrayectoLifeCycleBackgroundService(
                 {
                     await database.Write(async (connection, transaction) =>
                     {
+                        var now = clock.GetUtcNow().UtcDateTime;
                         using var command = Database.Command(connection, transaction, """
                             UPDATE dbo.TRAYECTOS SET Estado = N'Finalizado'
-                            WHERE Estado IN (N'Activo', N'Completo') AND FechaHoraSalida < @now;
+                            WHERE Estado IN (N'Activo', N'Completo') AND FechaHoraSalida < @tripCutoff;
                             UPDATE dbo.EVENTOS_APP SET Activo = 0 WHERE Activo = 1 AND FechaHora < @now;
-                            """, ("@now", clock.GetUtcNow().UtcDateTime));
+                            """, ("@tripCutoff", now.AddDays(-1)), ("@now", now));
                         return await command.ExecuteNonQueryAsync(stoppingToken);
                     }, stoppingToken);
                 }
