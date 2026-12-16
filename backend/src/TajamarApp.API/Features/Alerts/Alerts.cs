@@ -19,15 +19,16 @@ public static class Alerts
         group.MapPost("/{id:int}/rescatar", Rescue);
     }
 
-    private static Task<IResult> Create(SosInput input, HttpContext http, Database db, TimeProvider clock,
-        CancellationToken ct)
+    private static async Task<IResult> Create(SosInput input, HttpContext http, Database db, TimeProvider clock,
+        INotificacionService notifications, CancellationToken ct)
     {
         var zone = input.Zona?.Trim();
         var now = clock.GetUtcNow();
         if (zone is not { Length: > 0 and <= 200 } || input.HoraLimite is not { } deadline || deadline <= now)
-            return Task.FromResult(ApiError.Result(400, "SOS_INVALIDA", "Indica una zona y una hora límite futura."));
+            return ApiError.Result(400, "SOS_INVALIDA", "Indica una zona y una hora límite futura.");
 
-        return db.Write<IResult>(async (connection, transaction) =>
+        var userId = TeamJwt.UserId(http.User);
+        var (result, notify) = await db.Write<(IResult, Func<Task>?)>(async (connection, transaction) =>
         {
             using var command = Database.Command(connection, transaction, """
                 INSERT dbo.ALERTAS_SOS (AlumnoId, Zona, HoraLimiteUtc, CreadaUtc)
@@ -35,11 +36,45 @@ public static class Alerts
                 SELECT IDUSUARIO, @zone, @deadline, @now FROM dbo.USUARIOSTAJAMAR
                 WHERE IDUSUARIO = @user AND ESTADO = 1;
                 """, ("@zone", zone), ("@deadline", deadline.UtcDateTime), ("@now", now.UtcDateTime),
-                ("@user", TeamJwt.UserId(http.User)));
-            return await command.ExecuteScalarAsync(ct) is int id
-                ? Results.Json(new { id, zona = zone, horaLimite = deadline.ToUniversalTime() }, statusCode: 201)
-                : Results.Forbid();
+                ("@user", userId));
+            if (await command.ExecuteScalarAsync(ct) is not int id)
+                return (Results.Forbid(), null);
+
+            using var nameCmd = Database.Command(connection, transaction, """
+                SELECT CONCAT(NOMBRE, N' ', APELLIDOS) FROM dbo.USUARIOSTAJAMAR WHERE IDUSUARIO = @user;
+                """, ("@user", userId));
+            var studentName = (await nameCmd.ExecuteScalarAsync(ct) as string)?.Trim() ?? "Un alumno";
+
+            using var driversCmd = Database.Command(connection, transaction, """
+                SELECT DISTINCT p.IdUsuarioTajamar
+                FROM dbo.TRAYECTOS t
+                JOIN dbo.PERFIL_APP p ON p.Id = t.ConductorPerfilId
+                WHERE p.IdUsuarioTajamar <> @user
+                  AND t.Estado = N'Activo' AND t.PlazasDisponibles > 0
+                  AND t.FechaHoraSalida > @now AND t.FechaHoraSalida < @deadline
+                  AND LTRIM(RTRIM(t.Origen)) COLLATE Latin1_General_100_CI_AI = @zone
+                  AND LTRIM(RTRIM(t.Destino)) COLLATE Latin1_General_100_CI_AI = N'Tajamar'
+                  AND NOT EXISTS (SELECT 1 FROM dbo.RESERVAS_TRAYECTO r WHERE r.TrayectoId = t.Id
+                      AND r.PasajeroUsuarioId = @user AND r.Estado = N'Confirmada')
+                  AND NOT EXISTS (SELECT 1 FROM dbo.COLA_ESPERA c WHERE c.TrayectoId = t.Id
+                      AND c.UsuarioTajamarId = @user AND c.Estado = N'EnEspera');
+                """, ("@user", userId), ("@now", now.UtcDateTime), ("@deadline", deadline.UtcDateTime), ("@zone", zone));
+            var driverIds = new List<int>();
+            await using (var reader = await driversCmd.ExecuteReaderAsync(ct))
+            {
+                while (await reader.ReadAsync(ct))
+                    driverIds.Add(reader.GetInt32(0));
+            }
+
+            Func<Task>? send = driverIds.Count > 0
+                ? () => notifications.NotificarAlertaSosAsync(driverIds, id, zone, deadline, studentName)
+                : null;
+            return (Results.Json(new { id, zona = zone, horaLimite = deadline.ToUniversalTime() }, statusCode: 201), send);
         }, ct);
+
+        if (notify is not null)
+            await notify();
+        return result;
     }
 
     private static Task<IResult> List(HttpContext http, Database db, TimeProvider clock, CancellationToken ct) =>

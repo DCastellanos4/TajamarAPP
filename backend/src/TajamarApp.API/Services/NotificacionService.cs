@@ -124,4 +124,36 @@ public class NotificacionService : INotificacionService
             target.PlazasActualizadas(notificacion)
         );
     }
+
+    public async Task NotificarAlertaSosAsync(IEnumerable<int> idsConductoresUsuarios, int alertaId, string zona, DateTimeOffset horaLimite, string nombreAlumno)
+    {
+        var ids = idsConductoresUsuarios.Distinct().ToList();
+        if (ids.Count == 0) return;
+
+        var notificacion = new NotificacionDto
+        {
+            Tipo = "ALERTA_SOS",
+            Titulo = "¡Alerta S.O.S. en tu zona!",
+            Mensaje = $"{nombreAlumno} necesita rescate desde {zona} antes de las {horaLimite.ToLocalTime():HH:mm}.",
+            Fecha = DateTime.UtcNow,
+            Datos = new Dictionary<string, object?>
+            {
+                ["alertaId"] = alertaId,
+                ["zona"] = zona,
+                ["horaLimite"] = horaLimite.ToUniversalTime(),
+                ["nombreAlumno"] = nombreAlumno
+            }
+        };
+
+        _logger.LogInformation("SignalR: Enviando 'NuevaAlertaSos' a {Count} conductor(es) compatible(s) de {Zona}", ids.Count, zona);
+
+        foreach (var id in ids)
+        {
+            var target = _hubContext.Clients.User(id.ToString());
+            await Task.WhenAll(
+                target.RecibirNotificacion(notificacion),
+                target.NuevaAlertaSos(notificacion)
+            );
+        }
+    }
 }
