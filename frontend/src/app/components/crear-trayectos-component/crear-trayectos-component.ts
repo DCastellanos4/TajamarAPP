@@ -48,6 +48,8 @@ export class CrearTrayectosComponent implements OnInit {
   private readonly _authState = inject(ServiceAuth);
   private readonly _toast = inject(ToastService);
 
+  private _eventoIdQueryPendiente: number | null = null;
+
   private _tipoGeneralPrevio = 'Puntual';
   private _ultimoDestinoAuto: string | null = null;
   private _ultimaFechaAuto: string | null = null;
@@ -171,6 +173,8 @@ export class CrearTrayectosComponent implements OnInit {
       } else {
         this.esEdicion.set(false);
         this.trayectoId.set(null);
+        const evParam = Number(this._route.snapshot?.queryParamMap?.get('eventoId'));
+        this._eventoIdQueryPendiente = Number.isInteger(evParam) && evParam > 0 ? evParam : null;
         void this.inicializarCreacion();
       }
     });
@@ -267,6 +271,15 @@ export class CrearTrayectosComponent implements OnInit {
     try {
       const lista = await this._serviceEventos.getEventosDisponibles();
       this.eventosDisponibles.set(lista);
+
+      if (this._eventoIdQueryPendiente !== null) {
+        const encontrado = lista.find((e) => e.id === this._eventoIdQueryPendiente);
+        this._eventoIdQueryPendiente = null;
+        if (encontrado) {
+          this.cambiarModoTrayecto('evento');
+          this.onEventoSeleccionado(encontrado);
+        }
+      }
     } catch (error: unknown) {
       const msg = extractApiErrorMessage(
         error,

@@ -12,9 +12,13 @@ import { TrayectoDetalleComponent } from './components/trayecto-detalle-componen
 import { RankingComponent } from './components/ranking-component/ranking-component';
 import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 import { PublicarComponent } from './components/publicar-component/publicar-component';
+import { EventosComponent } from './components/eventos-component/eventos-component';
+import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
 
 const routes: Routes = [
-  {path: "", component: HomeComponent},
+  { path: '', component: EventosComponent },
+  { path: 'eventos', component: EventosComponent },
+  { path: 'eventos/:id', component: EventoDetalleComponent },
   {path: "login", component: LoginComponent},
   { path: 'trayectos', component: TrayectosComponent },
   {

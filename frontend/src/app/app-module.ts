@@ -24,6 +24,8 @@ import { CosteBizumComponent } from './components/coste-bizum-component/coste-bi
 import { AlertaSosModalComponent } from './components/alerta-sos-modal-component/alerta-sos-modal-component';
 import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 import { PublicarComponent } from './components/publicar-component/publicar-component';
+import { EventosComponent } from './components/eventos-component/eventos-component';
+import { EventoDetalleComponent } from './components/evento-detalle-component/evento-detalle-component';
 
 @NgModule({
   declarations: [
@@ -45,6 +47,8 @@ import { PublicarComponent } from './components/publicar-component/publicar-comp
     AlertaSosModalComponent,
     AlertasSosComponent,
     PublicarComponent,
+    EventosComponent,
+    EventoDetalleComponent,
   ],
   imports: [BrowserModule, AppRoutingModule, ReactiveFormsModule],
   providers: [
