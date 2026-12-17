@@ -24,6 +24,9 @@
         <div class="acciones">
           @if (esPropietario()) {
             <a routerLink="/mi-actividad" [queryParams]="{tab:'viajes'}">Ver pasajeros</a>
+            @if (t.estado === 'Activo' || t.estado === 'Completo') {
+              <button (click)="abrirModal('FINALIZAR_TRAYECTO')">Finalizar trayecto</button>
+            }
             @if (trayectoDisponibleParaReservas()) {
               <a [routerLink]="['/trayectos', t.id, 'editar']">Editar trayecto</a>
               <button (click)="abrirModal('ELIMINAR_TRAYECTO')">Cancelar trayecto</button>

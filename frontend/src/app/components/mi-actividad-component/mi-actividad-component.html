@@ -50,7 +50,9 @@
         type="button"
         class="boton-secundario"
         (click)="cambiarHistoricoReservas()">
-        {{ mostrarHistoricoReservas ? 'Ver reservas activas' : 'Ver historial' }}
+        {{ mostrarHistoricoReservas
+          ? 'Ver reservas activas'
+          : (pendientesValorarCount > 0 ? 'Ver historial (' + pendientesValorarCount + ' por valorar)' : 'Ver historial') }}
       </button>
     </div>
 
@@ -398,6 +400,14 @@
             {{ viajeExpandidoId === viaje.id
               ? 'Ocultar pasajeros'
               : 'Ver pasajeros' }}
+          </button>
+
+          <button
+            type="button"
+            class="boton-principal"
+            *ngIf="esViajeActivo(viaje)"
+            (click)="abrirModalFinalizarViaje(viaje)">
+            Finalizar trayecto
           </button>
 
           <button

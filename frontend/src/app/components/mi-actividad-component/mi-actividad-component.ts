@@ -13,7 +13,7 @@ import {MiReserva, PasajerosTrayectoDto} from '../../models/reserva';
 import {CrearValoracion,Resena} from '../../models/valoracion';
 
 type PestañaActividad = 'reservas' | 'viajes';
-type TipoAccion = 'cancelar-reserva' | 'salir-cola' | 'cancelar-viaje';
+type TipoAccion = 'cancelar-reserva' | 'salir-cola' | 'cancelar-viaje' | 'finalizar-viaje';
 
 @Component({
   selector: 'app-mi-actividad-component',
@@ -149,6 +149,10 @@ export class MiActividadComponent implements OnInit, OnDestroy {
         ? !this.esViajeActivo(viaje)
         : this.esViajeActivo(viaje)
     );
+  }
+
+  get pendientesValorarCount(): number {
+    return this.misReservas.filter(reserva => this.puedeValorar(reserva)).length;
   }
 
   esReservaActiva(reserva: MiReserva): boolean {
@@ -375,6 +379,14 @@ export class MiActividadComponent implements OnInit, OnDestroy {
     this.modalAccionAbierto = true;
   }
 
+  abrirModalFinalizarViaje(viaje: TrayectoResumen): void {
+    this.viajeSeleccionadoAccion = viaje;
+    this.reservaSeleccionadaAccion = null;
+    this.tipoAccion = 'finalizar-viaje';
+    this.errorAccion = '';
+    this.modalAccionAbierto = true;
+  }
+
   cerrarModalAccion(): void {
     if (this.procesandoAccion) {
       return;
@@ -395,6 +407,8 @@ export class MiActividadComponent implements OnInit, OnDestroy {
         return 'Abandonar lista de espera';
       case 'cancelar-viaje':
         return 'Cancelar trayecto';
+      case 'finalizar-viaje':
+        return 'Finalizar trayecto';
       default:
         return 'Confirmar acción';
     }
@@ -408,6 +422,8 @@ export class MiActividadComponent implements OnInit, OnDestroy {
         return '¿Seguro que quieres abandonar la lista de espera?';
       case 'cancelar-viaje':
         return '¿Seguro que quieres cancelar este trayecto publicado?';
+      case 'finalizar-viaje':
+        return '¿Confirmas que el trayecto ha terminado? Los pasajeros podrán valorarte y contará para el ranking.';
       default:
         return '¿Quieres continuar?';
     }
@@ -486,6 +502,30 @@ export class MiActividadComponent implements OnInit, OnDestroy {
             this.procesandoAccion = false;
             this.modalAccionAbierto = false;
             this.toast.success('Tu trayecto se ha cancelado correctamente.');
+            this.cargarMisViajes();
+            this.cargarMisReservas();
+          },
+          error: error => this.errorAccionAccion(error)
+        });
+
+        break;
+      }
+
+      case 'finalizar-viaje': {
+        const trayectoId = this.viajeSeleccionadoAccion?.id;
+
+        if (!trayectoId) {
+          this.errorAccion = 'No se ha encontrado el identificador del trayecto.';
+          this.procesandoAccion = false;
+          return;
+        }
+
+        this.trayectosService.finalizarTrayecto(trayectoId).subscribe({
+          next: () => {
+            this.cdr.markForCheck();
+            this.procesandoAccion = false;
+            this.modalAccionAbierto = false;
+            this.toast.success('Trayecto marcado como finalizado.');
             this.cargarMisViajes();
             this.cargarMisReservas();
           },
