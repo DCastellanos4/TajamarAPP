@@ -7,7 +7,8 @@
       <p>Descubre eventos, conecta con otros alumnos y comparte el viaje.</p>
     </div>
 
-    <button      
+    <button
+      *ngIf="puedeCrearEventos"
       type="button"
       class="boton-crear-evento"
       routerLink="/publicar" [queryParams]="{ tipo: 'evento' }">

@@ -22,11 +22,11 @@
   width: min(1600px, 100%);
   min-height: 76px;
   margin: 0 auto;
-  padding: 12px 5%;
+  padding: 12px 24px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 28px;
+  gap: 16px;
 }
 
 /* =========================================
@@ -115,7 +115,7 @@
 
 .main-navigation li + li::before {
   content: "|";
-  margin: 0 7px;
+  margin: 0 4px;
   color: #647D9A;
   font-size: 15px;
   font-weight: 400;
@@ -125,7 +125,7 @@
 
 .nav-link {
   min-height: 40px;
-  padding: 0 9px;
+  padding: 0 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

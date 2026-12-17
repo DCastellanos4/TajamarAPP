@@ -310,6 +310,16 @@ export class CrearTrayectosComponent implements OnInit {
     this.actualizarCoste();
   }
 
+  get conceptoBizumFormateado(): string {
+    const base = this.estimacionCoste?.conceptoBizum ?? '';
+    if (!base || !this.fechaHoraSalida) return base;
+    const fecha = new Date(this.fechaHoraSalida);
+    if (Number.isNaN(fecha.getTime())) return base;
+    const dd = String(fecha.getDate()).padStart(2, '0');
+    const mm = String(fecha.getMonth() + 1).padStart(2, '0');
+    return base.replace(/\d{2}\/\d{2}$/, `${dd}/${mm}`);
+  }
+
   actualizarCoste(): void {
     this.peticionCoste?.unsubscribe();
     this.calculandoCoste = false;

@@ -111,7 +111,7 @@
   flex: 1;
   flex-direction: column;
   gap: 8px;
-  min-width: 200px;
+  min-width: 260px;
 }
 
 .campo-busqueda label,
