@@ -281,12 +281,12 @@
 
       <div class="modalidad-info">
         <span>Modalidad:</span>
-        <strong>{{ trayecto.modalidad }}</strong>
+        <strong>{{ trayecto.modalidad === 'SoloIda' ? 'Solo ida' : trayecto.modalidad === 'IdaYVuelta' ? 'Ida y vuelta' : trayecto.modalidad }}</strong>
       </div>
 
       <div class="modalidad-info" *ngIf="trayecto.turno">
         <span>Turno:</span>
-        <strong>{{ trayecto.turno }}</strong>
+        <strong>{{ trayecto.turno === 'Manana' ? 'Mañana' : trayecto.turno }}</strong>
       </div>
 
       <div class="modalidad-info" *ngIf="trayecto.diasSemana">

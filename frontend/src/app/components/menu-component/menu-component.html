@@ -151,7 +151,7 @@
 
           <ul class="profile-dropdown">
             <li>
-              <a [routerLink]="['/perfil']" class="dropdown-link">
+              <a [routerLink]="['/perfil']" class="dropdown-link" (click)="$any($event.currentTarget).blur()">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   stroke-width="1.8" stroke-linecap="round"
                   stroke-linejoin="round" aria-hidden="true">

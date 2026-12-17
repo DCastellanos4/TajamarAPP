@@ -15,7 +15,7 @@
       [class.activa]="pestanaActiva === 'reservas'"
       (click)="cambiarPestana('reservas')">
       Mis reservas
-      <span class="tab-contador">{{ misReservas.length }}</span>
+      <span class="tab-contador">{{ reservasActivasCount }}</span>
     </button>
 
     <button
@@ -23,7 +23,7 @@
       [class.activa]="pestanaActiva === 'viajes'"
       (click)="cambiarPestana('viajes')">
       Mis trayectos
-      <span class="tab-contador">{{ misViajes.length }}</span>
+      <span class="tab-contador">{{ viajesActivosCount }}</span>
     </button>
   </nav>
 
@@ -377,7 +377,7 @@
             <span class="dato-icono">↔</span>
             <div>
               <small>Modalidad</small>
-              <strong>{{ viaje.modalidad }}</strong>
+              <strong>{{ viaje.modalidad === 'SoloIda' ? 'Solo ida' : viaje.modalidad === 'IdaYVuelta' ? 'Ida y vuelta' : viaje.modalidad }}</strong>
             </div>
           </div>
 
@@ -442,7 +442,7 @@
           <ng-container *ngIf="pasajerosCache[viaje.id] as pasajeros">
 
             <div class="pasajeros-resumen">
-              <span>{{ pasajeros.plazasOcupadas }} plazas ocupadas</span>
+              <span>{{ pasajeros.pasajerosConfirmados.length }} plazas ocupadas</span>
               <span>{{ pasajeros.plazasDisponibles }} disponibles</span>
             </div>
 

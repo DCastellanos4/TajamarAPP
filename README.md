@@ -2,6 +2,8 @@
 
 Proyecto de aplicación de coche compartido (estilo BlaBlaCar) para la comunidad de Tajamar. Conecta a conductores y pasajeros tanto para trayectos habituales de clase como para eventos puntuales organizados en el centro.
 
+- **Presentación del proyecto (GitHub Pages):** [https://dcastellanos4.github.io/TajamarAPP/](https://dcastellanos4.github.io/TajamarAPP/)
+
 ---
 
 ## 👥 Integrantes del Equipo

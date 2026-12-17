@@ -151,6 +151,14 @@ export class MiActividadComponent implements OnInit, OnDestroy {
     );
   }
 
+  get reservasActivasCount(): number {
+    return this.misReservas.filter(reserva => this.esReservaActiva(reserva)).length;
+  }
+
+  get viajesActivosCount(): number {
+    return this.misViajes.filter(viaje => this.esViajeActivo(viaje)).length;
+  }
+
   get pendientesValorarCount(): number {
     return this.misReservas.filter(reserva => this.puedeValorar(reserva)).length;
   }
