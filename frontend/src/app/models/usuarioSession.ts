@@ -4,7 +4,6 @@ export class UsuarioSesion {
         public nombre: string,
         public apellidos: string,
         public email: string,
-        public imagen: string,
-        public rol: string
+        public imagen: string
     ){}
 }

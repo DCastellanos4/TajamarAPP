@@ -143,12 +143,6 @@ export class CrearEventoComponent {
           this.router.navigate(['/eventos', respuesta.id]);
         },
         error: (error) => {
-          if (error.status === 403) {
-            this.toast.error(
-              'No tienes permisos para publicar eventos. Necesitas el rol de gestor de eventos.'
-            );
-            return;
-          }
 
           if (error.status === 401) {
             this.toast.error(
