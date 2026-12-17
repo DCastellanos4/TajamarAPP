@@ -7,6 +7,7 @@ namespace TajamarApp.API.Services;
 
 public class NotificacionService : INotificacionService
 {
+    private static readonly TimeZoneInfo Madrid = TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid");
     private readonly IHubContext<NotificacionesHub, INotificacionClient> _hubContext;
     private readonly ILogger<NotificacionService> _logger;
 
@@ -130,11 +131,12 @@ public class NotificacionService : INotificacionService
         var ids = idsConductoresUsuarios.Distinct().ToList();
         if (ids.Count == 0) return;
 
+        var horaMadrid = TimeZoneInfo.ConvertTime(horaLimite, Madrid);
         var notificacion = new NotificacionDto
         {
             Tipo = "ALERTA_SOS",
             Titulo = "¡Alerta S.O.S. en tu zona!",
-            Mensaje = $"{nombreAlumno} necesita rescate desde {zona} antes de las {horaLimite.ToLocalTime():HH:mm}.",
+            Mensaje = $"{nombreAlumno} necesita rescate desde {zona} antes de las {horaMadrid:HH:mm}.",
             Fecha = DateTime.UtcNow,
             Datos = new Dictionary<string, object?>
             {
