@@ -1,0 +1,66 @@
+<main class="min-h-screen bg-[#0e1728] text-[#e5eef5]">
+@if (puedeCrearEventos()) {
+  <header class="mx-auto max-w-4xl px-6 pt-10 pb-6">
+    <h1 class="mb-2 text-3xl font-bold">Publicar</h1>
+    <p class="mb-6 text-sm text-[#9fb1c6]">
+      Elige qué quieres compartir con la comunidad Tajamar.
+    </p>
+
+    <div
+      role="group"
+      aria-label="Tipo de publicación"
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+    >
+      <button
+        type="button"
+        class="flex flex-col items-start gap-2 rounded-2xl border border-[#2a3950] bg-[#142038] p-5 text-left transition hover:border-[#4d6285] aria-pressed:border-[#5f82b8] aria-pressed:bg-[#24344f]"
+        [attr.aria-pressed]="tipoActivo() === 'trayecto'"
+        (click)="seleccionarTipo('trayecto')"
+      >
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1e2e4a] text-[#9ec0f5]"
+          aria-hidden="true"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14l1-5-2-5H6l-2 5 1 5Z" />
+            <path d="M4 12h16M7 17v2m10-2v2M7 7l1-3h8l1 3" />
+            <circle cx="7.5" cy="14.5" r="1" />
+            <circle cx="16.5" cy="14.5" r="1" />
+          </svg>
+        </span>
+        <span class="text-lg font-semibold">Trayecto</span>
+        <span class="text-sm text-[#9fb1c6]">
+          Comparte tu coche y publica un viaje puntual o recurrente.
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="flex flex-col items-start gap-2 rounded-2xl border border-[#2a3950] bg-[#142038] p-5 text-left transition hover:border-[#4d6285] aria-pressed:border-[#5f82b8] aria-pressed:bg-[#24344f]"
+        [attr.aria-pressed]="tipoActivo() === 'evento'"
+        (click)="seleccionarTipo('evento')"
+      >
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1e2e4a] text-[#9ec0f5]"
+          aria-hidden="true"
+        >
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2" />
+            <path d="M16 3v4M8 3v4M3 10h18" />
+          </svg>
+        </span>
+        <span class="text-lg font-semibold">Evento</span>
+        <span class="text-sm text-[#9fb1c6]">
+          Crea una actividad para conectar a la comunidad Tajamar.
+        </span>
+      </button>
+    </div>
+  </header>
+}
+
+  @if (tipoActivo() === 'trayecto') {
+    <app-crear-trayectos-component [embedded]="true" />
+  } @else if (tipoActivo() === 'evento') {
+    <app-crear-evento-component [embedded]="true" />
+  }
+</main>

@@ -1,4 +1,6 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {TrayectosService} from '../../services/trayectos';
 import {ReservasService} from '../../services/reserva';
@@ -81,7 +83,10 @@ export class MiActividadComponent implements OnInit, OnDestroy {
 
   private readonly subscriptions = new Subscription();
   private readonly trayectosSuscritos = new Set<number>();
-pesta: any;
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   constructor(
     private trayectosService: TrayectosService,
@@ -93,6 +98,10 @@ pesta: any;
   ) {}
 
   ngOnInit(): void {
+    this.subscriptions.add(this.route.queryParamMap.subscribe(params => {
+      this.pestanaActiva = params.get('tab') === 'viajes' ? 'viajes' : 'reservas';
+      this.cdr.markForCheck();
+    }));
     this.escucharEventosSignalR();
     this.cargarMisViajes();
     this.cargarMisReservas();
@@ -113,7 +122,9 @@ pesta: any;
   // --------------------------------------------------
 
   cambiarPestana(pestana: PestañaActividad): void {
-    this.pestanaActiva = pestana;
+    void this.router.navigate([], {
+      relativeTo: this.route, queryParams: { tab: pestana }, queryParamsHandling: 'merge'
+    });
   }
 
   cambiarHistoricoReservas(): void {
@@ -166,13 +177,15 @@ pesta: any;
     this.cargandoViajes = true;
     this.errorViajes = '';
 
-    this.trayectosService.getMisViajes().subscribe({
+    this.trayectosService.getMisViajes().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: respuesta => {
+        this.cdr.markForCheck();
         this.misViajes = respuesta;
         this.cargandoViajes = false;
         this.sincronizarSuscripcionesTrayectos();
       },
       error: error => {
+        this.cdr.markForCheck();
         console.error('Error al cargar mis trayectos:', error);
         this.errorViajes =
           'No se han podido cargar tus trayectos publicados.';
@@ -189,13 +202,16 @@ pesta: any;
     this.cargandoReservas = true;
     this.errorReservas = '';
 
-    this.reservasService.getMisReservas().subscribe({
+    this.reservasService.getMisReservas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: respuesta => {
+        this.cdr.markForCheck();
         this.misReservas = respuesta;
+        this.sincronizarSuscripcionesTrayectos();
         this.cargandoReservas = false;
         this.comprobarValoracionesExistentes();
       },
       error: error => {
+        this.cdr.markForCheck();
         console.error('Error al cargar mis reservas:', error);
         this.errorReservas = 'No se han podido cargar tus reservas.';
         this.cargandoReservas = false;
@@ -211,6 +227,7 @@ pesta: any;
 
     this.subscriptions.add(
       this.signalR.onPlazasActualizadas.subscribe(evento => {
+        this.cdr.markForCheck();
         this.misViajes = this.misViajes.map(viaje =>
           viaje.id === evento.trayectoId
             ? {
@@ -246,7 +263,10 @@ pesta: any;
     );
 
     this.subscriptions.add(
-      this.signalR.onNuevaReserva.subscribe(() => {
+      this.signalR.onNuevaReserva.subscribe(notificacion => {
+        const id = Number(notificacion.datos['trayectoId']);
+        if (this.viajeExpandidoId === id) this.cargarPasajeros(id);
+        else delete this.pasajerosCache[id];
         this.cargarMisViajes();
       })
     );
@@ -267,9 +287,10 @@ pesta: any;
   }
 
   private sincronizarSuscripcionesTrayectos(): void {
-    const idsActuales = new Set(
-      this.misViajes.map(viaje => viaje.id)
-    );
+    const idsActuales = new Set([
+      ...this.misViajes.filter(viaje => this.esViajeActivo(viaje)).map(viaje => viaje.id),
+      ...this.misReservas.filter(reserva => this.esReservaActiva(reserva)).map(reserva => reserva.trayectoId)
+    ]);
 
     this.trayectosSuscritos.forEach(id => {
       if (!idsActuales.has(id)) {
@@ -313,10 +334,12 @@ pesta: any;
 
     this.trayectosService.getPasajerosTrayecto(trayectoId).subscribe({
       next: respuesta => {
+        this.cdr.markForCheck();
         this.pasajerosCache[trayectoId] = respuesta;
         this.cargandoPasajeros.delete(trayectoId);
       },
       error: error => {
+        this.cdr.markForCheck();
         console.error('Error al consultar pasajeros:', error);
 
         this.erroresPasajeros[trayectoId] =
@@ -411,6 +434,7 @@ pesta: any;
 
         this.reservasService.cancelarReserva(idReserva).subscribe({
           next: () => {
+            this.cdr.markForCheck();
             this.procesandoAccion = false;
             this.modalAccionAbierto = false;
             this.toast.success('Tu reserva se ha cancelado correctamente.');
@@ -434,6 +458,7 @@ pesta: any;
 
         this.reservasService.salirDeCola(idCola).subscribe({
           next: () => {
+            this.cdr.markForCheck();
             this.procesandoAccion = false;
             this.modalAccionAbierto = false;
             this.toast.success('Has abandonado la lista de espera.');
@@ -457,6 +482,7 @@ pesta: any;
 
         this.trayectosService.eliminarTrayecto(trayectoId).subscribe({
           next: () => {
+            this.cdr.markForCheck();
             this.procesandoAccion = false;
             this.modalAccionAbierto = false;
             this.toast.success('Tu trayecto se ha cancelado correctamente.');
@@ -472,6 +498,7 @@ pesta: any;
   }
 
   private errorAccionAccion(error: any): void {
+    this.cdr.markForCheck();
     console.error('Error al realizar la acción:', error);
 
     this.errorAccion =
@@ -508,6 +535,7 @@ pesta: any;
       this.subscriptions.add(
         this.valoracionesService.getResenasConductor(conductorId).subscribe({
           next: resumen => {
+            this.cdr.markForCheck();
             resumen.resenas.forEach(resena => {
               if (resena.pasajeroUsuarioId === usuarioId) {
                 this.trayectosValorados.add(resena.trayectoId);
@@ -515,6 +543,7 @@ pesta: any;
             });
           },
           error: error => {
+            this.cdr.markForCheck();
             console.error(
               `No se pudieron consultar las opiniones del conductor ${conductorId}:`,
               error
@@ -609,6 +638,7 @@ pesta: any;
 
     this.valoracionesService.crearValoracion(datos).subscribe({
       next: (respuesta: Resena) => {
+        this.cdr.markForCheck();
         this.trayectosValorados.add(respuesta.trayectoId);
         this.mensajeValoracion = '¡Gracias por compartir tu experiencia!';
         this.enviandoValoracion = false;
@@ -618,6 +648,7 @@ pesta: any;
         this.toast.success('¡Gracias por compartir tu experiencia!');
       },
       error: error => {
+        this.cdr.markForCheck();
         console.error('Error al enviar la valoración:', error);
 
         this.errorValoracion =

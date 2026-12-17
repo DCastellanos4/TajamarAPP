@@ -14,6 +14,9 @@ import { EventoDetalleComponent } from './components/evento-detalle-component/ev
 import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 import { RankingComponent } from './components/ranking-component/ranking-component';
 
+import { PublicarComponent } from './components/publicar-component/publicar-component';
+import { TrayectoDetalleComponent } from './components/trayecto-detalle-component/trayecto-detalle-component';
+
 const routes: Routes = [
   { path: '', component: HomeComponent },
 
@@ -36,8 +39,14 @@ const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
-    path: 'publicar',
+    path: 'trayectos/:id/editar',
     component: CrearTrayectosComponent,
+    canActivate: [AuthGuard]
+  },
+  { path: 'trayectos/:id', component: TrayectoDetalleComponent },
+  {
+    path: 'publicar',
+    component: PublicarComponent,
     canActivate: [AuthGuard]
   },
 

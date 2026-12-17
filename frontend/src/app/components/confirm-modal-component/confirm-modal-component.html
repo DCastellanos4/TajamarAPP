@@ -1,0 +1,21 @@
+<dialog #dialog class="m-auto w-[min(92vw,30rem)] rounded-2xl bg-[#252d45] p-0 text-[#e5eef5] shadow-xl backdrop:bg-black/65"
+  aria-labelledby="confirm-title" aria-describedby="confirm-description"
+  (cancel)="$event.preventDefault(); cancelar()" (click)="$event.target === dialog && cancelar()">
+  <section class="grid gap-4 p-6">
+    <h2 id="confirm-title" class="text-xl font-bold">{{ title() }}</h2>
+    <p id="confirm-description">{{ description() }}</p>
+    @if (highlightTitle()) {
+      <p class="rounded-xl bg-[#172236] p-3"><strong>{{ highlightTitle() }}</strong><br>{{ highlightSubtitle() }}</p>
+    }
+    @if (infoItems().length) {
+      <ul class="list-disc space-y-1 pl-5 text-sm">@for (item of infoItems(); track item) { <li>{{ item }}</li> }</ul>
+    }
+    @if (errorMessage()) { <p role="alert" class="text-rose-200">{{ errorMessage() }}</p> }
+    <div class="flex flex-wrap justify-end gap-3">
+      <button autofocus type="button" class="rounded-lg border px-4 py-2" [disabled]="isLoading()" (click)="cancelar()">{{ cancelText() }}</button>
+      <button type="button" class="rounded-lg px-4 py-2 font-semibold text-white"
+        [class]="variant() === 'danger' ? 'bg-rose-800' : variant() === 'warning' ? 'bg-amber-800' : 'bg-teal-800'"
+        [disabled]="isLoading()" (click)="confirmed.emit()">{{ isLoading() ? loadingText() : confirmText() }}</button>
+    </div>
+  </section>
+</dialog>

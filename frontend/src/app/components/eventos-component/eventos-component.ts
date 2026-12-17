@@ -30,9 +30,7 @@ export class EventosComponent implements OnInit {
 
   // Solo gestores y administradores pueden publicar eventos.
   get puedeCrearEventos(): boolean {
-    const rol = this.auth.currentUser()?.rol;
-
-    return rol === 'GestorEventos' || rol === 'Administrador';
+    return this.auth.puedeCrearEventos();
   }
 
   // Comprueba si hay algún filtro activo.

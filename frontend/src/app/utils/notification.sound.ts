@@ -1,3 +1,5 @@
+import type { ToastVariant } from '../models/notification';
+
 type AudioContextCompatible = typeof AudioContext;
 
 let audioContext: AudioContext | null = null;
@@ -22,7 +24,7 @@ function getAudioContext(): AudioContext | null {
   }
 }
 
-export function playNotificationChime(): void {
+export function playNotificationChime(variant: ToastVariant): void {
   const context = getAudioContext();
 
   if (!context || context.state !== 'running') {
@@ -49,8 +51,9 @@ export function playNotificationChime(): void {
     oscillator.stop(startTime + 0.23);
   };
 
-  playTone(660, now);
-  playTone(880, now + 0.13);
+  const alerta = variant === 'error' || variant === 'warning';
+  playTone(alerta ? 523 : 660, now);
+  playTone(alerta ? 392 : 880, now + 0.13);
 }
 
 export function attachAudioUnlockListeners(): void {
