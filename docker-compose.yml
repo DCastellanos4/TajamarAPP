@@ -56,6 +56,17 @@ services:
     ports:
       - "5050:8080"
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tajamar-frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8088:80"
+
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: tajamar-tunnel

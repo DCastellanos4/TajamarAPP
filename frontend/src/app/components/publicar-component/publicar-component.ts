@@ -20,6 +20,11 @@ export class PublicarComponent implements OnInit {
   readonly puedeCrearEventos = inject(ServiceAuth).puedeCrearEventos;
 
   ngOnInit(): void {
+    if (!this.puedeCrearEventos()) {
+      void this._router.navigate(['/trayectos/nuevo'], { replaceUrl: true });
+      return;
+    }
+
     this._route.queryParamMap
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe((params) => {

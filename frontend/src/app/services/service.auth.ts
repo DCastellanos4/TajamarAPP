@@ -17,8 +17,8 @@ export class ServiceAuth {
   public perfilCompletado = signal<boolean>(false);
 
   readonly puedeCrearEventos = computed(() => {
-    const rol = this.currentUser()?.rol;
-    return rol === 'GestorEventos' || rol === 'Administrador';
+    const rol = this.currentUser()?.rol?.toUpperCase();
+    return rol === 'GESTOREVENTOS' || rol === 'ADMINISTRADOR';
   });
 
   constructor() {

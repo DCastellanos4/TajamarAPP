@@ -1,4 +1,5 @@
 <main class="min-h-screen bg-[#0e1728] text-[#e5eef5]">
+@if (puedeCrearEventos()) {
   <header class="mx-auto max-w-4xl px-6 pt-10 pb-6">
     <h1 class="mb-2 text-3xl font-bold">Publicar</h1>
     <p class="mb-6 text-sm text-[#9fb1c6]">
@@ -55,6 +56,7 @@
       </button>
     </div>
   </header>
+}
 
   @if (tipoActivo() === 'trayecto') {
     <app-crear-trayectos-component [embedded]="true" />

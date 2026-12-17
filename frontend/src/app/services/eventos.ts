@@ -4,7 +4,7 @@ import { SKIP_TOKEN } from '../utils/token.context';
 import { map, Observable } from 'rxjs';
 import { Evento, CrearEventoDto } from '../models/evento';
 import { EventoDetalle } from '../models/evento-detalle';
-import { environment } from '../../environments/environment.development';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
