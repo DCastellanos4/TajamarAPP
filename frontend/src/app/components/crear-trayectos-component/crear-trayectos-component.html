@@ -1,0 +1,306 @@
+<section class="crear-trayecto-container">
+
+  <button type="button" class="volver" (click)="volver()">
+    ← Volver
+  </button>
+
+  <div class="formulario-card">
+
+    <span class="etiqueta">RUTATECH · MOVILIDAD COMPARTIDA</span>
+
+    <h1>Publica tu viaje</h1>
+
+    <p class="introduccion">
+      Comparte tu coche y ayuda a otros alumnos a llegar a su destino.
+    </p>
+
+    <!-- Comprobación del perfil -->
+    <div *ngIf="!perfilCargado" class="aviso-informativo">
+      Estamos comprobando tu perfil de conductor...
+    </div>
+
+    <div *ngIf="perfilCargado && !perfilValido" class="mensaje-error">
+      {{ errorPerfil }}
+    </div>
+
+    <form #formulario="ngForm" (ngSubmit)="publicarTrayecto()">
+
+      <!-- Tipo de trayecto -->
+      <div class="campo">
+        <label for="tipoTrayecto">¿Qué tipo de viaje quieres publicar?</label>
+
+        <select
+          id="tipoTrayecto"
+          name="tipoTrayecto"
+          [(ngModel)]="tipoTrayecto"
+          (ngModelChange)="cambiarTipoTrayecto($event)"
+          required>
+
+          <option
+            *ngFor="let opcion of tipoTrayectoOpciones"
+            [value]="opcion.value">
+            {{ opcion.label }}
+          </option>
+
+        </select>
+      </div>
+
+      <!-- Asociación a evento -->
+      <div *ngIf="tipoTrayecto === 'Puntual'" class="campo">
+        <label for="eventoSeleccionado">Asociar a un evento (opcional)</label>
+
+        <select
+          id="eventoSeleccionado"
+          name="eventoSeleccionado"
+          [ngModel]="eventoSeleccionado"
+          (ngModelChange)="seleccionarEvento($event === null ? null : +$event)">
+
+          <option [ngValue]="null">Viaje general, sin evento</option>
+
+          <option
+            *ngFor="let evento of eventos"
+            [ngValue]="evento.id">
+            {{ evento.nombre }} — {{ evento.lugar }}
+          </option>
+
+        </select>
+
+        <p *ngIf="cargandoEventos" class="texto-ayuda">
+          Cargando eventos...
+        </p>
+
+        <p *ngIf="eventoSeleccionado !== null" class="texto-ayuda">
+          El viaje estará asociado al evento seleccionado.
+        </p>
+      </div>
+
+      <!-- Origen -->
+      <div class="campo">
+        <label for="origen">Punto de origen *</label>
+
+        <div class="campo-con-accion">
+          <input
+            id="origen"
+            name="origen"
+            type="text"
+            [(ngModel)]="origen"
+            (ngModelChange)="marcarOrigenModificado()"
+            placeholder="Ej. Atocha"
+            maxlength="150"
+            required>
+
+          <button
+            type="button"
+            class="boton-auxiliar"
+            (click)="usarTajamar('origen')">
+            Usar Tajamar
+          </button>
+        </div>
+      </div>
+
+      <!-- Destino -->
+      <div class="campo">
+        <label for="destino">Destino *</label>
+
+        <div class="campo-con-accion">
+          <input
+            id="destino"
+            name="destino"
+            type="text"
+            [(ngModel)]="destino"
+            (ngModelChange)="marcarDestinoModificado()"
+            placeholder="Tajamar"
+            maxlength="150"
+            required>
+
+          <button
+            type="button"
+            class="boton-auxiliar"
+            (click)="usarTajamar('destino')">
+            Usar Tajamar
+          </button>
+        </div>
+      </div>
+
+      <!-- Fecha y plazas -->
+      <div class="campos-fila">
+
+        <div class="campo">
+          <label for="fechaHoraSalida">Fecha y hora de salida *</label>
+
+          <input
+            id="fechaHoraSalida"
+            name="fechaHoraSalida"
+            type="datetime-local"
+            [(ngModel)]="fechaHoraSalida"
+            (ngModelChange)="marcarFechaModificada()"
+            [min]="fechaMinima"
+            required>
+        </div>
+
+        <div class="campo">
+          <label for="plazasTotales">Plazas disponibles *</label>
+
+          <input
+            id="plazasTotales"
+            name="plazasTotales"
+            type="number"
+            [(ngModel)]="plazasTotales"
+            (ngModelChange)="actualizarCoste()"
+            min="1"
+            [max]="plazasMaximas"
+            [disabled]="!perfilValido"
+            required>
+
+          <span class="texto-ayuda">
+            Máximo según tu vehículo: {{ plazasMaximas }} plazas.
+          </span>
+        </div>
+
+      </div>
+
+      <!-- Modalidad -->
+      <div class="campo">
+        <label for="modalidad">Modalidad del viaje *</label>
+
+        <select
+          id="modalidad"
+          name="modalidad"
+          [(ngModel)]="modalidad"
+          required>
+
+          <option value="SoloIda">Solo ida</option>
+          <option value="SoloVuelta">Solo vuelta</option>
+          <option value="IdaYVuelta">Ida y vuelta</option>
+
+        </select>
+      </div>
+
+      <!-- Recurrencia -->
+      <div *ngIf="tipoTrayecto === 'Recurrente'" class="seccion-recurrente">
+
+        <h2>Configura tu viaje semanal</h2>
+
+        <div class="campo">
+          <label>Días de la semana *</label>
+
+          <div class="dias-semana">
+            <label
+              *ngFor="let dia of diasSemanaOpciones"
+              class="dia-opcion">
+
+              <input
+                type="checkbox"
+                [checked]="diasSemanaSeleccionados.includes(dia.code)"
+                (change)="cambiarDia(dia.code, $any($event.target).checked)">
+
+              <span>{{ dia.label }}</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="turno">Turno habitual *</label>
+
+          <select
+            id="turno"
+            name="turno"
+            [(ngModel)]="turno"
+            required>
+
+            <option
+              *ngFor="let opcion of turnoOpciones"
+              [value]="opcion.value">
+              {{ opcion.label }}
+            </option>
+
+          </select>
+        </div>
+
+        <p class="texto-ayuda">
+          Selecciona los días en los que realizarás habitualmente este trayecto.
+        </p>
+
+      </div>
+
+      <!-- Estimación de costes -->
+      <section class="coste-card">
+
+        <h2>Estimación de tu viaje</h2>
+
+        <p *ngIf="calculandoCoste" class="texto-ayuda">
+          Calculando el coste aproximado...
+        </p>
+
+        <p *ngIf="errorCoste" class="texto-ayuda">
+          {{ errorCoste }}
+        </p>
+
+        <div *ngIf="estimacionCoste" class="coste-datos">
+
+          <div class="dato-coste">
+            <span>Distancia aproximada</span>
+            <strong>{{ estimacionCoste.distanciaKm | number:'1.1-1' }} km</strong>
+          </div>
+
+          <div class="dato-coste">
+            <span>Coste total del trayecto</span>
+            <strong>{{ estimacionCoste.costeTotalTrayecto | number:'1.2-2' }} €</strong>
+          </div>
+
+          <div class="dato-coste">
+            <span>Coste por plaza</span>
+            <strong>{{ estimacionCoste.costePorPlaza | number:'1.2-2' }} €</strong>
+          </div>
+
+          <div class="dato-coste">
+            <span>Ahorro estimado frente al taxi</span>
+            <strong>{{ estimacionCoste.ahorroEstimadoVsTaxi | number:'1.2-2' }} €</strong>
+          </div>
+
+          <div class="dato-coste">
+            <span>CO₂ ahorrado</span>
+            <strong>{{ estimacionCoste.co2AhorradoKg | number:'1.2-2' }} kg</strong>
+          </div>
+
+          <div *ngIf="estimacionCoste.conceptoBizum" class="dato-coste">
+            <span>Concepto para Bizum</span>
+            <strong>{{ estimacionCoste.conceptoBizum }}</strong>
+          </div>
+
+        </div>
+
+        <p class="texto-ayuda">
+          Los importes son estimaciones y pueden variar según el trayecto.
+        </p>
+
+      </section>
+
+      <!-- Mensajes -->
+      <p *ngIf="mensaje" class="mensaje-exito">
+        {{ mensaje }}
+      </p>
+
+      <p *ngIf="error" class="mensaje-error">
+        {{ error }}
+      </p>
+
+      <!-- Publicar -->
+      <button
+        type="submit"
+        class="boton-publicar"
+        [disabled]="
+          publicando ||
+          formulario.invalid ||
+          !perfilCargado ||
+          !perfilValido ||
+          (tipoTrayecto === 'Recurrente' && diasSemanaSeleccionados.length === 0)
+        ">
+
+        {{ publicando ? 'Publicando viaje...' : 'Publicar mi viaje' }}
+
+      </button>
+
+    </form>
+  </div>
+</section>

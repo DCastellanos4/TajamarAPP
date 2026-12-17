@@ -1,0 +1,310 @@
+<div class="ranking-container">
+  <div class="ranking-contenido">
+
+    <!-- Cabecera -->
+    <section class="ranking-header">
+      <div class="ranking-header-texto">
+        <span class="ranking-etiqueta">COMUNIDAD T-LLEVO</span>
+        <h1>Ranking de la comunidad</h1>
+        <p>Reconocemos a quienes hacen posible compartir cada trayecto rumbo a Tajamar.</p>
+      </div>
+
+      <!-- Selector de clasificación -->
+      <div class="ranking-selector"
+           role="group"
+           aria-label="Tipo de clasificación">
+
+        <button
+          type="button"
+          (click)="cambiarTipo('conductores')"
+          [class.activo]="tipoActivo() === 'conductores'"
+          [attr.aria-pressed]="tipoActivo() === 'conductores'">
+          Conductores
+        </button>
+
+        <button
+          type="button"
+          (click)="cambiarTipo('pasajeros')"
+          [class.activo]="tipoActivo() === 'pasajeros'"
+          [attr.aria-pressed]="tipoActivo() === 'pasajeros'">
+          Pasajeros
+        </button>
+      </div>
+
+      <!-- Posición personal -->
+      @if (!isLoading() && !loadError() && miEntrada(); as mia) {
+        <div class="mi-posicion">
+          <div class="mi-posicion-info">
+            <span class="mi-posicion-numero">#{{ mia.posicion }}</span>
+            <div>
+              <strong>Tu posición actual</strong>
+              <p>Así vas en la clasificación de la comunidad.</p>
+            </div>
+          </div>
+
+          <span class="mi-posicion-metrica">
+            {{ formatMetrica(mia.item.total) }}
+          </span>
+        </div>
+      }
+    </section>
+
+    <!-- Estado de carga -->
+    @if (isLoading()) {
+      <section class="ranking-estado estado-cargando" aria-live="polite">
+        <div class="ranking-spinner"></div>
+        <p>Cargando la clasificación...</p>
+
+        <div class="ranking-esqueleto">
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+      </section>
+
+    } @else if (loadError()) {
+
+      <!-- Estado de error -->
+      <section class="ranking-estado estado-error" role="alert">
+        <div class="estado-icono">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18.5a1.7 1.7 0 0 0 1.5 2.5h17.4a1.7 1.7 0 0 0 1.5-2.5L13.7 3.9a2 2 0 0 0-3.4 0Z"/>
+          </svg>
+        </div>
+
+        <h2>No se pudo cargar el ranking</h2>
+        <p>{{ loadError() }}</p>
+
+        <button type="button" class="ranking-boton" (click)="cargarRanking()">
+          Reintentar
+        </button>
+      </section>
+
+    } @else if (ranking().length === 0) {
+
+      <!-- Clasificación vacía -->
+      <section class="ranking-estado estado-vacio">
+        <div class="estado-icono">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 21h8m-4-4v4M7 4h10v7a5 5 0 0 1-10 0V4Zm0 2H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4"/>
+          </svg>
+        </div>
+
+        <h2>Aún no hay clasificados</h2>
+        <p>
+          En cuanto se completen trayectos rumbo a Tajamar,
+          aparecerán aquí los primeros puestos.
+        </p>
+      </section>
+
+    } @else {
+
+      <!-- Podio -->
+      <section class="ranking-seccion podio-seccion">
+        <div class="seccion-cabecera">
+          <div>
+            <span class="seccion-etiqueta">LOS DESTACADOS</span>
+            <h2>El podio</h2>
+          </div>
+
+          <span class="seccion-descripcion">
+            {{ tipoActivo() === 'conductores' ? 'Top conductores' : 'Top pasajeros' }}
+          </span>
+        </div>
+
+        <div class="podio">
+
+          <!-- Segundo puesto -->
+          <div class="podio-columna podio-segundo">
+            @if (topTres().segundo; as p2) {
+              <article
+                class="podio-tarjeta"
+                [class.es-miembro]="esUsuarioActual(p2.usuarioId)">
+
+                <span class="podio-medalla medalla-plata">2º PUESTO</span>
+
+                <div class="podio-avatar avatar-plata">
+                  @if (tieneImagenValida(p2)) {
+                    <img
+                      [src]="p2.imagen!"
+                      [alt]="'Foto de ' + p2.nombre"
+                      (error)="onImageError(p2.usuarioId)">
+                  } @else {
+                    <span>{{ getIniciales(p2.nombre) }}</span>
+                  }
+                </div>
+
+                <h3>{{ p2.nombre }}</h3>
+
+                @if (esUsuarioActual(p2.usuarioId)) {
+                  <span class="etiqueta-tu">TÚ</span>
+                }
+
+                <p class="podio-metrica">{{ formatMetrica(p2.total) }}</p>
+
+                <div class="podio-base base-plata">
+                  <span>PLATA</span>
+                </div>
+              </article>
+            } @else {
+              <div class="podio-vacante">
+                <span>2º</span>
+                <p>Segundo puesto vacante</p>
+              </div>
+            }
+          </div>
+
+          <!-- Primer puesto -->
+          <div class="podio-columna podio-primero">
+            @if (topTres().primero; as p1) {
+              <article
+                class="podio-tarjeta"
+                [class.es-miembro]="esUsuarioActual(p1.usuarioId)">
+
+                <div class="podio-corona">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m3 7 5 4 4-7 4 7 5-4-2 12H5L3 7Zm2 15h14"/>
+                  </svg>
+                </div>
+
+                <span class="podio-medalla medalla-oro">1º PUESTO</span>
+
+                <div class="podio-avatar avatar-oro">
+                  @if (tieneImagenValida(p1)) {
+                    <img
+                      [src]="p1.imagen!"
+                      [alt]="'Foto de ' + p1.nombre"
+                      (error)="onImageError(p1.usuarioId)">
+                  } @else {
+                    <span>{{ getIniciales(p1.nombre) }}</span>
+                  }
+                </div>
+
+                <h3>{{ p1.nombre }}</h3>
+
+                @if (esUsuarioActual(p1.usuarioId)) {
+                  <span class="etiqueta-tu">TÚ</span>
+                }
+
+                <p class="podio-metrica">{{ formatMetrica(p1.total) }}</p>
+
+                <div class="podio-base base-oro">
+                  <span>ORO</span>
+                </div>
+              </article>
+            }
+          </div>
+
+          <!-- Tercer puesto -->
+          <div class="podio-columna podio-tercero">
+            @if (topTres().tercero; as p3) {
+              <article
+                class="podio-tarjeta"
+                [class.es-miembro]="esUsuarioActual(p3.usuarioId)">
+
+                <span class="podio-medalla medalla-bronce">3º PUESTO</span>
+
+                <div class="podio-avatar avatar-bronce">
+                  @if (tieneImagenValida(p3)) {
+                    <img
+                      [src]="p3.imagen!"
+                      [alt]="'Foto de ' + p3.nombre"
+                      (error)="onImageError(p3.usuarioId)">
+                  } @else {
+                    <span>{{ getIniciales(p3.nombre) }}</span>
+                  }
+                </div>
+
+                <h3>{{ p3.nombre }}</h3>
+
+                @if (esUsuarioActual(p3.usuarioId)) {
+                  <span class="etiqueta-tu">TÚ</span>
+                }
+
+                <p class="podio-metrica">{{ formatMetrica(p3.total) }}</p>
+
+                <div class="podio-base base-bronce">
+                  <span>BRONCE</span>
+                </div>
+              </article>
+            } @else {
+              <div class="podio-vacante">
+                <span>3º</span>
+                <p>Tercer puesto vacante</p>
+              </div>
+            }
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Tabla de clasificación -->
+      <section class="ranking-seccion tabla-seccion">
+        <div class="seccion-cabecera tabla-cabecera">
+          <div>
+            <span class="seccion-etiqueta">CLASIFICACIÓN GENERAL</span>
+            <h2>Todos los participantes</h2>
+          </div>
+
+          <span class="total-participantes">
+            {{ ranking().length }} alumnos
+          </span>
+        </div>
+
+        <div class="tabla-scroll">
+          <table class="tabla-ranking">
+            <thead>
+              <tr>
+                <th scope="col">Puesto</th>
+                <th scope="col">Participante</th>
+                <th scope="col" class="columna-metrica">{{ getColumnaLabel() }}</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              @for (item of ranking(); track item.usuarioId; let i = $index) {
+                <tr [class.fila-actual]="esUsuarioActual(item.usuarioId)">
+                  <td>
+                    <span
+                      class="puesto-numero"
+                      [class.puesto-oro]="i === 0"
+                      [class.puesto-plata]="i === 1"
+                      [class.puesto-bronce]="i === 2">
+                      #{{ i + 1 }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div class="participante">
+                      <div class="participante-avatar">
+                        @if (tieneImagenValida(item)) {
+                          <img
+                            [src]="item.imagen!"
+                            [alt]="'Foto de ' + item.nombre"
+                            (error)="onImageError(item.usuarioId)">
+                        } @else {
+                          <span>{{ getIniciales(item.nombre) }}</span>
+                        }
+                      </div>
+
+                      <span class="participante-nombre">{{ item.nombre }}</span>
+
+                      @if (esUsuarioActual(item.usuarioId)) {
+                        <span class="etiqueta-tu">TÚ</span>
+                      }
+                    </div>
+                  </td>
+
+                  <td class="columna-metrica">
+                    {{ formatMetrica(item.total) }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+  </div>
+</div>

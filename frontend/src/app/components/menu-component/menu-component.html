@@ -1,0 +1,224 @@
+<nav class="main-navbar" aria-label="Navegación principal">
+  <div class="navbar-inner">
+
+    <!-- MARCA -->
+    <a [routerLink]="['/']" class="brand" aria-label="T-Llevo, inicio">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 21s7-6.2 7-13a7 7 0 1 0-14 0c0 6.8 7 13 7 13z"></path>
+          <circle cx="12" cy="8" r="2.4"></circle>
+        </svg>
+      </span>
+      <span class="brand-name">T - Llevo</span>
+    </a>
+
+    <!-- NAVEGACIÓN -->
+    <ul class="main-navigation">
+
+      <li>
+        <a
+          [routerLink]="['/eventos']"
+          routerLinkActive="active"
+          class="nav-link"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+            <path d="M16 3v4M8 3v4M3 10h18"></path>
+          </svg>
+          <span>Eventos</span>
+        </a>
+      </li>
+
+      <li>
+        <a
+          [routerLink]="['/trayectos']"
+          routerLinkActive="active"
+          class="nav-link"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"></path>
+            <path d="M9 4v13M15 7v13"></path>
+          </svg>
+          <span>Trayectos</span>
+        </a>
+      </li>
+
+      <li>
+        <a
+          [routerLink]="['/mi-actividad']"
+          routerLinkActive="active"
+          class="nav-link"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M20.8 8.8c0 5.2-8.8 11-8.8 11s-8.8-5.8-8.8-11a4.8 4.8 0 0 1 8.8-2.6 4.8 4.8 0 0 1 8.8 2.6z"></path>
+          </svg>
+          <span>Mi actividad</span>
+        </a>
+      </li>
+
+      <li>
+        <a
+          [routerLink]="['/ranking']"
+          routerLinkActive="active"
+          class="nav-link"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0V4z"></path>
+            <path d="M7 7H4v2a4 4 0 0 0 4 4M17 7h3v2a4 4 0 0 1-4 4"></path>
+          </svg>
+          <span>Ranking</span>
+        </a>
+      </li>
+
+      @if (logged()) {
+        <li>
+          <a
+            [routerLink]="['/alertas-sos']"
+            routerLinkActive="active"
+            class="nav-link"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M12 3 2.8 20h18.4L12 3z"></path>
+              <path d="M12 9v5M12 17h.01"></path>
+            </svg>
+            <span>Ayudar</span>
+          </a>
+        </li>
+      }
+
+    </ul>
+
+    <!-- ACCIONES -->
+    <div class="navbar-actions">
+
+      @if (!logged()) {
+        <a [routerLink]="['/login']" class="login-button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M15 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M19 8v6M22 11h-6"></path>
+          </svg>
+          <span>Iniciar sesión</span>
+        </a>
+      }
+
+      @if (logged()) {
+        <!-- PERFIL Y DESPLEGABLE -->
+        <div class="profile-menu">
+
+          <button
+            type="button"
+            class="profile-trigger"
+            aria-label="Abrir menú de usuario"
+          >
+            @if (usuario()?.imagen && !imageError) {
+              <img
+                [src]="usuario()!.imagen"
+                [alt]="usuario()!.nombre"
+                (error)="imageError = true"
+                class="profile-avatar"
+              />
+            } @else {
+              <span class="profile-avatar profile-initial">
+                {{ usuario()?.nombre?.charAt(0) || 'U' }}
+              </span>
+            }
+
+            <span class="profile-name">
+              {{ usuario()?.nombre || 'Usuario' }}
+            </span>
+
+            <svg class="profile-chevron" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </button>
+
+          <ul class="profile-dropdown">
+            <li>
+              <a [routerLink]="['/perfil']" class="dropdown-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"></circle>
+                  <path d="M4 21a8 8 0 0 1 16 0"></path>
+                </svg>
+                <span>Mi perfil</span>
+              </a>
+            </li>
+
+            <li class="dropdown-divider"></li>
+
+            <li>
+              <button
+                type="button"
+                (click)="logOut()"
+                class="dropdown-link logout-link"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10 17l5-5-5-5"></path>
+                  <path d="M15 12H3"></path>
+                  <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path>
+                </svg>
+                <span>Cerrar sesión</span>
+              </button>
+            </li>
+          </ul>
+
+        </div>
+      }
+
+      <!-- BOTÓN S.O.S. -->
+      @if (logged()) {
+        <button
+          type="button"
+          (click)="abrirModalSos()"
+          class="sos-button"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M12 3 2.8 20h18.4L12 3z"></path>
+            <path d="M12 9v5M12 17h.01"></path>
+          </svg>
+          <span>S.O.S.</span>
+        </button>
+      }
+
+      <!-- PUBLICAR TRAYECTO -->
+      <a [routerLink]="['/crear-trayecto']" class="publish-button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+          aria-hidden="true">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        <span>Publicar</span>
+      </a>
+
+    </div>
+  </div>
+</nav>
+
+<!-- MODAL PARA PUBLICAR UNA ALERTA S.O.S. -->
+<app-alerta-sos-modal
+  [visible]="mostrarModalSos"
+  (cerrar)="cerrarModalSos()"
+>
+</app-alerta-sos-modal>

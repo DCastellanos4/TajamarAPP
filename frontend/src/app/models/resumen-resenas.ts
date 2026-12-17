@@ -1,0 +1,1 @@
+export type { ResumenResenasConductor } from './valoracion';

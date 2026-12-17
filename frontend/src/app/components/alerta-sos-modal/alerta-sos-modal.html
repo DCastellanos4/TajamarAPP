@@ -1,0 +1,165 @@
+@if (visible) {
+  <div
+    class="sos-overlay"
+    (click)="cerrarModal()"
+  >
+    <section
+      class="sos-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-sos"
+      (click)="$event.stopPropagation()"
+    >
+
+      <!-- Cabecera -->
+      <header class="sos-cabecera">
+        <div class="sos-titulo-grupo">
+          <div class="sos-icono">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+            </svg>
+          </div>
+
+          <div>
+            <span class="sos-etiqueta">ASISTENCIA URGENTE</span>
+            <h2 id="titulo-sos">Solicitar rescate</h2>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="sos-cerrar"
+          (click)="cerrarModal()"
+          [disabled]="cargando"
+          aria-label="Cerrar ventana"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Contenido -->
+      <div class="sos-contenido">
+
+        <p class="sos-descripcion">
+          ¿Necesitas que alguien te lleve a Tajamar?
+          Indica desde dónde necesitas ayuda y hasta qué hora
+          necesitas que te rescaten.
+        </p>
+
+        <form (ngSubmit)="publicarAlerta()">
+
+          <!-- Zona -->
+          <div class="sos-campo">
+            <label for="zona-sos">
+              ¿Desde qué zona necesitas ayuda?
+            </label>
+
+            <input
+              id="zona-sos"
+              name="zona"
+              type="text"
+              [(ngModel)]="zona"
+              maxlength="200"
+              required
+              autocomplete="off"
+              placeholder="Ej. Vallecas, Alcorcón, Getafe..."
+              [disabled]="cargando"
+            />
+          </div>
+
+          <!-- Hora límite -->
+          <div class="sos-campo">
+            <label for="hora-sos">
+              ¿Hasta qué hora necesitas que te rescaten?
+            </label>
+
+            <input
+              id="hora-sos"
+              name="horaLimite"
+              type="datetime-local"
+              [(ngModel)]="horaLimite"
+              [min]="horaMinima"
+              (focus)="actualizarHoraMinima()"
+              required
+              [disabled]="cargando"
+            />
+
+            <p class="sos-ayuda">
+              Puedes elegir una hora límite o utilizar uno de estos accesos rápidos.
+            </p>
+
+            <div class="sos-atajos">
+              <button
+                type="button"
+                (click)="establecerMinutos(30)"
+                [disabled]="cargando"
+              >
+                +30 min
+              </button>
+
+              <button
+                type="button"
+                (click)="establecerMinutos(45)"
+                [disabled]="cargando"
+              >
+                +45 min
+              </button>
+
+              <button
+                type="button"
+                (click)="establecerMinutos(60)"
+                [disabled]="cargando"
+              >
+                +1 hora
+              </button>
+            </div>
+          </div>
+
+          <!-- Error -->
+          @if (error) {
+            <div class="sos-error" role="alert">
+              {{ error }}
+            </div>
+          }
+
+          <!-- Acciones -->
+          <div class="sos-acciones">
+            <button
+              type="button"
+              class="sos-boton-secundario"
+              (click)="cerrarModal()"
+              [disabled]="cargando"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="submit"
+              class="sos-boton-principal"
+              [disabled]="cargando"
+            >
+              @if (cargando) {
+                Publicando...
+              } @else {
+                Enviar alerta S.O.S.
+              }
+            </button>
+          </div>
+
+        </form>
+      </div>
+
+      <!-- Pie -->
+      <footer class="sos-pie">
+        Tu solicitud será visible para los conductores con trayectos compatibles.
+      </footer>
+
+    </section>
+  </div>
+}

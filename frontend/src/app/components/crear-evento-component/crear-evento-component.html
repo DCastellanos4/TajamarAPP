@@ -1,0 +1,204 @@
+<section class="crear-evento-page">
+  <div class="crear-evento-container">
+
+    <header class="pagina-header">
+      <a routerLink="/eventos" class="volver-link">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6M9 12h12" />
+        </svg>
+        Volver a eventos
+      </a>
+
+      <p class="etiqueta">COMUNIDAD TAJAMAR</p>
+      <h1>Publicar un evento</h1>
+      <p class="subtitulo">
+        Comparte una actividad con la comunidad y ayuda a conectar
+        a las personas de Tajamar.
+      </p>
+    </header>
+
+    <div class="contenido-evento">
+
+      <form
+        class="evento-form"
+        [formGroup]="eventoForm"
+        (ngSubmit)="enviarEvento()"
+        novalidate
+      >
+        <div class="form-header">
+          <h2>Información del evento</h2>
+          <p>Los campos marcados con * son obligatorios.</p>
+        </div>
+
+        <div class="campo">
+          <label for="nombre">Nombre del evento *</label>
+          <input
+            id="nombre"
+            type="text"
+            formControlName="nombre"
+            placeholder="Ej. Jornada de puertas abiertas"
+            maxlength="100"
+          />
+
+          @if (nombre?.touched && nombre?.invalid) {
+            <p class="error-text">
+              Introduce un nombre de al menos 5 caracteres.
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="inicio">Fecha y hora *</label>
+          <input
+            id="inicio"
+            type="datetime-local"
+            formControlName="inicio"
+            [min]="fechaMinima"
+          />
+
+          @if (inicio?.touched && inicio?.invalid) {
+            <p class="error-text">
+              Selecciona la fecha y hora del evento.
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="lugar">Lugar *</label>
+          <div class="lugar-control">
+            <input
+              id="lugar"
+              type="text"
+              formControlName="lugar"
+              placeholder="¿Dónde tendrá lugar?"
+              maxlength="150"
+            />
+
+            <button
+              type="button"
+              class="boton-secundario"
+              (click)="fijarTajamar()"
+            >
+              Fijar Tajamar
+            </button>
+          </div>
+
+          @if (lugar?.touched && lugar?.invalid) {
+            <p class="error-text">
+              Indica un lugar de al menos 3 caracteres.
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="imagen">Imagen del evento</label>
+          <input
+            id="imagen"
+            type="url"
+            formControlName="imagen"
+            placeholder="https://ejemplo.com/imagen.jpg"
+          />
+
+          <p class="ayuda">
+            Puedes añadir una dirección web de una imagen.
+          </p>
+
+          @if (imagen?.touched && imagen?.invalid) {
+            <p class="error-text">
+              La dirección debe comenzar por http:// o https://.
+            </p>
+          }
+        </div>
+
+        <div class="campo">
+          <label for="descripcion">Descripción *</label>
+          <textarea
+            id="descripcion"
+            formControlName="descripcion"
+            rows="6"
+            maxlength="2000"
+            placeholder="Cuéntanos en qué consiste el evento..."
+          ></textarea>
+
+          <div class="contador">
+            {{ descripcion?.value?.length || 0 }} / 2000
+          </div>
+
+          @if (descripcion?.touched && descripcion?.invalid) {
+            <p class="error-text">
+              La descripción debe tener al menos 20 caracteres.
+            </p>
+          }
+        </div>
+
+        <div class="acciones-formulario">
+          <button
+            type="button"
+            class="boton-secundario"
+            (click)="alternarVistaPrevia()"
+          >
+            {{ vistaPrevia ? 'Ocultar vista previa' : 'Ver vista previa' }}
+          </button>
+
+          <button
+            type="submit"
+            class="boton-principal"
+            [disabled]="cargando"
+          >
+            @if (cargando) {
+              Publicando...
+            } @else {
+              Publicar evento
+            }
+          </button>
+        </div>
+      </form>
+
+      @if (vistaPrevia) {
+        <aside class="vista-previa">
+          <p class="etiqueta">VISTA PREVIA</p>
+          <h2>Así verá tu evento la comunidad</h2>
+
+          <div class="tarjeta-previa">
+            @if (imagen?.value) {
+              <img
+                class="imagen-previa"
+                [src]="imagen?.value"
+                alt="Imagen del evento"
+                (error)="imagen?.setValue('')"
+              />
+            } @else {
+              <div class="imagen-placeholder">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <path d="m21 15-5-5L5 21" />
+                </svg>
+                <span>Sin imagen</span>
+              </div>
+            }
+
+            <div class="contenido-previa">
+              <h3>
+                {{ nombre?.value || 'Nombre de tu evento' }}
+              </h3>
+
+              <p class="dato-previa">
+                {{ obtenerFechaFormateada() }}
+              </p>
+
+              <p class="dato-previa">
+                {{ lugar?.value || 'Lugar del evento' }}
+              </p>
+
+              <p class="descripcion-previa">
+                {{ descripcion?.value || 'Aquí aparecerá la descripción del evento.' }}
+              </p>
+            </div>
+          </div>
+        </aside>
+      }
+
+    </div>
+  </div>
+</section>

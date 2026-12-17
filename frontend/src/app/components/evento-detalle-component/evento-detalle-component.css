@@ -1,0 +1,623 @@
+:host {
+  display: block;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.detalle-container {
+  min-height: 100vh;
+  padding: 48px 6%;
+  color: #E5EEF5;
+  background:
+    radial-gradient(ellipse at 10% 5%, rgba(116, 160, 177, 0.16), transparent 38%),
+    radial-gradient(ellipse at 90% 30%, rgba(84, 119, 164, 0.17), transparent 40%),
+    linear-gradient(145deg, #0E1728 0%, #172236 52%, #101A2B 100%);
+}
+
+.volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 30px;
+  color: #AECFD0;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.volver svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.volver:hover {
+  color: #FFFFFF;
+}
+
+.detalle-card,
+.coches-evento {
+  max-width: 1000px;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+  background: #252D45;
+  border: 1px solid rgba(174, 207, 208, 0.16);
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+}
+
+.detalle-imagen-contenedor {
+  width: 100%;
+  max-height: 340px;
+  overflow: hidden;
+  background: #1B263B;
+}
+
+.detalle-imagen {
+  display: block;
+  width: 100%;
+  height: 340px;
+  object-fit: cover;
+}
+
+.detalle-imagen-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 240px;
+  background: linear-gradient(135deg, #30415C, #1B263B);
+  color: #AECFD0;
+}
+
+.detalle-imagen-placeholder svg {
+  width: 58px;
+  height: 58px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.detalle-contenido {
+  padding: 36px;
+}
+
+.detalle-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 28px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid rgba(174, 207, 208, 0.2);
+}
+
+.detalle-titulo {
+  min-width: 0;
+}
+
+.etiqueta {
+  display: inline-block;
+  color: #AECFD0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+}
+
+.detalle-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.estado,
+.contador-asistentes {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border: 1px solid #6D9A9B;
+  border-radius: 20px;
+  background: #263F4B;
+  color: #D8EEEE;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.estado-cerrado {
+  border-color: #8995A7;
+  background: #354156;
+  color: #E5EEF5;
+}
+
+.contador-asistentes {
+  border-color: rgba(163, 193, 226, 0.5);
+  background: #293A53;
+  color: #DCE9F7;
+}
+
+.detalle-contenido h1 {
+  margin: 18px 0 0;
+  color: #FFFFFF;
+  font-size: clamp(28px, 5vw, 40px);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.datos-evento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 26px;
+}
+
+.dato-evento {
+  min-width: 0;
+  padding: 18px;
+  background: #1B263B;
+  border: 1px solid rgba(174, 207, 208, 0.12);
+  border-radius: 12px;
+}
+
+.dato-etiqueta {
+  display: block;
+  margin-bottom: 8px;
+  color: #AECFD0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dato-evento p {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.descripcion {
+  margin-top: 30px;
+}
+
+.descripcion h2,
+.asistencia h2,
+.publicar-viaje h2 {
+  margin: 0 0 12px;
+  color: #FFFFFF;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.descripcion p {
+  margin: 0;
+  color: #D0DCE8;
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.asistencia {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 290px;
+  padding: 18px;
+  background: #1B263B;
+  border: 1px solid rgba(174, 207, 208, 0.18);
+  border-radius: 14px;
+}
+
+.texto-asistencia {
+  margin: 0;
+  color: #D0DCE8;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.boton-asistencia,
+.boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 12px 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #49658F;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.boton-asistencia:hover:not(:disabled),
+.boton-secundario:hover {
+  background: #5D7CA8;
+  transform: translateY(-2px);
+}
+
+.boton-asistencia:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.boton-cancelar {
+  border-color: #A3C1E2;
+  background: #354A66;
+  color: #FFFFFF;
+}
+
+.boton-cancelar:hover:not(:disabled) {
+  background: #49658F;
+}
+
+.mensaje-asistencia,
+.error-asistencia {
+  margin: 18px 0 0;
+  padding: 12px 15px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.mensaje-asistencia {
+  border: 1px solid #6D9A9B;
+  background: #263F4B;
+  color: #E0F2F0;
+}
+
+.error-asistencia {
+  border: 1px solid #E58B83;
+  background: #49313A;
+  color: #FFE5E1;
+}
+
+/* Estados de carga y error */
+
+.estado-carga,
+.estado-error {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid rgba(174, 207, 208, 0.18);
+  border-radius: 14px;
+  background: #252D45;
+  text-align: center;
+}
+
+.estado-carga {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #D0DCE8;
+}
+
+.estado-carga p,
+.estado-error p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.indicador-carga {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 3px solid rgba(174, 207, 208, 0.25);
+  border-top-color: #AECFD0;
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+.estado-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  border-color: rgba(229, 139, 131, 0.5);
+  background: #302B3D;
+}
+
+.estado-error h2 {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 20px;
+}
+
+.estado-error p {
+  color: #FFE5E1;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Coches asociados al evento */
+
+.coches-evento {
+  margin-top: 38px;
+  padding: 30px;
+}
+
+.coches-cabecera {
+  margin-bottom: 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(174, 207, 208, 0.2);
+}
+
+.coches-cabecera h2 {
+  margin: 12px 0 8px;
+  color: #FFFFFF;
+  font-size: clamp(22px, 4vw, 28px);
+  font-weight: 700;
+}
+
+.coches-cabecera > p,
+.publicar-viaje > p {
+  margin: 0;
+  color: #D0DCE8;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.sin-coches {
+  padding: 30px 20px;
+  border: 1px dashed #7894A9;
+  border-radius: 14px;
+  background: #1B263B;
+  text-align: center;
+}
+
+.sin-coches svg {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 14px;
+  fill: none;
+  stroke: #AECFD0;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sin-coches h3 {
+  margin: 0 0 8px;
+  color: #FFFFFF;
+  font-size: 16px;
+}
+
+.sin-coches p {
+  margin: 0;
+  color: #D0DCE8;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.coches-lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.coche-card {
+  min-width: 0;
+  padding: 22px;
+  background: #1B263B;
+  border: 1px solid rgba(174, 207, 208, 0.18);
+  border-radius: 14px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.coche-card:hover {
+  border-color: #AECFD0;
+  transform: translateY(-2px);
+}
+
+.conductor-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  margin-bottom: 18px;
+}
+
+.conductor-imagen,
+.conductor-placeholder {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid rgba(174, 207, 208, 0.3);
+  border-radius: 12px;
+}
+
+.conductor-imagen {
+  object-fit: cover;
+}
+
+.conductor-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #354A66;
+  color: #E5EEF5;
+}
+
+.conductor-placeholder svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.conductor-datos {
+  min-width: 0;
+  flex: 1;
+}
+
+.conductor-datos h3 {
+  margin: 0 0 5px;
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.conductor-datos p {
+  margin: 0;
+  color: #D0DCE8;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.conductor-valoracion {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 6px 9px;
+  border: 1px solid #C4A45A;
+  border-radius: 8px;
+  background: #443B2B;
+  color: #FFE5A3;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.conductor-valoracion svg {
+  width: 15px;
+  height: 15px;
+  fill: #F2CD75;
+}
+
+.datos-coche {
+  display: grid;
+  gap: 11px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(174, 207, 208, 0.18);
+}
+
+.datos-coche p {
+  margin: 0;
+  color: #D0DCE8;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.datos-coche strong {
+  color: #AECFD0;
+}
+
+.publicar-viaje {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 22px;
+  border: 1px solid rgba(174, 207, 208, 0.2);
+  border-radius: 14px;
+  background: #1B263B;
+}
+
+/* Accesibilidad */
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #C4DDDE;
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Adaptación a pantallas pequeñas */
+
+@media (max-width: 760px) {
+  .detalle-container {
+    padding: 32px 5%;
+  }
+
+  .detalle-cabecera {
+    flex-direction: column;
+  }
+
+  .asistencia {
+    width: 100%;
+    max-width: none;
+  }
+
+  .datos-evento {
+    grid-template-columns: 1fr;
+  }
+
+  .coches-lista {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .detalle-container {
+    padding: 24px 4%;
+  }
+
+  .detalle-contenido {
+    padding: 22px;
+  }
+
+  .detalle-imagen {
+    height: 220px;
+  }
+
+  .detalle-imagen-placeholder {
+    height: 180px;
+  }
+
+  .coches-evento {
+    padding: 20px;
+  }
+
+  .coche-card {
+    padding: 18px;
+  }
+
+  .boton-asistencia,
+  .boton-secundario {
+    width: 100%;
+  }
+
+  .publicar-viaje {
+    padding: 18px;
+  }
+}

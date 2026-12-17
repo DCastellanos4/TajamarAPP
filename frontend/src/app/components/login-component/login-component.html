@@ -1,0 +1,165 @@
+<div class="login-container">
+
+  <div class="login-card">
+
+    <!-- FORMULARIO -->
+    <section class="login-panel">
+
+      <div class="login-brand">
+        <div class="login-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 17h14l1-5-2-5H6l-2 5 1 5Z" />
+            <path d="M4 12h16M7 17v2m10-2v2M7 7l1-3h8l1 3" />
+            <circle cx="7.5" cy="14.5" r="1" />
+            <circle cx="16.5" cy="14.5" r="1" />
+          </svg>
+        </div>
+
+        <span class="login-brand-name">T-Llevo</span>
+      </div>
+
+      <span class="login-category">
+        COMUNIDAD TAJAMAR · MOVILIDAD COMPARTIDA
+      </span>
+
+      <div class="login-form-area">
+
+        <header class="login-header">
+          <span class="login-eyebrow">TU COMUNIDAD TE ESPERA</span>
+          <h1>¡Bienvenido!</h1>
+          <p>Entra y encuentra tu próximo trayecto.</p>
+
+          @if (mensaje()) {
+            <div class="login-error" role="alert">
+              {{ mensaje() }}
+            </div>
+          }
+        </header>
+
+        <form class="login-form"
+              (submit)="$event.preventDefault(); logIn()">
+
+          <div class="login-field">
+            <label for="cajaUsuario">Nombre de usuario</label>
+
+            <input
+              type="text"
+              name="cajaUsuario"
+              #cajaUsuario
+              id="cajaUsuario"
+              autocomplete="username"
+              placeholder="Escribe tu usuario"
+              class="login-input"
+            />
+          </div>
+
+          <div class="login-field">
+            <label for="cajaContrasena">Contraseña</label>
+
+            <div class="login-password-wrapper">
+              <input
+                [type]="showPassword() ? 'text' : 'password'"
+                name="cajaContrasena"
+                #cajaContrasena
+                id="cajaContrasena"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                (keyup.enter)="logIn()"
+                class="login-input login-password-input"
+              />
+
+              <button
+                type="button"
+                (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                class="login-password-toggle"
+              >
+                @if (showPassword()) {
+                  <svg viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                }
+              </button>
+            </div>
+          </div>
+
+          <button type="submit"
+                  [disabled]="isLoading()"
+                  class="login-submit">
+            @if (isLoading()) {
+              <span class="login-spinner"></span>
+              <span>Entrando...</span>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M5 12h14m-6-6 6 6-6 6" />
+              </svg>
+              <span>Iniciar sesión</span>
+            }
+          </button>
+
+        </form>
+      </div>
+
+      <div class="login-register">
+        <p>
+          ¿Necesitas acceso a Tajamar?
+          <a [routerLink]="['/crear-usuario']">Cómo acceder a T-Llevo</a>
+        </p>
+      </div>
+
+    </section>
+
+    <!-- PANEL VISUAL: COCHE -->
+    <aside class="login-visual">
+
+      <div class="login-visual-overlay"></div>
+
+      <div class="login-visual-content">
+        <span class="login-visual-label">
+          <span class="login-visual-dot"></span>
+          MUÉVETE CON LA COMUNIDAD
+        </span>
+
+        <div class="login-car-message">
+          <svg viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M5 17h14l1-5-2-5H6l-2 5 1 5Z" />
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M4 12h16M7 17v2m10-2v2M7 7l1-3h8l1 3" />
+            <circle cx="7.5" cy="14.5" r="1" />
+            <circle cx="16.5" cy="14.5" r="1" />
+          </svg>
+        </div>
+
+        <h2>Tu próximo viaje empieza aquí.</h2>
+
+        <p>
+          Comparte coche, encuentra compañeros de trayecto
+          y llega a Tajamar acompañado.
+        </p>
+      </div>
+
+      <div class="login-visual-footer">
+        <span>MENOS COCHES VACÍOS.</span>
+        <span class="login-footer-separator">|</span>
+        <span>MÁS COMUNIDAD.</span>
+      </div>
+
+    </aside>
+
+  </div>
+</div>
