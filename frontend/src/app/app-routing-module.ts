@@ -16,13 +16,30 @@ import { RankingComponent } from './components/ranking-component/ranking-compone
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
-  { path: 'login', component: LoginComponent },
-  { path: 'trayectos', component: TrayectosComponent },
-  { path: 'crear-usuario', component: CrearUsuarioComponent },
-  { path: 'eventos', component: EventosComponent },
 
-  // Ranking público
-  { path: 'ranking', component: RankingComponent },
+  { path: 'login', component: LoginComponent },
+  { path: 'crear-usuario', component: CrearUsuarioComponent },
+
+  { path: 'eventos', component: EventosComponent },
+  { path: 'eventos/:id', component: EventoDetalleComponent },
+
+  { path: 'trayectos', component: TrayectosComponent },
+
+  {
+    path: 'crear-trayecto',
+    component: CrearTrayectosComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'trayectos/nuevo',
+    component: CrearTrayectosComponent,
+    canActivate: [AuthGuard]
+  },
+  {
+    path: 'publicar',
+    component: CrearTrayectosComponent,
+    canActivate: [AuthGuard]
+  },
 
   {
     path: 'mi-actividad',
@@ -39,19 +56,18 @@ const routes: Routes = [
     component: CrearEventoComponent,
     canActivate: [AuthGuard]
   },
-  {
-    path: 'crear-trayecto',
-    component: CrearTrayectosComponent,
-    canActivate: [AuthGuard]
-  },
+
+  { path: 'ranking', component: RankingComponent },
+
   {
     path: 'alertas-sos',
     component: AlertasSosComponent,
     canActivate: [AuthGuard]
   },
   {
-    path: 'eventos/:id',
-    component: EventoDetalleComponent
+    path: 'alertas',
+    component: AlertasSosComponent,
+    canActivate: [AuthGuard]
   }
 ];
 

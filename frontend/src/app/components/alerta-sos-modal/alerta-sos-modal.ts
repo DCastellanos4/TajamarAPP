@@ -1,4 +1,10 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output
+} from '@angular/core';
 import { AlertasService } from '../../services/alertas';
 
 @Component({
@@ -19,11 +25,46 @@ export class AlertaSosModal {
   public cargando = false;
   public error = '';
 
+  public horaMinima = '';
+
   constructor(
     private alertasService: AlertasService
   ) {}
 
+  @HostListener('document:keydown.escape')
+  alPulsarEscape(): void {
+    if (this.visible && !this.cargando) {
+      this.cerrarModal();
+    }
+  }
+
+  actualizarHoraMinima(): void {
+    const ahora = new Date();
+    const desfase = ahora.getTimezoneOffset() * 60000;
+
+    this.horaMinima = new Date(
+      ahora.getTime() - desfase
+    ).toISOString().slice(0, 16);
+  }
+
+  establecerMinutos(minutos: number): void {
+    const fecha = new Date();
+    fecha.setMinutes(fecha.getMinutes() + minutos);
+
+    const desfase = fecha.getTimezoneOffset() * 60000;
+
+    this.horaLimite = new Date(
+      fecha.getTime() - desfase
+    ).toISOString().slice(0, 16);
+
+    this.error = '';
+  }
+
   publicarAlerta(): void {
+    if (this.cargando) {
+      return;
+    }
+
     this.error = '';
 
     const zonaLimpia = this.zona.trim();
@@ -40,8 +81,12 @@ export class AlertaSosModal {
 
     const fechaLimite = new Date(this.horaLimite);
 
-    if (isNaN(fechaLimite.getTime()) || fechaLimite <= new Date()) {
+    if (
+      isNaN(fechaLimite.getTime()) ||
+      fechaLimite <= new Date()
+    ) {
       this.error = 'La hora límite debe ser posterior a la hora actual.';
+      this.actualizarHoraMinima();
       return;
     }
 
@@ -55,6 +100,7 @@ export class AlertaSosModal {
         this.cargando = false;
         this.zona = '';
         this.horaLimite = '';
+        this.error = '';
 
         this.alertaCreada.emit();
         this.cerrar.emit();

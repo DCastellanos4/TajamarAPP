@@ -6,27 +6,49 @@
       <h1>Próximos eventos</h1>
       <p>Descubre eventos, conecta con otros alumnos y comparte el viaje.</p>
     </div>
+
+    <button
+      *ngIf="puedeCrearEventos"
+      type="button"
+      class="boton-crear-evento"
+      routerLink="/crear-evento">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      Crear evento
+    </button>
   </header>
 
-  <p *ngIf="cargando" class="mensaje">
-    Cargando eventos...
-  </p>
+  <!-- Cargando eventos -->
+  <div *ngIf="cargando" class="estado-carga" role="status">
+    <span class="indicador-carga"></span>
+    <p>Cargando eventos...</p>
+  </div>
 
-  <p *ngIf="error" class="mensaje error">
-    {{ error }}
-  </p>
+  <!-- Error y opción para volver a intentarlo -->
+  <div *ngIf="!cargando && error" class="estado-error" role="alert">
+    <h2>No se han podido cargar los eventos</h2>
+    <p>{{ error }}</p>
+
+    <button
+      type="button"
+      class="boton-secundario"
+      (click)="cargarEventos()">
+      Reintentar
+    </button>
+  </div>
 
   <ng-container *ngIf="!cargando && !error">
 
-    <!-- Buscador y filtro por fecha -->
+    <!-- Buscador y filtros -->
     <div class="filtros-eventos">
 
       <div class="campo-busqueda">
-        <label for="buscarEvento">Buscar evento</label>
+        <label for="buscarEvento">Buscar evento o lugar</label>
         <input
           id="buscarEvento"
           type="text"
-          placeholder="Escribe el nombre del evento..."
+          placeholder="Escribe un nombre o una ubicación..."
           [(ngModel)]="busqueda">
       </div>
 
@@ -41,43 +63,88 @@
       <button
         type="button"
         class="boton-limpiar"
-        (click)="busqueda = ''; fechaSeleccionada = ''">
+        [disabled]="!hayFiltrosActivos"
+        (click)="limpiarFiltros()">
         Limpiar filtros
       </button>
 
     </div>
 
-    <!-- Mensaje cuando no hay eventos -->
-    <div *ngIf="eventos.length === 0" class="mensaje">
-      Todavía no hay eventos disponibles.
+    <!-- No hay eventos -->
+    <div *ngIf="eventos.length === 0" class="estado-vacio">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="2"/>
+        <path d="M16 3v4M8 3v4M3 10h18"/>
+      </svg>
+
+      <h2>Todavía no hay eventos</h2>
+      <p>Cuando se publiquen nuevos eventos, aparecerán aquí.</p>
+
+      <button
+        *ngIf="puedeCrearEventos"
+        type="button"
+        class="boton-crear-evento"
+        routerLink="/crear-evento">
+        Crear primer evento
+      </button>
     </div>
 
-    <!-- Mensaje cuando los filtros no encuentran resultados -->
+    <!-- Los filtros no encuentran resultados -->
     <div
       *ngIf="eventos.length > 0 && eventosFiltrados.length === 0"
-      class="mensaje">
-      No se han encontrado eventos con esos filtros.
+      class="estado-vacio">
+
+      <h2>No hay resultados</h2>
+      <p>Prueba con otro nombre, lugar o fecha.</p>
+
+      <button
+        type="button"
+        class="boton-secundario"
+        (click)="limpiarFiltros()">
+        Quitar filtros
+      </button>
     </div>
 
-    <!-- Catálogo de eventos -->
+    <!-- Catálogo -->
     <div class="eventos-grid" *ngIf="eventosFiltrados.length > 0">
 
       <article
         class="evento-card"
         *ngFor="let evento of eventosFiltrados"
-        [routerLink]="['/eventos', evento.id]">
+        [routerLink]="['/eventos', evento.id]"
+        tabindex="0"
+        role="link"
+        [attr.aria-label]="'Ver detalles de ' + evento.nombre"
+        (keydown.enter)="null">
 
-        <img
-          *ngIf="evento.imagen"
-          [src]="evento.imagen"
-          [alt]="evento.nombre"
-          class="evento-imagen">
+        <div class="evento-imagen-contenedor">
 
-        <div class="evento-imagen-placeholder" *ngIf="!evento.imagen">
-          <span>✦</span>
+          <img
+            *ngIf="evento.imagen && !imagenesConError[evento.id]"
+            [src]="evento.imagen"
+            [alt]="evento.nombre"
+            class="evento-imagen"
+            (error)="marcarImagenError(evento.id)">
+
+          <div
+            class="evento-imagen-placeholder"
+            *ngIf="!evento.imagen || imagenesConError[evento.id]"
+            aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="16" rx="2"/>
+              <path d="M16 3v4M8 3v4M3 10h18"/>
+            </svg>
+          </div>
+
         </div>
 
         <div class="evento-contenido">
+
+          <div class="evento-etiquetas">
+            <span class="evento-estado" [class.activo]="evento.activo">
+              {{ evento.activo ? 'Próximo evento' : 'Finalizado' }}
+            </span>
+          </div>
 
           <span class="evento-fecha">
             {{ evento.inicio | date:'dd/MM/yyyy · HH:mm' }}
@@ -86,14 +153,19 @@
           <h2>{{ evento.nombre }}</h2>
 
           <p class="evento-lugar">
-            <span>⌖</span> {{ evento.lugar }}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
+              <circle cx="12" cy="10" r="2.5"/>
+            </svg>
+            {{ evento.lugar }}
           </p>
 
           <div class="evento-footer">
-            <span>{{ evento.totalAsistentes }} inscritos</span>
-            <span class="evento-activo" *ngIf="evento.activo">
-              Próximo evento
+            <span>
+              {{ evento.totalAsistentes }}
+              {{ evento.totalAsistentes === 1 ? 'inscrito' : 'inscritos' }}
             </span>
+            <span class="evento-ver-detalles">Ver detalles</span>
           </div>
 
         </div>

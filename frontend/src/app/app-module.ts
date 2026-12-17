@@ -1,6 +1,6 @@
 import { NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { AppRoutingModule } from './app-routing-module';
 import { App } from './app';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -21,6 +21,7 @@ import { EventoDetalleComponent } from './components/evento-detalle-component/ev
 import { AlertaSosModal } from './components/alerta-sos-modal/alerta-sos-modal';
 import { AlertasSosComponent } from './components/alertas-sos-component/alertas-sos-component';
 import { RankingComponent } from './components/ranking-component/ranking-component';
+import { ToastContainerComponent } from './components/toast-container-component/toast-container-component';
 
 @NgModule({
   declarations: [
@@ -39,8 +40,14 @@ import { RankingComponent } from './components/ranking-component/ranking-compone
     AlertaSosModal,
     AlertasSosComponent,
     RankingComponent,
+    ToastContainerComponent,
   ],
-  imports: [BrowserModule, AppRoutingModule, FormsModule],
+  imports: [
+    BrowserModule,
+    AppRoutingModule,
+    FormsModule,
+    ReactiveFormsModule,
+  ],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(withInterceptors([authInterceptor])),

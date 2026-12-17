@@ -1,6 +1,6 @@
 <section class="perfil-container">
 
-  <!-- CARGA -->
+  <!-- ESTADO DE CARGA -->
   <div *ngIf="cargandoPerfil" class="estado-carga">
     <span class="spinner"></span>
     <p>Preparando tu perfil...</p>
@@ -12,7 +12,6 @@
     <header class="perfil-header" *ngIf="usuario">
 
       <div class="perfil-identidad">
-
         <div class="avatar-container">
           <img
             *ngIf="usuario.imagen"
@@ -36,7 +35,6 @@
             {{ perfilCompletado ? 'Perfil completado' : 'Perfil pendiente de completar' }}
           </span>
         </div>
-
       </div>
 
       <button
@@ -44,7 +42,13 @@
         type="button"
         class="btn-editar"
         (click)="abrirEdicion()">
-        ✎ Editar perfil
+
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+        </svg>
+
+        Editar perfil
       </button>
 
     </header>
@@ -65,7 +69,12 @@
         type="button"
         [class.activa]="pestanaActiva === 'perfil'"
         (click)="cambiarPestana('perfil')">
-        <span>👤</span>
+
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="4"></circle>
+          <path d="M4 21a8 8 0 0 1 16 0"></path>
+        </svg>
+
         Mi perfil
       </button>
 
@@ -74,28 +83,36 @@
         type="button"
         [class.activa]="pestanaActiva === 'opiniones'"
         (click)="cambiarPestana('opiniones')">
-        <span>⭐</span>
+
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"></path>
+        </svg>
+
         Opiniones
       </button>
 
     </nav>
 
-    <!-- CONTENIDO: MI PERFIL -->
+    <!-- MI PERFIL -->
     <section
       *ngIf="pestanaActiva === 'perfil'"
       class="perfil-contenido">
 
       <ng-container *ngIf="!editandoPerfil && perfilApp">
 
-        <!-- INFORMACIÓN PERSONAL -->
+        <!-- DATOS PERSONALES -->
         <article class="perfil-card">
 
           <div class="card-titulo">
             <div>
-              <span class="card-etiqueta">INFORMACIÓN</span>
+              <span class="card-etiqueta">INFORMACIÓN PERSONAL</span>
               <h2>Datos personales</h2>
             </div>
-            <span class="card-icono">👤</span>
+
+            <svg class="card-icono" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M4 21a8 8 0 0 1 16 0"></path>
+            </svg>
           </div>
 
           <div class="datos-grid">
@@ -141,7 +158,13 @@
               <span class="card-etiqueta">MOVILIDAD</span>
               <h2>Mi vehículo</h2>
             </div>
-            <span class="card-icono">🚙</span>
+
+            <svg class="card-icono" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 17h14l1-6-2-5H6l-2 5Z"></path>
+              <path d="M4 11h16"></path>
+              <circle cx="7.5" cy="17.5" r="1.5"></circle>
+              <circle cx="16.5" cy="17.5" r="1.5"></circle>
+            </svg>
           </div>
 
           <div class="datos-grid">
@@ -175,7 +198,7 @@
 
         </article>
 
-        <!-- VITRINA DE MEDALLAS -->
+        <!-- MEDALLAS -->
         <section
           *ngIf="perfilCompletado"
           class="vitrina-medallas">
@@ -184,9 +207,7 @@
             <div>
               <span class="card-etiqueta">TUS LOGROS</span>
               <h2>Vitrina de medallas</h2>
-              <p>
-                Tus retos y logros como parte de la comunidad RutaTech.
-              </p>
+              <p>Tus retos y logros como parte de la comunidad RutaTech.</p>
             </div>
 
             <div class="medallas-contador">
@@ -227,17 +248,46 @@
                   class="medalla-icono"
                   [ngClass]="getMedallaIconBgClass(medalla.codigo)">
 
-                  <span *ngIf="medalla.codigo === 'SALVADOR_EXAMENES'">🛟</span>
-                  <span *ngIf="medalla.codigo === 'PUNTUALIDAD_SUIZA'">⏱️</span>
-                  <span *ngIf="medalla.codigo === 'COCHE_ESCOBA'">🚗</span>
-                  <span
+                  <!-- SALVADOR DE EXÁMENES: CAMPANA -->
+                  <svg
+                    *ngIf="medalla.codigo === 'SALVADOR_EXAMENES'"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                    <path d="M10 21h4"></path>
+                  </svg>
+
+                  <!-- PUNTUALIDAD: RELOJ -->
+                  <svg
+                    *ngIf="medalla.codigo === 'PUNTUALIDAD_SUIZA'"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 7v5l3 2"></path>
+                  </svg>
+
+                  <!-- COCHE ESCOBA: COCHE -->
+                  <svg
+                    *ngIf="medalla.codigo === 'COCHE_ESCOBA'"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true">
+                    <path d="M5 17h14l1-6-2-5H6l-2 5Z"></path>
+                    <path d="M4 11h16"></path>
+                    <circle cx="7.5" cy="17.5" r="1.5"></circle>
+                    <circle cx="16.5" cy="17.5" r="1.5"></circle>
+                  </svg>
+
+                  <!-- OTRAS MEDALLAS -->
+                  <svg
                     *ngIf="
                       medalla.codigo !== 'SALVADOR_EXAMENES' &&
                       medalla.codigo !== 'PUNTUALIDAD_SUIZA' &&
                       medalla.codigo !== 'COCHE_ESCOBA'
-                    ">
-                    🏅
-                  </span>
+                    "
+                    viewBox="0 0 24 24"
+                    aria-hidden="true">
+                    <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"></path>
+                  </svg>
 
                 </div>
 
@@ -259,9 +309,7 @@
 
                 <div class="medalla-progreso-texto">
                   <span>Progreso</span>
-                  <strong>
-                    {{ medalla.progreso }}/{{ medalla.objetivo }}
-                  </strong>
+                  <strong>{{ medalla.progreso }}/{{ medalla.objetivo }}</strong>
                 </div>
 
                 <div class="medalla-barra-fondo">
@@ -286,7 +334,11 @@
           <div
             *ngIf="!cargandoMedallas && !errorMedallas && medallas.length === 0"
             class="mensaje-vacio">
-            <span>🏅</span>
+
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"></path>
+            </svg>
+
             <h3>Todavía no hay medallas</h3>
             <p>¡Completa retos para empezar a conseguir tus logros!</p>
           </div>
@@ -295,7 +347,7 @@
 
       </ng-container>
 
-      <!-- FORMULARIO DE EDICIÓN -->
+      <!-- FORMULARIO -->
       <article
         *ngIf="editandoPerfil || !perfilCompletado"
         class="perfil-card formulario-perfil">
@@ -305,7 +357,11 @@
             <span class="card-etiqueta">PERSONALIZA TU ESPACIO</span>
             <h2>{{ perfilCompletado ? 'Editar mi perfil' : 'Completa tu perfil' }}</h2>
           </div>
-          <span class="card-icono">✏️</span>
+
+          <svg class="card-icono" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+          </svg>
         </div>
 
         <p class="formulario-descripcion">
@@ -334,6 +390,7 @@
               [(ngModel)]="perfilEdicion.bio"
               placeholder="Cuéntanos algo sobre ti...">
             </textarea>
+
             <span class="contador-bio">
               {{ (perfilEdicion.bio || '').length }}/500
             </span>
@@ -345,10 +402,14 @@
                 type="checkbox"
                 name="esConductor"
                 [(ngModel)]="perfilEdicion.esConductor">
+
               <span class="checkbox-personalizado"></span>
+
               <span>
                 <strong>Quiero ofrecer trayectos</strong>
-                <small>Indica si también quieres compartir coche con otros alumnos.</small>
+                <small>
+                  Indica si también quieres compartir coche con otros alumnos.
+                </small>
               </span>
             </label>
           </div>
@@ -428,9 +489,7 @@
               type="submit"
               class="btn-guardar"
               [disabled]="guardandoPerfil">
-
               {{ guardandoPerfil ? 'Guardando...' : 'Guardar perfil' }}
-
             </button>
 
           </div>
@@ -441,7 +500,7 @@
 
     </section>
 
-    <!-- CONTENIDO: OPINIONES -->
+    <!-- OPINIONES -->
     <section
       *ngIf="pestanaActiva === 'opiniones' && perfilApp?.esConductor"
       class="opiniones-contenido">
@@ -456,7 +515,7 @@
 
       <ng-container *ngIf="!cargandoOpiniones && resumenResenas">
 
-        <!-- RESUMEN -->
+        <!-- RESUMEN DE VALORACIONES -->
         <article class="resumen-valoracion">
 
           <div class="resumen-principal">
@@ -470,7 +529,11 @@
               <span
                 *ngFor="let estrella of [1, 2, 3, 4, 5]"
                 [class.activa]="estrella <= obtenerEstrellasMedias()">
-                ⭐
+
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"></path>
+                </svg>
+
               </span>
             </div>
 
@@ -486,7 +549,7 @@
               class="fila-estrellas"
               *ngFor="let estrella of estrellas">
 
-              <span>{{ estrella }} ⭐</span>
+              <span>{{ estrella }} estrellas</span>
 
               <div class="barra-fondo">
                 <div
@@ -545,7 +608,11 @@
                 <span
                   *ngFor="let estrella of [1, 2, 3, 4, 5]"
                   [class.activa]="estrella <= resena.puntuacion">
-                  ⭐
+
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"></path>
+                  </svg>
+
                 </span>
               </div>
 
@@ -577,9 +644,12 @@
           <div
             *ngIf="resumenResenas.resenas.length === 0"
             class="mensaje-vacio">
-            <span>⭐</span>
+
             <h3>Aún no tienes opiniones</h3>
-            <p>Cuando tus pasajeros valoren sus trayectos, aparecerán aquí.</p>
+            <p>
+              Cuando tus pasajeros valoren sus trayectos, aparecerán aquí.
+            </p>
+
           </div>
 
         </div>
@@ -589,9 +659,12 @@
       <div
         *ngIf="!cargandoOpiniones && !resumenResenas && !errorOpiniones"
         class="mensaje-vacio">
-        <span>⭐</span>
+
         <h3>Aún no tienes opiniones</h3>
-        <p>Cuando tus pasajeros valoren sus trayectos, aparecerán aquí.</p>
+        <p>
+          Cuando tus pasajeros valoren sus trayectos, aparecerán aquí.
+        </p>
+
       </div>
 
     </section>

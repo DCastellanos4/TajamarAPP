@@ -1,8 +1,17 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
-import { ResultadoPaginado, TrayectoResumen } from '../models/trayecto';
+import {
+  ResultadoPaginado,
+  TrayectoResumen,
+  TrayectoDetalleDto,
+  EstimacionCosteDto,
+  CrearTrayectoDto,
+  EditarTrayectoDto
+} from '../models/trayecto';
+import { PasajerosTrayectoDto } from '../models/reserva';
+import { SKIP_TOKEN } from '../utils/token.context';
 
 @Injectable({
   providedIn: 'root'
@@ -14,6 +23,7 @@ export class TrayectosService {
   constructor(private http: HttpClient) {}
 
   // Buscar trayectos con filtros y paginación.
+  // Es una consulta pública: no necesita token.
   buscarTrayectos(filtros: {
     origen?: string;
     destino?: string;
@@ -37,12 +47,18 @@ export class TrayectosService {
 
     return this.http.get<ResultadoPaginado<TrayectoResumen>>(
       this.apiUrl,
-      { params }
+      {
+        params,
+        context: new HttpContext().set(SKIP_TOKEN, true)
+      }
     );
   }
 
   // Obtener trayectos asociados a un evento con plazas disponibles.
-  getTrayectosDeEvento(eventoId: number): Observable<ResultadoPaginado<TrayectoResumen>> {
+  getTrayectosDeEvento(
+    eventoId: number
+  ): Observable<ResultadoPaginado<TrayectoResumen>> {
+
     const params = new HttpParams()
       .set('eventoId', eventoId)
       .set('soloConPlazas', true)
@@ -51,25 +67,76 @@ export class TrayectosService {
 
     return this.http.get<ResultadoPaginado<TrayectoResumen>>(
       this.apiUrl,
+      {
+        params,
+        context: new HttpContext().set(SKIP_TOKEN, true)
+      }
+    );
+  }
+
+  // Obtener el detalle de un trayecto.
+  // Es una consulta pública.
+  getTrayectoPorId(id: number): Observable<TrayectoDetalleDto> {
+    return this.http.get<TrayectoDetalleDto>(
+      `${this.apiUrl}/${id}`,
+      {
+        context: new HttpContext().set(SKIP_TOKEN, true)
+      }
+    );
+  }
+
+  // Calcular el coste estimado de un trayecto.
+  calcularCoste(
+    origen: string,
+    destino: string,
+    plazas: number = 1
+  ): Observable<EstimacionCosteDto> {
+
+    const params = new HttpParams()
+      .set('origen', origen.trim())
+      .set('destino', destino.trim())
+      .set('plazas', String(Math.max(1, plazas)));
+
+    return this.http.get<EstimacionCosteDto>(
+      `${this.apiUrl}/calcular-coste`,
       { params }
+    );
+  }
+
+  // Publicar un trayecto con todos los campos del contrato API.
+  crearTrayecto(datos: CrearTrayectoDto): Observable<unknown> {
+    return this.http.post<unknown>(this.apiUrl, datos);
+  }
+
+  // Editar un trayecto publicado.
+  editarTrayecto(
+    id: number,
+    datos: EditarTrayectoDto
+  ): Observable<TrayectoDetalleDto> {
+    return this.http.put<TrayectoDetalleDto>(
+      `${this.apiUrl}/${id}`,
+      datos
+    );
+  }
+
+  // Eliminar un trayecto publicado.
+  eliminarTrayecto(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(
+      `${this.apiUrl}/${id}`
     );
   }
 
   // Obtener los trayectos publicados por el usuario autenticado.
   getMisViajes(): Observable<TrayectoResumen[]> {
-    return this.http.get<TrayectoResumen[]>(`${this.apiUrl}/mis-viajes`);
+    return this.http.get<TrayectoResumen[]>(
+      `${this.apiUrl}/mis-viajes`
+    );
   }
 
-  // Publicar un trayecto.
-  crearTrayecto(datos: {
-    origen: string;
-    destino: string;
-    fechaHoraSalida: string;
-    plazasTotales: number;
-    tipoTrayecto: string;
-    modalidad: string;
-    eventoId: number | null;
-  }): Observable<unknown> {
-    return this.http.post<unknown>(this.apiUrl, datos);
+  // Consultar pasajeros confirmados y alumnos en lista de espera.
+  getPasajerosTrayecto(id: number): Observable<PasajerosTrayectoDto> {
+    return this.http.get<PasajerosTrayectoDto>(
+      `${this.apiUrl}/${id}/pasajeros`
+    );
   }
 }

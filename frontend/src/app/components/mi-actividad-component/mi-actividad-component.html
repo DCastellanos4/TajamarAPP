@@ -8,321 +8,655 @@
     </p>
   </header>
 
-  <!-- MIS TRAYECTOS PUBLICADOS -->
-  <section class="actividad-seccion">
+  <!-- PESTAÑAS PRINCIPALES -->
+  <nav class="actividad-tabs" aria-label="Secciones de mi actividad">
+    <button
+      type="button"
+      [class.activa]="pestanaActiva === 'reservas'"
+      (click)="cambiarPestana('reservas')">
+      Mis reservas
+      <span class="tab-contador">{{ misReservas.length }}</span>
+    </button>
 
-    <div class="seccion-header">
+    <button
+      type="button"
+      [class.activa]="pestanaActiva === 'viajes'"
+      (click)="cambiarPestana('viajes')">
+      Mis trayectos
+      <span class="tab-contador">{{ misViajes.length }}</span>
+    </button>
+  </nav>
+
+  <!-- ========================================== -->
+  <!-- MIS RESERVAS                               -->
+  <!-- ========================================== -->
+
+  <section
+    class="actividad-seccion"
+    *ngIf="pestanaActiva === 'reservas'">
+
+    <div class="seccion-cabecera">
       <div>
-        <span class="seccion-etiqueta">COMO CONDUCTOR</span>
-        <h2>Mis trayectos publicados</h2>
+        <span class="seccion-etiqueta">TUS VIAJES</span>
+        <h2>{{ mostrarHistoricoReservas ? 'Historial de reservas' : 'Reservas activas' }}</h2>
+        <p>
+          {{ mostrarHistoricoReservas
+            ? 'Aquí puedes consultar tus reservas anteriores.'
+            : 'Viajes en los que tienes una plaza o estás en lista de espera.' }}
+        </p>
       </div>
-      <span class="contador">{{ misViajes.length }}</span>
+
+      <button
+        type="button"
+        class="boton-secundario"
+        (click)="cambiarHistoricoReservas()">
+        {{ mostrarHistoricoReservas ? 'Ver reservas activas' : 'Ver historial' }}
+      </button>
     </div>
 
-    <p *ngIf="cargandoViajes" class="mensaje">
-      Cargando tus trayectos...
-    </p>
+    <div class="estado-carga" *ngIf="cargandoReservas">
+      <span class="spinner"></span>
+      <p>Cargando tus reservas...</p>
+    </div>
 
-    <div *ngIf="errorViajes" class="mensaje error">
-      {{ errorViajes }}
+    <div class="mensaje-error" *ngIf="!cargandoReservas && errorReservas">
+      <p>{{ errorReservas }}</p>
+      <button type="button" class="boton-secundario" (click)="cargarMisReservas()">
+        Volver a intentarlo
+      </button>
     </div>
 
     <div
-      *ngIf="!cargandoViajes && !errorViajes && misViajes.length === 0"
-      class="mensaje-vacio">
-      <span class="vacio-icono">🚗</span>
-      <h3>Aún no has publicado trayectos</h3>
-      <p>Cuando publiques un viaje, aparecerá aquí.</p>
+      class="estado-vacio"
+      *ngIf="!cargandoReservas && !errorReservas && reservasVisibles.length === 0">
+
+      <span class="vacio-icono">↗</span>
+
+      <h3>
+        {{ mostrarHistoricoReservas
+          ? 'Todavía no tienes viajes anteriores'
+          : 'No tienes reservas activas' }}
+      </h3>
+
+      <p>
+        {{ mostrarHistoricoReservas
+          ? 'Cuando completes algún viaje, aparecerá aquí.'
+          : 'Cuando reserves una plaza o te unas a una lista de espera, aparecerá aquí.' }}
+      </p>
+
+      <a routerLink="/trayectos" class="boton-principal">
+        Buscar trayectos
+      </a>
     </div>
 
-    <div class="tarjetas-grid" *ngIf="misViajes.length > 0">
+    <div class="actividad-lista" *ngIf="!cargandoReservas && !errorReservas">
 
-      <article class="actividad-card" *ngFor="let viaje of misViajes">
+      <article class="actividad-card reserva-card"
+        *ngFor="let reserva of reservasVisibles">
 
-        <div class="card-superior">
-          <span class="tipo-badge">{{ viaje.tipoTrayecto }}</span>
-          <span class="estado-badge">{{ viaje.estado }}</span>
+        <div class="card-cabecera">
+          <div class="card-etiquetas">
+            <span class="etiqueta-tipo">
+              {{ reserva.tipoEntrada === 'ColaEspera' ? 'Lista de espera' : 'Reserva' }}
+            </span>
+
+            <span
+              class="estado-chip"
+              [ngClass]="{
+                'estado-confirmada': reserva.estado === 'Confirmada',
+                'estado-espera': reserva.estado === 'EnEspera',
+                'estado-promocionado': reserva.estado === 'Promocionado',
+                'estado-cancelada': reserva.estado === 'Cancelada'
+              }">
+              {{ reserva.estado === 'EnEspera'
+                ? 'En lista de espera'
+                : reserva.estado === 'Promocionado'
+                  ? 'Plaza asignada'
+                  : reserva.estado }}
+            </span>
+
+            <span class="sos-chip" *ngIf="reserva.esRescateSOS">
+              S.O.S.
+            </span>
+          </div>
+
+          <span class="fecha-registro">
+            {{ reserva.fechaRegistro | date:'dd/MM/yyyy' }}
+          </span>
         </div>
 
-        <div class="rescate-sos-contenedor" *ngIf="viaje.tieneRescateSOS">
-          <span class="rescate-sos">SOS · Rescate</span>
-        </div>
-
-        <div class="ruta">
+        <div class="ruta-trayecto">
           <div class="ruta-punto">
-            <span class="punto"></span>
+            <span class="punto-origen"></span>
             <div>
               <small>ORIGEN</small>
-              <h3>{{ viaje.origen }}</h3>
+              <strong>{{ reserva.origen }}</strong>
             </div>
           </div>
 
-          <div class="ruta-linea"></div>
+          <span class="ruta-linea"></span>
 
           <div class="ruta-punto">
-            <span class="punto destino"></span>
+            <span class="punto-destino"></span>
             <div>
               <small>DESTINO</small>
-              <h3>{{ viaje.destino }}</h3>
+              <strong>{{ reserva.destino }}</strong>
             </div>
           </div>
         </div>
 
-        <div class="card-datos">
-          <span>📅 {{ viaje.fechaHoraSalida | date:'dd/MM/yyyy HH:mm' }}</span>
-          <span>🪑 {{ viaje.plazasDisponibles }} de {{ viaje.plazasTotales }} plazas libres</span>
-        </div>
-
-        <div class="card-extra">
-          <span>{{ viaje.modalidad }}</span>
-          <span *ngIf="viaje.turno">{{ viaje.turno }}</span>
-          <span *ngIf="viaje.coche">{{ viaje.coche }}</span>
-        </div>
-
-      </article>
-
-    </div>
-
-  </section>
-
-  <!-- MIS RESERVAS -->
-  <section class="actividad-seccion">
-
-    <div class="seccion-header">
-      <div>
-        <span class="seccion-etiqueta">COMO PASAJERO</span>
-        <h2>Mis reservas</h2>
-      </div>
-      <span class="contador">{{ misReservas.length }}</span>
-    </div>
-
-    <p *ngIf="cargandoReservas" class="mensaje">
-      Cargando tus reservas...
-    </p>
-
-    <div *ngIf="errorReservas" class="mensaje error">
-      {{ errorReservas }}
-    </div>
-
-    <div
-      *ngIf="!cargandoReservas && !errorReservas && misReservas.length === 0"
-      class="mensaje-vacio">
-      <span class="vacio-icono">🎉</span>
-      <h3>Aún no tienes reservas</h3>
-      <p>Cuando reserves un trayecto o entres en una lista de espera, aparecerá aquí.</p>
-    </div>
-
-    <div class="tarjetas-grid" *ngIf="misReservas.length > 0">
-
-      <article class="actividad-card" *ngFor="let reserva of misReservas">
-
-        <div class="card-superior">
-          <span class="tipo-badge">
-            {{ reserva.tipoEntrada === 'ColaEspera' ? 'Lista de espera' : 'Reserva' }}
-          </span>
-
-          <span
-            class="estado-badge"
-            [ngClass]="{
-              'confirmada': reserva.estado === 'Confirmada',
-              'en-espera': reserva.estado === 'EnEspera',
-              'cancelada': reserva.estado === 'Cancelada',
-              'promocionada': reserva.estado === 'Promocionado'
-            }">
-            {{ reserva.estado }}
-          </span>
-        </div>
-
-        <div class="rescate-sos-contenedor" *ngIf="reserva.esRescateSOS">
-          <span class="rescate-sos">SOS · Rescate</span>
-        </div>
-
-        <div class="ruta">
-          <div class="ruta-punto">
-            <span class="punto"></span>
+        <div class="datos-trayecto">
+          <div class="dato">
+            <span class="dato-icono">◷</span>
             <div>
-              <small>ORIGEN</small>
-              <h3>{{ reserva.origen }}</h3>
+              <small>Salida</small>
+              <strong>{{ reserva.fechaHoraSalida | date:'dd/MM/yyyy · HH:mm' }}</strong>
             </div>
           </div>
 
-          <div class="ruta-linea"></div>
-
-          <div class="ruta-punto">
-            <span class="punto destino"></span>
+          <div class="dato">
+            <span class="dato-icono">♧</span>
             <div>
-              <small>DESTINO</small>
-              <h3>{{ reserva.destino }}</h3>
+              <small>Plazas disponibles</small>
+              <strong>{{ reserva.plazasDisponibles }} de {{ reserva.plazasTotales }}</strong>
             </div>
           </div>
-        </div>
 
-        <div class="card-datos">
-          <span>📅 {{ reserva.fechaHoraSalida | date:'dd/MM/yyyy HH:mm' }}</span>
-          <span *ngIf="reserva.posicionCola">
-            Nº {{ reserva.posicionCola }} en espera
-          </span>
+          <div class="dato" *ngIf="reserva.eventoTitulo">
+            <span class="dato-icono">◇</span>
+            <div>
+              <small>Evento</small>
+              <strong>{{ reserva.eventoTitulo }}</strong>
+            </div>
+          </div>
+
+          <div class="dato" *ngIf="reserva.posicionCola">
+            <span class="dato-icono">#</span>
+            <div>
+              <small>Tu posición en la cola</small>
+              <strong>{{ reserva.posicionCola }}</strong>
+            </div>
+          </div>
         </div>
 
         <div class="conductor-info">
-          <div>
-            <small>CONDUCTOR</small>
+          <div class="avatar-conductor">
+            <img
+              *ngIf="reserva.conductorFoto"
+              [src]="reserva.conductorFoto"
+              [alt]="'Foto de ' + reserva.conductorNombre">
+
+            <span *ngIf="!reserva.conductorFoto">
+              {{ reserva.conductorNombre.charAt(0).toUpperCase() }}
+            </span>
+          </div>
+
+          <div class="conductor-datos">
+            <small>Tu conductor</small>
             <strong>{{ reserva.conductorNombre }}</strong>
+            <span *ngIf="reserva.coche">
+              {{ reserva.coche }}
+              <span *ngIf="reserva.colorCoche"> · {{ reserva.colorCoche }}</span>
+            </span>
           </div>
 
-          <div *ngIf="reserva.coche">
-            <small>VEHÍCULO</small>
-            <strong>{{ reserva.coche }}</strong>
-          </div>
+          <a
+            *ngIf="getWhatsAppUrl(reserva.conductorTelefono) as whatsappUrl"
+            class="boton-contacto"
+            [href]="whatsappUrl"
+            target="_blank"
+            rel="noopener noreferrer">
+            Contactar
+          </a>
         </div>
 
-        <div class="evento-info" *ngIf="reserva.eventoTitulo">
-          Evento: {{ reserva.eventoTitulo }}
-        </div>
-
-        <!-- VALORACIÓN DEL TRAYECTO -->
-        <div
-          class="valoracion-accion"
-          *ngIf="puedeValorar(reserva)">
-
-          <p>¿Qué tal ha sido tu experiencia con este conductor?</p>
+        <div class="card-acciones">
 
           <button
             type="button"
-            class="btn-valorar"
+            class="boton-valoracion"
+            *ngIf="puedeValorar(reserva)"
             (click)="abrirModalValoracion(reserva)">
-            ⭐ Valorar trayecto
+            Valorar conductor
           </button>
 
-        </div>
+          <span
+            class="valoracion-completada"
+            *ngIf="trayectosValorados.has(reserva.trayectoId)">
+            ✓ Viaje valorado
+          </span>
 
-        <div
-          class="valoracion-completada"
-          *ngIf="trayectosValorados.has(reserva.trayectoId)">
-          <span>⭐</span>
-          Ya has valorado este trayecto.
+          <button
+            type="button"
+            class="boton-peligro"
+            *ngIf="esReservaActiva(reserva)"
+            (click)="abrirModalCancelarReserva(reserva)">
+            {{ reserva.tipoEntrada === 'ColaEspera'
+              ? 'Salir de la lista'
+              : 'Cancelar reserva' }}
+          </button>
         </div>
 
       </article>
+    </div>
+  </section>
 
+  <!-- ========================================== -->
+  <!-- MIS TRAYECTOS PUBLICADOS                   -->
+  <!-- ========================================== -->
+
+  <section
+    class="actividad-seccion"
+    *ngIf="pestanaActiva === 'viajes'">
+
+    <div class="seccion-cabecera">
+      <div>
+        <span class="seccion-etiqueta">TUS PUBLICACIONES</span>
+        <h2>{{ mostrarHistoricoViajes ? 'Historial de trayectos' : 'Mis trayectos publicados' }}</h2>
+        <p>
+          {{ mostrarHistoricoViajes
+            ? 'Consulta los trayectos que ya han terminado o se han cancelado.'
+            : 'Gestiona tus viajes y consulta quién se ha unido.' }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="boton-secundario"
+        (click)="cambiarHistoricoViajes()">
+        {{ mostrarHistoricoViajes ? 'Ver trayectos activos' : 'Ver historial' }}
+      </button>
     </div>
 
+    <div class="estado-carga" *ngIf="cargandoViajes">
+      <span class="spinner"></span>
+      <p>Cargando tus trayectos...</p>
+    </div>
+
+    <div class="mensaje-error" *ngIf="!cargandoViajes && errorViajes">
+      <p>{{ errorViajes }}</p>
+      <button type="button" class="boton-secundario" (click)="cargarMisViajes()">
+        Volver a intentarlo
+      </button>
+    </div>
+
+    <div
+      class="estado-vacio"
+      *ngIf="!cargandoViajes && !errorViajes && viajesVisibles.length === 0">
+
+      <span class="vacio-icono">⌁</span>
+
+      <h3>
+        {{ mostrarHistoricoViajes
+          ? 'Todavía no tienes trayectos anteriores'
+          : 'Aún no has publicado ningún trayecto' }}
+      </h3>
+
+      <p>
+        {{ mostrarHistoricoViajes
+          ? 'Cuando alguno de tus viajes termine, lo encontrarás aquí.'
+          : 'Comparte tu ruta y ayuda a otras personas a llegar a su destino.' }}
+      </p>
+
+      <a routerLink="/crear-trayecto" class="boton-principal">
+        Publicar un trayecto
+      </a>
+    </div>
+
+    <div class="actividad-lista" *ngIf="!cargandoViajes && !errorViajes">
+
+      <article class="actividad-card viaje-card"
+        *ngFor="let viaje of viajesVisibles">
+
+        <div class="card-cabecera">
+          <div class="card-etiquetas">
+            <span class="etiqueta-tipo">Conductor</span>
+
+            <span
+              class="estado-chip"
+              [ngClass]="{
+                'estado-activo': viaje.estado === 'Activo',
+                'estado-completo': viaje.estado === 'Completo',
+                'estado-cancelado': viaje.estado === 'Cancelado',
+                'estado-finalizado': viaje.estado === 'Finalizado'
+              }">
+              {{ viaje.estado }}
+            </span>
+
+            <span class="sos-chip" *ngIf="viaje.tieneRescateSOS">
+              S.O.S.
+            </span>
+          </div>
+
+          <span class="fecha-registro">
+            {{ viaje.tipoTrayecto }}
+          </span>
+        </div>
+
+        <div class="ruta-trayecto">
+          <div class="ruta-punto">
+            <span class="punto-origen"></span>
+            <div>
+              <small>ORIGEN</small>
+              <strong>{{ viaje.origen }}</strong>
+            </div>
+          </div>
+
+          <span class="ruta-linea"></span>
+
+          <div class="ruta-punto">
+            <span class="punto-destino"></span>
+            <div>
+              <small>DESTINO</small>
+              <strong>{{ viaje.destino }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="datos-trayecto">
+          <div class="dato">
+            <span class="dato-icono">◷</span>
+            <div>
+              <small>Salida</small>
+              <strong>{{ viaje.fechaHoraSalida | date:'dd/MM/yyyy · HH:mm' }}</strong>
+            </div>
+          </div>
+
+          <div class="dato">
+            <span class="dato-icono">♧</span>
+            <div>
+              <small>Plazas libres</small>
+              <strong>{{ viaje.plazasDisponibles }} de {{ viaje.plazasTotales }}</strong>
+            </div>
+          </div>
+
+          <div class="dato">
+            <span class="dato-icono">↔</span>
+            <div>
+              <small>Modalidad</small>
+              <strong>{{ viaje.modalidad }}</strong>
+            </div>
+          </div>
+
+          <div class="dato" *ngIf="viaje.coche">
+            <span class="dato-icono">⌑</span>
+            <div>
+              <small>Vehículo</small>
+              <strong>{{ viaje.coche }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-acciones">
+          <button
+            type="button"
+            class="boton-secundario"
+            (click)="togglePasajeros(viaje)">
+            {{ viajeExpandidoId === viaje.id
+              ? 'Ocultar pasajeros'
+              : 'Ver pasajeros' }}
+          </button>
+
+          <button
+            type="button"
+            class="boton-peligro"
+            *ngIf="esViajeActivo(viaje)"
+            (click)="abrirModalCancelarViaje(viaje)">
+            Cancelar trayecto
+          </button>
+        </div>
+
+        <!-- PASAJEROS DEL TRAYECTO -->
+        <div class="pasajeros-panel" *ngIf="viajeExpandidoId === viaje.id">
+
+          <h3>Personas apuntadas</h3>
+
+          <div class="estado-carga" *ngIf="cargandoPasajeros.has(viaje.id)">
+            <span class="spinner"></span>
+            <p>Cargando pasajeros...</p>
+          </div>
+
+          <div class="mensaje-error" *ngIf="erroresPasajeros[viaje.id]">
+            {{ erroresPasajeros[viaje.id] }}
+            <button
+              type="button"
+              class="boton-secundario"
+              (click)="cargarPasajeros(viaje.id)">
+              Reintentar
+            </button>
+          </div>
+
+          <ng-container *ngIf="pasajerosCache[viaje.id] as pasajeros">
+
+            <div class="pasajeros-resumen">
+              <span>{{ pasajeros.plazasOcupadas }} plazas ocupadas</span>
+              <span>{{ pasajeros.plazasDisponibles }} disponibles</span>
+            </div>
+
+            <div class="lista-personas">
+              <div
+                class="persona-item"
+                *ngFor="let pasajero of pasajeros.pasajerosConfirmados">
+
+                <div class="persona-avatar">
+                  <img
+                    *ngIf="pasajero.foto"
+                    [src]="pasajero.foto"
+                    [alt]="'Foto de ' + pasajero.nombre">
+
+                  <span *ngIf="!pasajero.foto">
+                    {{ pasajero.nombre.charAt(0).toUpperCase() }}
+                  </span>
+                </div>
+
+                <div class="persona-datos">
+                  <strong>{{ getNombreCompleto(pasajero.nombre, pasajero.apellidos) }}</strong>
+                  <small>Reserva confirmada</small>
+                </div>
+
+                <a
+                  *ngIf="getWhatsAppUrl(pasajero.telefono) as whatsappUrl"
+                  class="boton-contacto"
+                  [href]="whatsappUrl"
+                  target="_blank"
+                  rel="noopener noreferrer">
+                  Contactar
+                </a>
+              </div>
+            </div>
+
+            <div class="cola-espera" *ngIf="pasajeros.alumnosEnCola.length > 0">
+              <h4>Lista de espera</h4>
+
+              <div class="persona-item" *ngFor="let alumno of pasajeros.alumnosEnCola">
+                <div class="persona-avatar">
+                  <img
+                    *ngIf="alumno.foto"
+                    [src]="alumno.foto"
+                    [alt]="'Foto de ' + alumno.nombre">
+
+                  <span *ngIf="!alumno.foto">
+                    {{ alumno.nombre.charAt(0).toUpperCase() }}
+                  </span>
+                </div>
+
+                <div class="persona-datos">
+                  <strong>{{ getNombreCompleto(alumno.nombre, alumno.apellidos) }}</strong>
+                  <small>Posición {{ alumno.posicion }} en la lista</small>
+                </div>
+              </div>
+            </div>
+
+            <p
+              class="sin-pasajeros"
+              *ngIf="pasajeros.pasajerosConfirmados.length === 0 && pasajeros.alumnosEnCola.length === 0">
+              Todavía no hay personas apuntadas a este trayecto.
+            </p>
+
+          </ng-container>
+        </div>
+
+      </article>
+    </div>
   </section>
 
 </section>
 
-<!-- MODAL DE VALORACIÓN -->
+<!-- ========================================== -->
+<!-- MODAL DE CONFIRMACIÓN DE ACCIONES          -->
+<!-- ========================================== -->
+
 <div
   class="modal-overlay"
-  *ngIf="modalValoracionAbierto && reservaSeleccionada">
+  *ngIf="modalAccionAbierto"
+  (click)="cerrarModalAccion()">
 
   <section
-    class="modal-valoracion"
+    class="modal-contenido"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="titulo-valoracion">
+    aria-labelledby="titulo-modal-accion"
+    (click)="$event.stopPropagation()">
+
+    <span class="modal-icono modal-icono-alerta">!</span>
+
+    <h2 id="titulo-modal-accion">{{ tituloModalAccion }}</h2>
+
+    <p>{{ mensajeModalAccion }}</p>
+
+    <p class="mensaje-error" *ngIf="errorAccion">
+      {{ errorAccion }}
+    </p>
+
+    <div class="modal-acciones">
+      <button
+        type="button"
+        class="boton-secundario"
+        [disabled]="procesandoAccion"
+        (click)="cerrarModalAccion()">
+        Volver
+      </button>
+
+      <button
+        type="button"
+        class="boton-peligro"
+        [disabled]="procesandoAccion"
+        (click)="confirmarAccion()">
+        {{ procesandoAccion ? 'Procesando...' : 'Sí, continuar' }}
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- ========================================== -->
+<!-- MODAL DE VALORACIÓN                        -->
+<!-- ========================================== -->
+
+<div
+  class="modal-overlay"
+  *ngIf="modalValoracionAbierto"
+  (click)="cerrarModalValoracion()">
+
+  <section
+    class="modal-contenido modal-valoracion"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-valoracion"
+    (click)="$event.stopPropagation()">
 
     <button
       type="button"
       class="modal-cerrar"
       aria-label="Cerrar ventana"
+      [disabled]="enviandoValoracion"
       (click)="cerrarModalValoracion()">
       ×
     </button>
 
-    <span class="modal-etiqueta">TU EXPERIENCIA</span>
+    <span class="modal-icono modal-icono-estrella">★</span>
 
-    <h2 id="titulo-valoracion">Valora tu viaje</h2>
+    <span class="seccion-etiqueta">TU OPINIÓN CUENTA</span>
 
-    <p class="modal-ruta">
-      {{ reservaSeleccionada.origen }}
-      →
-      {{ reservaSeleccionada.destino }}
-    </p>
+    <h2 id="titulo-modal-valoracion">Valora tu experiencia</h2>
 
-    <p class="modal-pregunta">
-      ¿Cómo ha sido tu experiencia con
+    <p *ngIf="reservaSeleccionada">
+      ¿Cómo ha sido tu viaje con
       <strong>{{ reservaSeleccionada.conductorNombre }}</strong>?
     </p>
 
-    <!-- ESTRELLAS -->
-    <div class="estrellas-valoracion">
+    <div class="estrellas-valoracion" role="group" aria-label="Puntuación del 1 al 5">
 
       <button
         type="button"
         *ngFor="let estrella of [1, 2, 3, 4, 5]"
         [class.seleccionada]="estrella <= puntuacionSeleccionada"
-        [attr.aria-label]="'Dar ' + estrella + ' estrellas'"
+        [attr.aria-label]="estrella + ' estrellas'"
         [attr.aria-pressed]="estrella === puntuacionSeleccionada"
+        [disabled]="enviandoValoracion"
         (click)="seleccionarPuntuacion(estrella)">
         ★
       </button>
 
     </div>
 
-    <p class="ayuda-estrellas">
-      <span *ngIf="puntuacionSeleccionada === 0">
-        Selecciona de 1 a 5 estrellas.
-      </span>
-      <span *ngIf="puntuacionSeleccionada === 1">Muy mejorable</span>
-      <span *ngIf="puntuacionSeleccionada === 2">Podría mejorar</span>
-      <span *ngIf="puntuacionSeleccionada === 3">Bien</span>
-      <span *ngIf="puntuacionSeleccionada === 4">¡Muy bien!</span>
-      <span *ngIf="puntuacionSeleccionada === 5">¡Excelente!</span>
+    <p class="texto-puntuacion">
+      {{ getTextoPuntuacion() }}
     </p>
 
-    <!-- ETIQUETAS -->
     <div class="etiquetas-valoracion">
-      <h3>¿Qué destacarías?</h3>
+      <span class="etiquetas-titulo">¿Qué destacarías?</span>
 
-      <div class="etiquetas-opciones">
-
+      <div class="etiquetas-lista">
         <button
           type="button"
           *ngFor="let etiqueta of etiquetasDisponibles"
-          [class.activa]="etiquetasSeleccionadas.includes(etiqueta)"
+          [class.seleccionada]="etiquetasSeleccionadas.includes(etiqueta)"
           [attr.aria-pressed]="etiquetasSeleccionadas.includes(etiqueta)"
+          [disabled]="enviandoValoracion"
           (click)="toggleEtiqueta(etiqueta)">
           {{ etiqueta }}
         </button>
-
       </div>
     </div>
 
-    <!-- COMENTARIO -->
-    <div class="comentario-valoracion">
-      <label for="comentarioValoracion">
-        Cuéntanos algo más (opcional)
-      </label>
+    <label class="comentario-label" for="comentario-valoracion">
+      Cuéntanos algo más (opcional)
+    </label>
 
-      <textarea
-        id="comentarioValoracion"
-        maxlength="500"
-        rows="4"
-        placeholder="Comparte tu experiencia..."
-        [ngModel]="comentarioValoracion"
-        (ngModelChange)="comentarioValoracion = $event">
-      </textarea>
+    <textarea
+      id="comentario-valoracion"
+      [(ngModel)]="comentarioValoracion"
+      maxlength="500"
+      rows="4"
+      placeholder="Comparte cómo ha sido tu experiencia..."
+      [disabled]="enviandoValoracion">
+    </textarea>
 
-      <span class="contador-caracteres">
-        {{ comentarioValoracion.length }}/500
-      </span>
-    </div>
+    <span class="contador-caracteres">
+      {{ comentarioValoracion.length }}/500
+    </span>
 
-    <div *ngIf="errorValoracion" class="error-valoracion">
+    <p class="mensaje-error" *ngIf="errorValoracion">
       {{ errorValoracion }}
+    </p>
+
+    <div class="modal-acciones">
+      <button
+        type="button"
+        class="boton-secundario"
+        [disabled]="enviandoValoracion"
+        (click)="cerrarModalValoracion()">
+        Ahora no
+      </button>
+
+      <button
+        type="button"
+        class="boton-principal"
+        [disabled]="enviandoValoracion || puntuacionSeleccionada === 0"
+        (click)="enviarValoracion()">
+        {{ enviandoValoracion ? 'Enviando...' : 'Enviar valoración' }}
+      </button>
     </div>
-
-    <button
-      type="button"
-      class="btn-enviar-valoracion"
-      [disabled]="enviandoValoracion || puntuacionSeleccionada === 0"
-      (click)="enviarValoracion()">
-
-      {{ enviandoValoracion ? 'Enviando...' : 'Enviar valoración' }}
-
-    </button>
 
   </section>
-
 </div>

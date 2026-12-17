@@ -1,37 +1,46 @@
-import { Injectable } from "@angular/core";
-import { environment } from "../../environments/environment.development";
-import { HttpClient, HttpContext, HttpHeaders } from "@angular/common/http";
-import { ServiceAuth } from "./service.auth";
-import { Router } from "@angular/router";
-import { firstValueFrom } from "rxjs";
-import { Usuario } from "../models/usuario";
-import { SKIP_TOKEN } from "../utils/token.context";
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { Usuario } from '../models/usuario';
+import { LoginResponse } from '../models/loginResponse';
+import { ServiceAuth } from './service.auth';
+import { SKIP_TOKEN } from '../utils/token.context';
 
 @Injectable()
 export class ServiceLogin {
-    urlAlumnos = environment.apiAlumnos
-    url = environment.apiPropia
-    constructor(
-        private _http: HttpClient,
-        private _authState: ServiceAuth,
-        private _router: Router
-    ){}
 
-    async logIn(usu: Usuario): Promise<any> {
-        let request = "api/auth/login   "
-        let json = JSON.stringify(usu)
-        let header = new HttpHeaders()
-            .set("content-type", "application/json")
-        let response = await firstValueFrom(
-            this._http.post<any>(this.url+request, json, {
-                headers: header,
-                context: new HttpContext().set(SKIP_TOKEN, true)
-            })
-        )
-        if(response && response.token) {
-            this._authState.logIn(response)
+  urlAlumnos = environment.apiAlumnos;
+  url = environment.apiPropia;
+
+  constructor(
+    private _http: HttpClient,
+    private _authState: ServiceAuth
+  ) {}
+
+  async logIn(usu: Usuario): Promise<LoginResponse> {
+    const request = 'api/auth/login';
+
+    const headers = new HttpHeaders().set(
+      'content-type',
+      'application/json'
+    );
+
+    const response = await firstValueFrom(
+      this._http.post<LoginResponse>(
+        this.url + request,
+        JSON.stringify(usu),
+        {
+          headers,
+          context: new HttpContext().set(SKIP_TOKEN, true)
         }
-        console.log(response.usuario.imagen)
-        return response
+      )
+    );
+
+    if (response?.token) {
+      this._authState.logIn(response);
     }
+
+    return response;
+  }
 }

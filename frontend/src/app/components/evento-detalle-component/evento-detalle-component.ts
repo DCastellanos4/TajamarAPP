@@ -1,10 +1,13 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EventoDetalle } from '../../models/evento-detalle';
 import { TrayectoResumen } from '../../models/trayecto';
 import { EventosService } from '../../services/eventos';
 import { TrayectosService } from '../../services/trayectos';
 import { ServiceAuth } from '../../services/service.auth';
+import { ToastService } from '../../services/service.toast';
 
 @Component({
   selector: 'app-evento-detalle-component',
@@ -17,6 +20,7 @@ export class EventoDetalleComponent implements OnInit {
   evento: EventoDetalle | null = null;
   cargando = true;
   error = '';
+  imagenError = false;
 
   procesandoAsistencia = false;
   errorAsistencia = '';
@@ -33,20 +37,28 @@ export class EventoDetalleComponent implements OnInit {
     private eventosService: EventosService,
     private trayectosService: TrayectosService,
     public auth: ServiceAuth,
-    private cdr: ChangeDetectorRef
+    private toast: ToastService,
+    private cdr: ChangeDetectorRef,
+    private destroyRef: DestroyRef
   ) {}
 
   ngOnInit(): void {
-    this.eventoId = Number(this.route.snapshot.paramMap.get('id'));
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const id = Number(params.get('id'));
 
-    if (!this.eventoId || isNaN(this.eventoId)) {
-      this.error = 'El identificador del evento no es válido.';
-      this.cargando = false;
-      this.cdr.markForCheck();
-      return;
-    }
+        if (!Number.isInteger(id) || id <= 0) {
+          this.evento = null;
+          this.error = 'El identificador del evento no es válido.';
+          this.cargando = false;
+          this.cdr.markForCheck();
+          return;
+        }
 
-    this.cargarEvento();
+        this.eventoId = id;
+        this.cargarEvento();
+      });
   }
 
   get puedeApuntarse(): boolean {
@@ -58,19 +70,32 @@ export class EventoDetalleComponent implements OnInit {
   }
 
   cargarEvento(): void {
+    this.cargando = true;
+    this.error = '';
+    this.imagenError = false;
+    this.errorAsistencia = '';
+    this.mensajeAsistencia = '';
+    this.cdr.markForCheck();
+
     this.eventosService.getEventoPorId(this.eventoId).subscribe({
       next: (datos) => {
         this.evento = datos;
         this.cargando = false;
-
         this.cargarTrayectos();
-
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Error al cargar el detalle del evento:', error);
+
+        this.evento = null;
         this.error = 'No se ha podido cargar la información del evento.';
         this.cargando = false;
+
+        this.toast.error(
+          this.error,
+          'Error al cargar el evento'
+        );
+
         this.cdr.markForCheck();
       }
     });
@@ -79,21 +104,38 @@ export class EventoDetalleComponent implements OnInit {
   cargarTrayectos(): void {
     this.cargandoTrayectos = true;
     this.errorTrayectos = '';
+    this.cdr.markForCheck();
 
     this.trayectosService.getTrayectosDeEvento(this.eventoId).subscribe({
       next: (datos) => {
-        this.trayectos = datos.elementos ?? [];
+        this.trayectos = Array.isArray(datos.elementos)
+          ? datos.elementos
+          : [];
+
         this.cargandoTrayectos = false;
         this.cdr.markForCheck();
       },
       error: (error) => {
         console.error('Error al cargar los coches del evento:', error);
+
         this.trayectos = [];
         this.cargandoTrayectos = false;
-        this.errorTrayectos = 'No se han podido cargar los coches disponibles.';
+        this.errorTrayectos =
+          'No se han podido cargar los coches disponibles.';
+
+        this.toast.error(
+          this.errorTrayectos,
+          'Error al cargar los trayectos'
+        );
+
         this.cdr.markForCheck();
       }
     });
+  }
+
+  marcarImagenError(): void {
+    this.imagenError = true;
+    this.cdr.markForCheck();
   }
 
   apuntarse(): void {
@@ -118,7 +160,14 @@ export class EventoDetalleComponent implements OnInit {
         }
 
         this.procesandoAsistencia = false;
-        this.mensajeAsistencia = '¡Te has apuntado al evento correctamente!';
+        this.mensajeAsistencia =
+          '¡Te has apuntado al evento correctamente!';
+
+        this.toast.success(
+          this.mensajeAsistencia,
+          'Asistencia confirmada'
+        );
+
         this.cdr.markForCheck();
       },
       error: (error) => {
@@ -126,13 +175,24 @@ export class EventoDetalleComponent implements OnInit {
 
         this.procesandoAsistencia = false;
 
-        if (error.status === 409) {
+        if (error instanceof HttpErrorResponse && error.status === 409) {
           this.errorAsistencia =
-            'No se ha podido completar la inscripción. El evento puede estar cerrado o ya estás apuntada.';
+            'El evento puede estar cerrado o ya estás inscrito.';
+
+          this.toast.warning(
+            this.errorAsistencia,
+            'No se pudo completar'
+          );
+
           this.cargarEvento();
         } else {
           this.errorAsistencia =
             'No se ha podido registrar tu asistencia. Inténtalo de nuevo.';
+
+          this.toast.error(
+            this.errorAsistencia,
+            'Error al apuntarse'
+          );
         }
 
         this.cdr.markForCheck();
@@ -165,7 +225,14 @@ export class EventoDetalleComponent implements OnInit {
         }
 
         this.procesandoAsistencia = false;
-        this.mensajeAsistencia = 'Has cancelado tu asistencia al evento.';
+        this.mensajeAsistencia =
+          'Has cancelado tu asistencia al evento.';
+
+        this.toast.info(
+          this.mensajeAsistencia,
+          'Asistencia cancelada'
+        );
+
         this.cdr.markForCheck();
       },
       error: (error) => {
@@ -174,6 +241,11 @@ export class EventoDetalleComponent implements OnInit {
         this.procesandoAsistencia = false;
         this.errorAsistencia =
           'No se ha podido cancelar tu asistencia. Inténtalo de nuevo.';
+
+        this.toast.error(
+          this.errorAsistencia,
+          'Error al cancelar'
+        );
 
         this.cdr.markForCheck();
       }

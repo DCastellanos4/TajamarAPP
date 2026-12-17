@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { ServiceAuth } from '../../services/service.auth';
 
 @Component({
   selector: 'app-home-component',
@@ -7,4 +8,5 @@ import { Component } from '@angular/core';
   templateUrl: './home-component.html',
 })
 export class HomeComponent {
+  public readonly auth = inject(ServiceAuth);
 }

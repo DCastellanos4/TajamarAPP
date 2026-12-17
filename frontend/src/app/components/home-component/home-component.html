@@ -3,6 +3,7 @@
   <!-- HERO PRINCIPAL -->
   <section class="hero">
     <div class="hero-content">
+
       <span class="hero-label">
         <span class="hero-dot"></span>
         MOVILIDAD COMPARTIDA · TAJAMAR
@@ -14,81 +15,152 @@
       </h1>
 
       <p class="hero-description">
-        Comparte trayecto con otros alumnos y encuentra una forma
-        más cómoda de llegar a Tajamar.
+        Comparte trayecto con otros alumnos, organiza desplazamientos
+        a eventos y encuentra una forma más cómoda y económica
+        de llegar a Tajamar.
       </p>
 
       <div class="hero-actions">
         <a routerLink="/trayectos" class="btn-primary">
-          <span>Buscar trayecto</span>
-          <span class="arrow">→</span>
+          <svg class="button-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+          Buscar trayecto
         </a>
 
-        <a routerLink="/crear-trayecto" class="btn-secondary">
-          + Publicar viaje
+        <a
+          [routerLink]="auth.logged() ? ['/trayectos/nuevo'] : ['/login']"
+          class="btn-secondary"
+        >
+          <svg class="button-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          Publicar viaje
         </a>
       </div>
 
       <div class="hero-note">
-        <span class="note-icon">✦</span>
-        Una comunidad que se mueve contigo.
+        <span class="note-decoration" aria-hidden="true">🏎️. ݁₊ ⊹ . ݁˖ .</span>
+        <span>Una comunidad que se mueve contigo.</span>
       </div>
     </div>
 
+    <!-- IMAGEN PRINCIPAL -->
     <div class="hero-visual">
       <div class="hero-image"></div>
+      <div class="visual-glow"></div>
 
       <div class="floating-card card-top">
-        <span class="floating-icon">🚗</span>
+        <span class="floating-icon purple" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 12l2-2a2 2 0 012.8 0l1.2 1.2"></path>
+            <path d="M16 12l-2 2a2 2 0 01-2.8 0L10 12.8"></path>
+            <path d="M7 9l-2 2a2 2 0 000 2.8l2 2"></path>
+            <path d="M17 9l2 2a2 2 0 010 2.8l-2 2"></path>
+            <path d="M9 8l1-1a2 2 0 012.8 0l1 1"></path>
+            <path d="M15 16l-1 1a2 2 0 01-2.8 0l-1-1"></path>
+          </svg>
+        </span>
         <div>
           <strong>Comparte el viaje</strong>
-          <small>El camino es mejor juntos</small>
+          <small>Gastos transparentes y Bizum</small>
         </div>
       </div>
 
       <div class="floating-card card-bottom">
-        <span class="floating-icon purple">✦</span>
+        <span class="floating-icon aqua" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="8" r="3"></circle>
+            <path d="M3 20v-1a6 6 0 0112 0v1"></path>
+            <path d="M16 5a3 3 0 010 6"></path>
+            <path d="M18 14a5 5 0 013 5v1"></path>
+          </svg>
+        </span>
         <div>
           <strong>Conecta con Tajamar</strong>
-          <small>Viajes, eventos y comunidad</small>
+          <small>Viajes, eventos y ayuda en ruta</small>
         </div>
       </div>
-
-      <div class="visual-glow"></div>
     </div>
   </section>
 
   <!-- ACCESOS PRINCIPALES -->
   <section class="features-section">
+
     <div class="section-heading">
-      <span class="section-label">DESCUBRE RUTATECH</span>
+      <span class="section-label">DESCUBRE T-LLEVO</span>
       <h2>Todo empieza con un <span>trayecto.</span></h2>
-      <p>Encuentra nuevas formas de conectar con la comunidad Tajamar.</p>
+      <p>
+        Encuentra nuevas formas de conectar y desplazarte
+        con la comunidad Tajamar.
+      </p>
     </div>
 
     <div class="features-grid">
 
       <a routerLink="/trayectos" class="feature-card">
-        <div class="feature-icon purple-icon">↗</div>
+        <div class="feature-icon purple-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+        </div>
         <span class="feature-tag">MUÉVETE</span>
         <h3>Encuentra tu trayecto</h3>
-        <p>Descubre viajes disponibles y comparte coche con otros alumnos.</p>
+        <p>
+          Descubre viajes disponibles por horario, turno o zona
+          y comparte coche con otros alumnos.
+        </p>
         <span class="feature-link">Explorar trayectos →</span>
       </a>
 
       <a routerLink="/eventos" class="feature-card">
-        <div class="feature-icon blue-icon">✦</div>
+        <div class="feature-icon blue-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+            <path d="M16 3v4M8 3v4M3 10h18"></path>
+            <path d="m9 15 2 2 4-4"></path>
+          </svg>
+        </div>
         <span class="feature-tag">PARTICIPA</span>
         <h3>Eventos Tajamar</h3>
-        <p>Descubre actividades de Tajamar y consulta sus detalles.</p>
+        <p>
+          Consulta actividades, apúntate y descubre qué compañeros
+          van en coche y tienen plazas libres.
+        </p>
         <span class="feature-link">Ver eventos →</span>
       </a>
 
       <a routerLink="/alertas-sos" class="feature-card sos-card">
-        <div class="feature-icon red-icon">!</div>
+        <div class="feature-icon red-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3 2.8 19h18.4L12 3z"></path>
+            <path d="M12 9v4M12 16h.01"></path>
+          </svg>
+        </div>
         <span class="feature-tag">COMUNIDAD</span>
         <h3>Ayuda S.O.S.</h3>
-        <p>Inicia sesión para consultar alertas de ayuda y colaborar con otros compañeros.</p>
+        <p>
+          Consulta solicitudes de rescate compatibles y ayuda
+          a otros compañeros cuando lo necesiten.
+        </p>
         <span class="feature-link">Descubrir alertas →</span>
       </a>
 
@@ -97,52 +169,112 @@
 
   <!-- CÓMO FUNCIONA -->
   <section class="how-section">
+
     <div class="how-intro">
       <span class="section-label">ASÍ DE FÁCIL</span>
-      <h2>Compartir el camino<br /><span>nunca fue tan sencillo.</span></h2>
-      <p>En unos pocos pasos puedes encontrar compañía para tus desplazamientos.</p>
+
+      <h2>
+        Compartir el camino
+        <span>nunca fue tan sencillo.</span>
+      </h2>
+
+      <p>
+        En unos pocos pasos puedes encontrar compañía
+        para tus desplazamientos.
+      </p>
     </div>
 
     <div class="steps-grid">
+
       <article class="step-card">
         <span class="step-number">01</span>
-        <div class="step-icon">⌕</div>
+        <div class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+        </div>
         <h3>Busca</h3>
-        <p>Encuentra un trayecto que encaje con tu horario y destino.</p>
+        <p>
+          Encuentra un trayecto o evento que encaje
+          con tu horario y punto de salida.
+        </p>
       </article>
 
       <article class="step-card">
         <span class="step-number">02</span>
-        <div class="step-icon">↗</div>
+        <div class="step-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+            <circle cx="12" cy="10" r="2.5"></circle>
+          </svg>
+        </div>
         <h3>Reserva</h3>
-        <p>Solicita una plaza en el trayecto que mejor encaje contigo.</p>
+        <p>
+          Solicita tu plaza en el vehículo y coordina
+          los detalles con el conductor.
+        </p>
       </article>
 
       <article class="step-card">
         <span class="step-number">03</span>
-        <div class="step-icon">✦</div>
+        <div class="step-icon" aria-hidden="true">☁︎</div>
         <h3>Disfruta</h3>
-        <p>Llega a Tajamar acompañado y haz que cada trayecto cuente.</p>
+        <p>
+          Llega a Tajamar acompañado, ahorra en el viaje
+          y suma puntos en el ranking.
+        </p>
       </article>
+
     </div>
   </section>
 
   <!-- CTA FINAL -->
   <section class="final-cta">
+
     <div>
-      <span class="section-label">TU PRÓXIMO VIAJE EMPIEZA AQUÍ</span>
+      <span class="section-label">
+        TU PRÓXIMO VIAJE EMPIEZA AQUÍ
+      </span>
+
       <h2>¿Compartimos camino?</h2>
-      <p>Publica tu trayecto y ayuda a construir una comunidad más conectada.</p>
+
+      <p>
+        Publica tu trayecto y ayuda a construir
+        una comunidad más conectada.
+      </p>
     </div>
 
-    <a routerLink="/crear-trayecto" class="btn-primary">
-      Publicar mi trayecto <span class="arrow">→</span>
+    <a
+      [routerLink]="auth.logged() ? ['/trayectos/nuevo'] : ['/login']"
+      class="btn-primary"
+    >
+      <svg class="button-icon" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      Publicar mi trayecto
     </a>
+
   </section>
 
+  <!-- PIE DE PÁGINA -->
   <footer class="home-footer">
-    <span>RutaTech <span class="footer-dot">●</span> Tajamar</span>
-    <span>Movilidad compartida, comunidad conectada.</span>
+    <img
+      class="tajamar-logo-footer"
+      src="https://www.funciva.org/wp-content/uploads/2021/07/logo-tajamar-sin-fondo.png"
+      alt="Tajamar"
+    />
+
+    <span class="footer-slogan">
+      Movilidad compartida, comunidad conectada.
+    </span>
   </footer>
 
 </main>

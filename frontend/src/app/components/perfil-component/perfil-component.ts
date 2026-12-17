@@ -1,11 +1,19 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+
 import { ServiceAuth } from '../../services/service.auth';
 import { ServicePerfil } from '../../services/perfil';
 import { ValoracionesService } from '../../services/valoraciones';
 import { RankingService } from '../../services/ranking';
+
 import { UsuarioSesion } from '../../models/usuarioSession';
 import { PerfilApp, PerfilMeResponse } from '../../models/perfil';
 import { ResumenResenasConductor } from '../../models/resumen-resenas';
+
 import {
   MedallaDto,
   MEDALLA_DESCRIPCIONES
@@ -93,6 +101,10 @@ export class PerfilComponent implements OnInit {
     this.cargandoPerfil = true;
     this.errorPerfil = '';
 
+    // Recuperamos primero los datos de la sesión.
+    // Así el usuario aparece aunque todavía no tenga perfil.
+    this.usuario = this.authService.currentUser();
+
     try {
       const respuesta: PerfilMeResponse =
         await this.perfilService.getMiPerfil();
@@ -118,9 +130,31 @@ export class PerfilComponent implements OnInit {
       }
 
     } catch (error) {
-      console.error('Error al cargar el perfil:', error);
-      this.errorPerfil =
-        'No se ha podido cargar tu perfil. Inténtalo de nuevo.';
+
+      // Un 404 significa que el usuario todavía no tiene
+      // un perfil ampliado guardado.
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 404
+      ) {
+        this.perfilApp = null;
+        this.perfilCompletado = false;
+        this.perfilEdicion = this.crearPerfilVacio();
+
+        this.authService.perfilCompletado.set(false);
+
+        this.errorPerfil = '';
+        this.editandoPerfil = false;
+        this.resumenResenas = null;
+        this.medallas = [];
+
+      } else {
+        console.error('Error al cargar el perfil:', error);
+
+        this.errorPerfil =
+          'No se ha podido cargar tu perfil. Inténtalo de nuevo.';
+      }
+
     } finally {
       this.cargandoPerfil = false;
       this.cdr.detectChanges();
@@ -205,7 +239,7 @@ export class PerfilComponent implements OnInit {
   getMedallaDescripcion(codigo: string): string {
     return (
       MEDALLA_DESCRIPCIONES[codigo] ??
-      'Completa este reto como conductor en RutaTech para desbloquearla.'
+      'Completa este reto como conductor en T-Llevo para desbloquearla.'
     );
   }
 
@@ -332,7 +366,7 @@ export class PerfilComponent implements OnInit {
       this.perfilEdicion = { ...perfilGuardado };
       this.perfilCompletado = true;
 
-      this.authService.perfilCompletado.set(true);
+      this.authService.setPerfilCompletado(true);
 
       this.editandoPerfil = false;
       this.mensajePerfil = '¡Tu perfil se ha guardado correctamente!';

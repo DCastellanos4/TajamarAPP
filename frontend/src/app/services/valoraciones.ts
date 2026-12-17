@@ -2,8 +2,11 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
-import { CrearValoracion, Resena } from '../models/valoracion';
-import { ResumenResenasConductor } from '../models/resumen-resenas';
+import {
+  CrearValoracion,
+  Resena,
+  ResumenResenasConductor
+} from '../models/valoracion';
 
 @Injectable({
   providedIn: 'root'
@@ -21,9 +24,11 @@ export class ValoracionesService {
     );
   }
 
-  getResenasConductor(id: number): Observable<ResumenResenasConductor> {
+  getResenasConductor(
+    conductorUsuarioId: number
+  ): Observable<ResumenResenasConductor> {
     return this.http.get<ResumenResenasConductor>(
-      `${this.apiUrl}api/conductores/${id}/resenas`
+      `${this.apiUrl}api/conductores/${conductorUsuarioId}/resenas`
     );
   }
 }

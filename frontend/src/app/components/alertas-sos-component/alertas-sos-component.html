@@ -4,76 +4,151 @@
     <span class="etiqueta">AYUDA ENTRE COMPAÑEROS</span>
     <h1>Alertas S.O.S.</h1>
     <p>
-      Consulta las solicitudes de ayuda compatibles con tus trayectos
-      y echa una mano a otros alumnos.
+      Hay compañeros que necesitan ayuda para llegar a su destino.
+      Consulta las solicitudes compatibles con tus trayectos.
     </p>
   </header>
 
-  <div *ngIf="cargando" class="estado">
-    Cargando alertas S.O.S...
+  <div class="estado-actualizacion" *ngIf="actualizando">
+    Actualizando solicitudes...
   </div>
 
-  <div *ngIf="error" class="mensaje error">
-    {{ error }}
+  <div class="mensaje error" *ngIf="error" role="alert">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"></circle>
+      <path d="M12 7v6"></path>
+      <path d="M12 16h.01"></path>
+    </svg>
+    <span>{{ error }}</span>
   </div>
 
-  <div *ngIf="mensaje" class="mensaje exito">
-    {{ mensaje }}
+  <div class="mensaje exito" *ngIf="mensaje" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m5 12 4 4L19 6"></path>
+    </svg>
+    <span>{{ mensaje }}</span>
   </div>
 
-  <div *ngIf="!cargando && !error && alertas.length === 0"
-       class="estado vacio">
-    <div class="vacio-icono">♡</div>
+  <div *ngIf="cargando" class="estado carga">
+    <span class="indicador-carga"></span>
+    <p>Buscando solicitudes de ayuda...</p>
+  </div>
+
+  <div
+    *ngIf="!cargando && !error && alertas.length === 0"
+    class="estado vacio">
+
+    <svg class="vacio-icono" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="19"></circle>
+      <path d="M15 24h18"></path>
+      <path d="m24 15 9 9-9 9"></path>
+    </svg>
+
     <h2>No hay alertas disponibles</h2>
+
     <p>
       Ahora mismo no hay solicitudes compatibles con tus trayectos.
-      ¡Vuelve a consultar más tarde!
+      ¡Gracias por estar dispuesto a ayudar!
     </p>
   </div>
 
-  <div *ngIf="!cargando && alertas.length > 0"
-       class="alertas-grid">
+  <div
+    *ngIf="!cargando && alertas.length > 0"
+    class="alertas-grid">
 
-    <article *ngFor="let alerta of alertas" class="alerta-card">
+    <article
+      *ngFor="let alerta of alertas"
+      class="alerta-card">
 
       <div class="alerta-cabecera">
+
         <div class="alerta-etiqueta">
           <span class="sos-badge">S.O.S.</span>
           <span>Solicitud de ayuda</span>
         </div>
+
         <span class="estado-activa">
           <span class="punto-activo"></span>
           Activa
         </span>
+
       </div>
 
       <div class="alerta-contenido">
+
         <span class="campo-label">ZONA DE RECOGIDA</span>
+
         <h2>{{ alerta.zona }}</h2>
 
         <div class="hora-limite">
-          <span class="hora-icono">◷</span>
+
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+
           <div>
             <span class="campo-label">HORA LÍMITE</span>
             <strong>
               {{ alerta.horaLimite | date:'dd/MM/yyyy, HH:mm' }}
             </strong>
           </div>
+
         </div>
+
       </div>
 
       <div class="trayectos-compatibles">
+
         <h3>Trayectos compatibles</h3>
 
-        <div *ngFor="let trayecto of alerta.trayectos"
-             class="trayecto-item">
+        <div
+          *ngFor="let trayecto of alerta.trayectos"
+          class="trayecto-item">
 
           <div class="trayecto-info">
-            <span class="trayecto-icono">↗</span>
-            <div>
-              <strong>Trayecto #{{ trayecto.id }}</strong>
-              <span>Con plazas disponibles</span>
+
+            <svg class="trayecto-icono" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 16V9l2-5h14l2 5v7"></path>
+              <path d="M3 10h18"></path>
+              <path d="M5 16h14"></path>
+              <circle cx="7" cy="17" r="2"></circle>
+              <circle cx="17" cy="17" r="2"></circle>
+            </svg>
+
+            <div class="trayecto-datos">
+
+              <ng-container *ngIf="obtenerTrayecto(trayecto.id) as viaje">
+
+                <strong>
+                  {{ viaje.origen }} → {{ viaje.destino }}
+                </strong>
+
+                <span>
+                  Salida:
+                  {{ viaje.fechaHoraSalida | date:'dd/MM/yyyy, HH:mm' }}
+                </span>
+
+                <span *ngIf="viaje.coche">
+                  Vehículo: {{ viaje.coche }}
+                </span>
+
+                <span>
+                  {{ viaje.plazasDisponibles }} de
+                  {{ viaje.plazasTotales }} plazas disponibles
+                </span>
+
+              </ng-container>
+
+              <ng-container *ngIf="!obtenerTrayecto(trayecto.id)">
+
+                <strong>Trayecto #{{ trayecto.id }}</strong>
+                <span>Con plazas compatibles disponibles</span>
+
+              </ng-container>
+
             </div>
+
           </div>
 
           <button
@@ -82,13 +157,19 @@
             (click)="rescatarAlerta(alerta.id, trayecto.id)"
             [disabled]="rescateEnCurso !== null">
 
-            {{ rescateEnCurso === alerta.id + '-' + trayecto.id
-                ? 'Rescatando...'
-                : 'Rescatar alerta' }}
+            <ng-container
+              *ngIf="rescateEnCurso === alerta.id + '-' + trayecto.id; else textoRescatar">
+              Rescatando...
+            </ng-container>
+
+            <ng-template #textoRescatar>
+              ¡Yo le llevo!
+            </ng-template>
 
           </button>
 
         </div>
+
       </div>
 
     </article>
@@ -99,8 +180,18 @@
     *ngIf="!cargando"
     type="button"
     class="btn-actualizar"
-    (click)="cargarAlertas()">
-    ↻ Actualizar alertas
+    (click)="cargarAlertas()"
+    [disabled]="actualizando">
+
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 7v5h-5"></path>
+      <path d="M4 17v-5h5"></path>
+      <path d="M5.5 9a7 7 0 0 1 12-2L20 12"></path>
+      <path d="M18.5 15a7 7 0 0 1-12 2L4 12"></path>
+    </svg>
+
+    {{ actualizando ? 'Actualizando...' : 'Actualizar alertas' }}
+
   </button>
 
 </section>

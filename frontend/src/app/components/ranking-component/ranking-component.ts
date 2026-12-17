@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-
 import { RankingItemDto, RankingTipo } from '../../models/ranking';
 import { ServiceAuth } from '../../services/service.auth';
 import { RankingService } from '../../services/ranking';

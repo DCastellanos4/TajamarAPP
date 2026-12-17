@@ -1,0 +1,76 @@
+<div class="toast-container" aria-live="polite" aria-atomic="false">
+
+  @for (toast of toasts(); track toast.id) {
+    <article
+      class="toast-card"
+      [class.toast-success]="toast.variant === 'success'"
+      [class.toast-error]="toast.variant === 'error'"
+      [class.toast-warning]="toast.variant === 'warning'"
+      [class.toast-info]="toast.variant === 'info'"
+      [class.toast-clickable]="!!toast.route"
+      [class.toast-closing]="toast.closing"
+      (mouseenter)="pausar(toast.id)"
+      (mouseleave)="reanudar(toast.id)"
+      (click)="onToastClick(toast)"
+    >
+      <div class="toast-content">
+
+        <div class="toast-indicator" aria-hidden="true"></div>
+
+        <div class="toast-text">
+          @if (toast.title) {
+            <div class="toast-heading">
+              <strong>{{ toast.title }}</strong>
+
+              @if (toast.badge) {
+                <span class="toast-badge">{{ toast.badge }}</span>
+              }
+            </div>
+          }
+
+          <p>{{ toast.message }}</p>
+
+          @if (toast.actionLabel) {
+            <span class="toast-action">{{ toast.actionLabel }}</span>
+          }
+        </div>
+
+        <div class="toast-controls">
+          @if (toast.live) {
+            <span class="toast-live" aria-label="Notificación en directo">
+              EN DIRECTO
+            </span>
+          }
+
+          <button
+            type="button"
+            class="toast-close"
+            aria-label="Cerrar notificación"
+            (click)="cerrar(toast.id, $event)"
+          >
+            ×
+          </button>
+        </div>
+
+      </div>
+
+      <div class="toast-footer">
+        <button
+          type="button"
+          class="toast-sound"
+          (click)="toggleSonido($event)"
+          [attr.aria-label]="soundEnabled() ? 'Silenciar notificaciones' : 'Activar sonido'"
+        >
+          {{ soundEnabled() ? 'Sonido activado' : 'Sonido desactivado' }}
+        </button>
+      </div>
+
+      <div
+        class="toast-progress"
+        [style.animation-duration]="toast.duration + 'ms'"
+        [class.toast-progress-paused]="toast.closing"
+      ></div>
+    </article>
+  }
+
+</div>
