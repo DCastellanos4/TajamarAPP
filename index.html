@@ -280,7 +280,7 @@
         <div class="metric"><strong>2 equipos</strong><span>Backend (.NET 10) &amp; Frontend (Angular 22)</span></div>
         <div class="metric"><strong>29+ endpoints</strong><span>Controllers + Minimal APIs + Hub SignalR</span></div>
         <div class="metric"><strong>34 tareas</strong><span>19 Backend (David/Mario) · 15 Frontend (Mónica/Harry)</span></div>
-        <div class="metric"><strong>Docker + Tunnel</strong><span>SQL Server 2022 + API en contenedor</span></div>
+        <div class="metric"><strong>Full Docker + Tunnel</strong><span>SQL + API .NET + Nginx Frontend</span></div>
       </div>
 
       <div class="grid-2">
@@ -291,7 +291,7 @@
           </div>
           <ul>
             <li><strong>Stack:</strong> .NET 10 Web API, EF Core 10, <code>Microsoft.Data.SqlClient</code>, SignalR y SQL Server 2022.</li>
-            <li><strong>Responsabilidades:</strong> Auth JWT + hash legacy Tajamar, CRUD trayectos/eventos, motor transaccional de reservas/cola FIFO, SignalR, valoraciones, calculadora de coste, S.O.S., ranking/medallas y Docker.</li>
+            <li><strong>Responsabilidades:</strong> Auth JWT + hash legacy Tajamar, CRUD trayectos/eventos, motor transaccional de reservas/cola FIFO, SignalR (<code>Europe/Madrid</code> en S.O.S.), valoraciones, calculadora de coste, S.O.S., ranking/medallas y Docker.</li>
           </ul>
         </div>
 
@@ -301,8 +301,8 @@
             <span class="badge fe">Mónica &amp; Harry</span>
           </div>
           <ul>
-            <li><strong>Stack:</strong> Angular 22 (<code>NgModule</code> + <code>Signals</code>), Tailwind CSS v4, <code>@microsoft/signalr</code>, Web Audio API y Vitest.</li>
-            <li><strong>Responsabilidades:</strong> Sistema editorial <em>T-Llevo</em>, login/onboarding, catálogo y detalle de eventos, buscador con URL sync, publicar/editar viajes, <em>Mi Actividad</em>, toasts en vivo, podio/medallas, Bizum y S.O.S.</li>
+            <li><strong>Stack:</strong> Angular 22 (<code>NgModule</code> + <code>Signals</code>), Tailwind CSS v4, <code>@microsoft/signalr</code>, Web Audio API, Nginx y Vitest.</li>
+            <li><strong>Responsabilidades:</strong> Sistema editorial <em>T-Llevo</em> con logos Tajamar, login/onboarding, eventos y control por rol en Publicar, buscador con URL sync, <em>Mi Actividad</em> con botón <em>Finalizar trayecto</em>, toasts en vivo, podio/medallas, Bizum y S.O.S.</li>
           </ul>
         </div>
       </div>
@@ -316,7 +316,7 @@
       </div>
       <h2>Separación por capas y flujo de peticiones</h2>
       <p class="lead">
-        El cliente Angular habla con la API .NET 10 (y con el Hub WebSocket de SignalR) a través del túnel HTTPS de Cloudflare en VPS o directamente en local.
+        El túnel HTTPS de Cloudflare entra al contenedor Nginx (SPA Angular), que actúa como proxy inverso hacia la API .NET 10 y el Hub WebSocket de SignalR sin problemas de CORS.
       </p>
 
       <div class="diagram-box">
@@ -334,12 +334,12 @@
           <polygon points="265,100 275,105 265,110" fill="#525763"/>
           <text x="223" y="95" font-family="ui-monospace,monospace" font-size="10" fill="#525763">HTTPS/WS</text>
 
-          <!-- Tunnel -->
+          <!-- Tunnel + Nginx -->
           <rect x="275" y="48" width="165" height="114" rx="8" fill="#F0EFEA" stroke="#C9C6BC" stroke-width="1.5"/>
-          <text x="291" y="74" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#525763">EDGE / VPS</text>
-          <text x="291" y="98" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#111215">Cloudflare Tunnel</text>
-          <text x="291" y="120" font-family="ui-monospace,monospace" font-size="11" fill="#525763">→ http://api:8080</text>
-          <text x="291" y="140" font-family="Inter,sans-serif" font-size="11" fill="#525763">Sin puertos abiertos</text>
+          <text x="291" y="74" font-family="ui-monospace,monospace" font-size="11" font-weight="700" fill="#525763">EDGE · VPS DOCKER</text>
+          <text x="291" y="98" font-family="Inter,sans-serif" font-size="14" font-weight="700" fill="#111215">Tunnel + Nginx</text>
+          <text x="291" y="120" font-family="ui-monospace,monospace" font-size="11" fill="#525763">/api /hubs → api:8080</text>
+          <text x="291" y="140" font-family="Inter,sans-serif" font-size="11" fill="#525763">Entrada única sin CORS</text>
 
           <!-- Arrow 2 -->
           <line x1="440" y1="105" x2="490" y2="105" stroke="#525763" stroke-width="1.5"/>
@@ -420,8 +420,8 @@
             </tr>
             <tr data-team="be">
               <td><span class="badge be">Backend</span></td>
-              <td><strong>Normalización UTC + cierre manual / 24h</strong></td>
-              <td><span>Unifica las fechas <code>Europe/Madrid</code> de trayectos con <code>HoraLimiteUtc</code> de S.O.S. El conductor finaliza el viaje con botón (<code>/finalizar</code>) y el worker cierra rezagados tras 1 día.</span></td>
+              <td><strong>Normalización UTC + <code>Europe/Madrid</code> + cierre manual</strong></td>
+              <td><span>Unifica fechas de trayectos con <code>HoraLimiteUtc</code> y formatea las alertas S.O.S. en horario <code>Europe/Madrid</code>. El conductor finaliza el viaje con botón (<code>/finalizar</code>) y el worker cierra rezagados tras 1 día.</span></td>
             </tr>
             <tr data-team="be">
               <td><span class="badge be">Backend</span></td>
@@ -430,8 +430,8 @@
             </tr>
             <tr data-team="be">
               <td><span class="badge be">Backend</span></td>
-              <td><strong>Docker Compose + Cloudflare Tunnel</strong></td>
-              <td><span>Al agotarse la cuota gratuita mensual de Azure SQL, SQL Server 2022 + API + <code>db-init</code> garantizan una demo 100% reproducible en local y VPS.</span></td>
+              <td><strong>Docker Compose completo + Cloudflare Tunnel</strong></td>
+              <td><span>Stack completo en contenedor (<code>sql</code> / <code>azure-sql-edge</code> en ARM64 + <code>api</code> + <code>frontend</code> Nginx con proxy <code>/api</code> y <code>/hubs</code>) 100% reproducible en local y VPS.</span></td>
             </tr>
             <tr data-team="fe">
               <td><span class="badge fe">Frontend</span></td>
@@ -450,8 +450,8 @@
             </tr>
             <tr data-team="fe">
               <td><span class="badge fe">Frontend</span></td>
-              <td><strong><code>inscrito</code> desacoplado en detalle de evento</strong></td>
-              <td><span><code>GET /api/eventos/{id}</code> lee el token si existe sin obligar a estar logueado ni ensuciar la respuesta de <code>/api/auth/login</code>.</span></td>
+              <td><strong><code>inscrito</code> desacoplado + roles en Publicar</strong></td>
+              <td><span><code>GET /api/eventos/{id}</code> lee el token si existe. Además, solo administradores crean eventos y al pulsar <em>Publicar</em> los estudiantes van directo a crear trayecto.</span></td>
             </tr>
           </tbody>
         </table>
@@ -492,16 +492,16 @@
         <div class="t-row">
           <div class="t-num">PASO 01</div>
           <div class="t-body">
-            <h4>Arranque Docker &amp; Seed</h4>
-            <p><code>docker compose up -d</code>, login como <code>david.castellanos@tajamar365.com</code> y <code>POST /api/demo/seed</code> para poblar 12 trayectos.</p>
+            <h4>Arranque Docker Full-Stack &amp; Seed</h4>
+            <p><code>docker compose up -d</code> levanta SQL + API + Frontend Nginx tras Cloudflare Tunnel. Login como <code>david.castellanos@tajamar365.com</code> y <code>POST /api/demo/seed</code> (12 trayectos).</p>
           </div>
           <div class="t-owner"><span class="badge be">Backend</span></div>
         </div>
         <div class="t-row">
           <div class="t-num">PASO 02</div>
           <div class="t-body">
-            <h4>Login, Eventos y Publicar Trayecto</h4>
-            <p>Mónica crea/se inscribe a un evento (<code>inscrito: true</code>). Harry busca trayectos con filtros y publica un viaje vinculado.</p>
+            <h4>Login, Eventos (Admin) y Publicar Trayecto</h4>
+            <p>Un admin crea evento y los alumnos se inscriben (<code>inscrito: true</code>). Un estudiante pulsa <em>Publicar</em> y va directo a crear un viaje vinculado.</p>
           </div>
           <div class="t-owner"><span class="badge fe">Frontend</span></div>
         </div>
@@ -556,22 +556,22 @@
       { code: 'BE-M08', team: 'be', owner: 'Mario', sprint: 'S2', state: 'En main', title: 'Alertas S.O.S. + SignalR', desc: 'Matching estricto por zona/horario y aviso solo a conductores compatibles.' },
       { code: 'BE-M09', team: 'be', owner: 'Mario', sprint: 'S2', state: 'En main', title: 'Ranking y Medallas', desc: 'Podio público con avatar/desempate y /medallas/me con progreso.' },
 
-      { code: 'FE-M01', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Setup Angular + AuthInterceptor', desc: 'Estructura funcional, guard e interceptor JWT.' },
-      { code: 'FE-M02', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Login + Onboarding', desc: 'Login Tajamar y redirección automática al perfil inicial.' },
-      { code: 'FE-M03', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Catálogo y Detalle Eventos', desc: 'Grid responsive, filtros y vista /eventos/:id.' },
-      { code: 'FE-M04', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Asistencia y Coches', desc: 'Botón apuntarme/cancelar usando inscrito y coches vinculados.' },
-      { code: 'FE-M05', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'Rama monica', title: 'Panel Mi Actividad', desc: 'Pestañas de reservas, eventos y viajes publicados.' },
-      { code: 'FE-M06', team: 'fe', owner: 'Mónica', sprint: 'S2', state: 'En progreso', title: 'Botón S.O.S. y Rescate', desc: 'Modal rápido de emergencia y banner de rescate compatible.' },
-      { code: 'FE-M07', team: 'fe', owner: 'Mónica', sprint: 'S2', state: 'En progreso', title: 'Modal Valoración y Opiniones', desc: 'Estrellas interactivas, chips de tags y reputación en perfil.' },
+      { code: 'FE-M01', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'En main', title: 'Setup Angular + AuthInterceptor', desc: 'Estructura funcional, guard e interceptor JWT.' },
+      { code: 'FE-M02', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'En main', title: 'Login + Onboarding', desc: 'Login Tajamar y redirección automática al perfil inicial.' },
+      { code: 'FE-M03', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'En main', title: 'Catálogo y Detalle Eventos', desc: 'Grid responsive, filtros, control admin y vista /eventos/:id.' },
+      { code: 'FE-M04', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'En main', title: 'Asistencia y Coches', desc: 'Botón apuntarme/cancelar usando inscrito y coches vinculados.' },
+      { code: 'FE-M05', team: 'fe', owner: 'Mónica', sprint: 'S1', state: 'En main', title: 'Mi Actividad + Finalizar', desc: 'Pestañas reservas/eventos/viajes, botón Finalizar trayecto y contador por valorar.' },
+      { code: 'FE-M06', team: 'fe', owner: 'Mónica', sprint: 'S2', state: 'En main', title: 'Botón S.O.S. y Rescate', desc: 'Modal rápido de emergencia y banner de rescate compatible.' },
+      { code: 'FE-M07', team: 'fe', owner: 'Mónica', sprint: 'S2', state: 'En main', title: 'Modal Valoración y Opiniones', desc: 'Estrellas interactivas, chips de tags y reputación en perfil.' },
 
-      { code: 'FE-H01', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Design System T-Llevo', desc: 'Navbar, BadgePlazas, ConfirmModal y estilos Tailwind v4.' },
-      { code: 'FE-H02', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Buscador de Trayectos', desc: 'Filtros en URL, paginación y actualización reactiva.' },
-      { code: 'FE-H03', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Publicar / Editar Trayecto', desc: 'Selector de eventos, turnos, días y validación conductor.' },
-      { code: 'FE-H04', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Detalle y Reserva de Plaza', desc: 'Vista /trayectos/:id, privacidad Bizum y flujo de reserva.' },
-      { code: 'FE-H05', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'Rama Harry', title: 'Cola FIFO en UI', desc: 'Modal de lista de espera ante 409, turno y baja voluntaria.' },
-      { code: 'FE-H06', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'Rama Harry', title: 'SignalR + Toasts + Audio', desc: 'ServiceSignalR, ToastService propio y sonido Web Audio API.' },
-      { code: 'FE-H07', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'Rama Harry', title: 'Podio y Vitrina Medallas', desc: 'Ranking /ranking con avatares y barras de progreso en perfil.' },
-      { code: 'FE-H08', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'Rama Harry', title: 'Desglose Coste y Bizum', desc: 'Aportación gasolina, copia en 1 clic y modal rápido.' }
+      { code: 'FE-H01', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'En main', title: 'Design System T-Llevo + Logos', desc: 'Navbar, logos oficiales Tajamar, BadgePlazas, ConfirmModal y Tailwind v4.' },
+      { code: 'FE-H02', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'En main', title: 'Buscador de Trayectos', desc: 'Filtros en URL, paginación y actualización reactiva.' },
+      { code: 'FE-H03', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'En main', title: 'Publicar / Editar + Roles', desc: 'Selector de eventos, turnos, días y flujo directo para estudiantes.' },
+      { code: 'FE-H04', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'En main', title: 'Detalle y Reserva de Plaza', desc: 'Vista /trayectos/:id, privacidad Bizum, Finalizar y flujo de reserva.' },
+      { code: 'FE-H05', team: 'fe', owner: 'Harry', sprint: 'S1', state: 'En main', title: 'Cola FIFO en UI', desc: 'Modal de lista de espera ante 409, turno y baja voluntaria.' },
+      { code: 'FE-H06', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'En main', title: 'SignalR + Toasts + Audio', desc: 'ServiceSignalR, ToastService propio y sonido Web Audio API.' },
+      { code: 'FE-H07', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'En main', title: 'Podio y Vitrina Medallas', desc: 'Ranking /ranking con avatares y barras de progreso en perfil.' },
+      { code: 'FE-H08', team: 'fe', owner: 'Harry', sprint: 'S2', state: 'En main', title: 'Desglose Coste y Bizum', desc: 'Aportación gasolina, copia en 1 clic y modal rápido.' }
     ];
 
     const slides = [...document.querySelectorAll('.slide')];
