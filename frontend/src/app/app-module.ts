@@ -23,9 +23,20 @@ import { AlertasSosComponent } from './components/alertas-sos-component/alertas-
 import { RankingComponent } from './components/ranking-component/ranking-component';
 import { ToastContainerComponent } from './components/toast-container-component/toast-container-component';
 
+import { ConfirmModalComponent } from './components/confirm-modal-component/confirm-modal-component';
+import { CosteBizumComponent } from './components/coste-bizum-component/coste-bizum-component';
+import { EventoSelectorComponent } from './components/evento-selector-component/evento-selector-component';
+import { PublicarComponent } from './components/publicar-component/publicar-component';
+import { TrayectoDetalleComponent } from './components/trayecto-detalle-component/trayecto-detalle-component';
+
 @NgModule({
   declarations: [
     App,
+    ConfirmModalComponent,
+    CosteBizumComponent,
+    EventoSelectorComponent,
+    PublicarComponent,
+    TrayectoDetalleComponent,
     LoginComponent,
     HomeComponent,
     MenuComponent,

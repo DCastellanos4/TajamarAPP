@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../environments/environment.development';
+import { environment } from '../../environments/environment';
 import {
   ResultadoPaginado,
   TrayectoResumen,
@@ -104,8 +104,8 @@ export class TrayectosService {
   }
 
   // Publicar un trayecto con todos los campos del contrato API.
-  crearTrayecto(datos: CrearTrayectoDto): Observable<unknown> {
-    return this.http.post<unknown>(this.apiUrl, datos);
+  crearTrayecto(datos: CrearTrayectoDto): Observable<TrayectoDetalleDto> {
+    return this.http.post<TrayectoDetalleDto>(this.apiUrl, datos);
   }
 
   // Editar un trayecto publicado.

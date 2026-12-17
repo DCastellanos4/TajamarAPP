@@ -52,22 +52,10 @@ export class PerfilComponent implements OnInit {
   public cargandoMedallas = false;
   public errorMedallas = '';
 
-  private readonly catalogoMedallas: Omit<
-    MedallaDto,
-    'conseguida' | 'progreso' | 'objetivo' | 'otorgadaUtc'
-  >[] = [
-    {
-      codigo: 'SALVADOR_EXAMENES',
-      nombre: 'Salvador de Exámenes'
-    },
-    {
-      codigo: 'PUNTUALIDAD_SUIZA',
-      nombre: 'Puntualidad Suiza'
-    },
-    {
-      codigo: 'COCHE_ESCOBA',
-      nombre: 'Coche Escoba'
-    }
+  private readonly catalogoMedallas = [
+    { codigo: 'SALVADOR_EXAMENES', nombre: 'Salvador de Exámenes', objetivo: 1 },
+    { codigo: 'PUNTUALIDAD_SUIZA', nombre: 'Puntualidad Suiza', objetivo: 3 },
+    { codigo: 'COCHE_ESCOBA', nombre: 'Coche Escoba', objetivo: 1 }
   ];
 
   public readonly estrellas = [5, 4, 3, 2, 1];
@@ -113,7 +101,7 @@ export class PerfilComponent implements OnInit {
       this.perfilApp = respuesta.perfilApp;
       this.perfilCompletado = respuesta.perfilCompletado;
 
-      this.authService.perfilCompletado.set(
+      this.authService.setPerfilCompletado(
         respuesta.perfilCompletado
       );
 
@@ -141,7 +129,7 @@ export class PerfilComponent implements OnInit {
         this.perfilCompletado = false;
         this.perfilEdicion = this.crearPerfilVacio();
 
-        this.authService.perfilCompletado.set(false);
+        this.authService.setPerfilCompletado(false);
 
         this.errorPerfil = '';
         this.editandoPerfil = false;
@@ -192,34 +180,18 @@ export class PerfilComponent implements OnInit {
     try {
       const respuesta = await this.rankingService.getMisMedallas();
 
-      // El backend solo devuelve las medallas conseguidas.
-      // Creamos un mapa para identificarlas por su código.
-      const medallasObtenidas = Array.isArray(respuesta)
-        ? respuesta
-        : [];
-
-      const obtenidasPorCodigo = new Map(
-        medallasObtenidas.map(medalla => [
-          medalla.codigo,
-          medalla
-        ])
-      );
-
-      // Completamos el catálogo con las medallas pendientes.
-      this.medallas = this.catalogoMedallas.map(medallaCatalogo => {
-        const obtenida = obtenidasPorCodigo.get(
-          medallaCatalogo.codigo
-        );
-
+      const porCodigo = new Map(respuesta.map(medalla => [medalla.codigo, medalla]));
+      this.medallas = this.catalogoMedallas.map(base => {
+        const medalla = porCodigo.get(base.codigo);
+        const conseguida = medalla?.conseguida ?? Boolean(medalla?.otorgadaUtc);
         return {
-          ...medallaCatalogo,
-          conseguida: !!obtenida,
-          progreso: obtenida ? 1 : 0,
-          objetivo: 1,
-          otorgadaUtc: obtenida?.otorgadaUtc ?? null
+          ...base,
+          ...medalla,
+          conseguida,
+          progreso: medalla?.progreso ?? (conseguida ? base.objetivo : 0),
+          otorgadaUtc: medalla?.otorgadaUtc ?? null
         };
       });
-
     } catch (error) {
       console.error('Error al cargar las medallas:', error);
       this.errorMedallas =

@@ -222,6 +222,7 @@
         <article
           *ngFor="let trayecto of trayectos"
           class="coche-card">
+          <a class="volver" [routerLink]="['/trayectos', trayecto.id]">Ver trayecto</a>
 
           <div class="conductor-info">
 

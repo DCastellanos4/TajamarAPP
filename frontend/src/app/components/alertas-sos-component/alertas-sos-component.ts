@@ -142,8 +142,11 @@ export class AlertasSosComponent implements OnInit, OnDestroy {
 
         this.rescateEnCurso = null;
 
-        this.error = err.error?.mensaje
-          || 'No se ha podido completar el rescate. Actualiza las alertas e inténtalo de nuevo.';
+        if (err.status === 409) {
+          this.cargarAlertas(false);
+        }
+        this.error = err.error?.mensaje ?? err.error?.title
+          ?? 'No se ha podido completar el rescate. Actualiza las alertas e inténtalo de nuevo.';
 
         this.cdr.detectChanges();
       }

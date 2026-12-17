@@ -3,7 +3,7 @@ export type TipoNotificacion =
   | 'PROMOCION_COLA'
   | 'TRAYECTO_CANCELADO'
   | 'PLAZAS_ACTUALIZADAS'
-  | 'NUEVA_ALERTA_SOS';
+  | 'ALERTA_SOS';
 
 export interface NotificacionDatos {
   trayectoId?: number;

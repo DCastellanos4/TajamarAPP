@@ -1,7 +1,7 @@
 <section class="crear-evento-page">
   <div class="crear-evento-container">
 
-    <header class="pagina-header">
+    <header *ngIf="!embedded" class="pagina-header">
       <a routerLink="/eventos" class="volver-link">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="m15 18-6-6 6-6M9 12h12" />
@@ -58,7 +58,7 @@
 
           @if (inicio?.touched && inicio?.invalid) {
             <p class="error-text">
-              Selecciona la fecha y hora del evento.
+              Selecciona una fecha y hora futuras.
             </p>
           }
         </div>

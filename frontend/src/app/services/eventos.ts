@@ -1,9 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { SKIP_TOKEN } from '../utils/token.context';
+import { map, Observable } from 'rxjs';
 import { Evento, CrearEventoDto } from '../models/evento';
 import { EventoDetalle } from '../models/evento-detalle';
-import { environment } from '../../environments/environment.development';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -16,7 +17,16 @@ export class EventosService {
 
   // Obtener todos los eventos.
   getEventos(): Observable<Evento[]> {
-    return this.http.get<Evento[]>(this.apiUrl);
+    return this.http.get<Evento[]>(this.apiUrl, {
+      context: new HttpContext().set(SKIP_TOKEN, true)
+    });
+  }
+
+  getEventosDisponibles(): Observable<Evento[]> {
+    return this.getEventos().pipe(map(eventos => eventos
+      .filter(evento => evento.activo && Date.parse(evento.inicio) >= Date.now())
+      .sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))
+    ));
   }
 
   // Obtener el detalle de un evento.

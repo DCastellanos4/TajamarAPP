@@ -7,11 +7,10 @@
       <p>Descubre eventos, conecta con otros alumnos y comparte el viaje.</p>
     </div>
 
-    <button
-      *ngIf="puedeCrearEventos"
+    <button      
       type="button"
       class="boton-crear-evento"
-      routerLink="/crear-evento">
+      routerLink="/publicar" [queryParams]="{ tipo: 'evento' }">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 5v14M5 12h14"/>
       </svg>
@@ -81,10 +80,9 @@
       <p>Cuando se publiquen nuevos eventos, aparecerán aquí.</p>
 
       <button
-        *ngIf="puedeCrearEventos"
         type="button"
         class="boton-crear-evento"
-        routerLink="/crear-evento">
+        routerLink="/publicar" [queryParams]="{ tipo: 'evento' }">
         Crear primer evento
       </button>
     </div>

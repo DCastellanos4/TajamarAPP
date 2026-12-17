@@ -211,6 +211,7 @@
         </div>
 
         <div class="card-acciones">
+          <a class="boton-secundario" [routerLink]="['/trayectos', reserva.trayectoId]">Ver trayecto</a>
 
           <button
             type="button"
@@ -388,6 +389,8 @@
         </div>
 
         <div class="card-acciones">
+          <a class="boton-secundario" [routerLink]="['/trayectos', viaje.id]">Ver trayecto</a>
+          <a *ngIf="esViajeActivo(viaje)" class="boton-secundario" [routerLink]="['/trayectos', viaje.id, 'editar']">Editar</a>
           <button
             type="button"
             class="boton-secundario"
@@ -506,47 +509,9 @@
 <!-- MODAL DE CONFIRMACIÓN DE ACCIONES          -->
 <!-- ========================================== -->
 
-<div
-  class="modal-overlay"
-  *ngIf="modalAccionAbierto"
-  (click)="cerrarModalAccion()">
-
-  <section
-    class="modal-contenido"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="titulo-modal-accion"
-    (click)="$event.stopPropagation()">
-
-    <span class="modal-icono modal-icono-alerta">!</span>
-
-    <h2 id="titulo-modal-accion">{{ tituloModalAccion }}</h2>
-
-    <p>{{ mensajeModalAccion }}</p>
-
-    <p class="mensaje-error" *ngIf="errorAccion">
-      {{ errorAccion }}
-    </p>
-
-    <div class="modal-acciones">
-      <button
-        type="button"
-        class="boton-secundario"
-        [disabled]="procesandoAccion"
-        (click)="cerrarModalAccion()">
-        Volver
-      </button>
-
-      <button
-        type="button"
-        class="boton-peligro"
-        [disabled]="procesandoAccion"
-        (click)="confirmarAccion()">
-        {{ procesandoAccion ? 'Procesando...' : 'Sí, continuar' }}
-      </button>
-    </div>
-  </section>
-</div>
+<app-confirm-modal-component [open]="modalAccionAbierto" [title]="tituloModalAccion"
+  [description]="mensajeModalAccion" confirmText="Sí, continuar" [isLoading]="procesandoAccion"
+  [errorMessage]="errorAccion" (cancelled)="cerrarModalAccion()" (confirmed)="confirmarAccion()" />
 
 <!-- ========================================== -->
 <!-- MODAL DE VALORACIÓN                        -->
