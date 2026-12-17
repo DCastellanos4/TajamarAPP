@@ -1,13 +1,19 @@
-# Valoraciones, Opiniones y Reputación de Conductores
+# FE-M07: Valoraciones, Opiniones y Reputación de Conductores
 
-## 1. Descripción general
-El módulo de Valoraciones y Opiniones permite que los pasajeros compartan su experiencia después de completar un trayecto y que los conductores consulten la reputación obtenida.
+## 1. Identificación de la tarea
+**Tarea:** FE-M07 – Modal Interactivo de Valoración y Pestaña de Opiniones en Perfil.  
+**Responsable frontend:** Mónica.  
+**Estado:** Done.  
+**Módulo:** Valoraciones, opiniones y reputación de conductores.  
+**Tecnologías:** Angular, TypeScript, RxJS y HttpClient.
 
-La funcionalidad contempla tres partes principales:
+La funcionalidad permite que los pasajeros compartan su experiencia después de completar un trayecto y que los conductores consulten la reputación obtenida.
+
+La implementación comprende tres partes principales:
 
 - **Valorar un trayecto:** los pasajeros pueden puntuar de 1 a 5 estrellas un viaje completado en el que hayan tenido una reserva confirmada.
 - **Consultar opiniones:** los conductores disponen de una pestaña en su perfil donde pueden consultar su puntuación media, el desglose de estrellas y las reseñas recibidas.
-- **Mostrar la reputación:** los resultados de búsqueda de trayectos incorporan una insignia visual de valoración cuando existen reseñas disponibles para el conductor.
+- **Mostrar la reputación:** los resultados de búsqueda de trayectos incorporan una insignia visual y los datos de valoración del conductor cuando existen reseñas disponibles.
 
 ## 2. Valoración de trayectos desde Mi Actividad
 La funcionalidad está integrada en `MiActividadComponent`, dentro del apartado de reservas del usuario.
@@ -54,7 +60,7 @@ El pasajero puede escribir un comentario opcional de hasta 500 caracteres.
 - **Enviar valoración:** valida los datos y realiza la petición al servicio.
 - **Cerrar:** permite abandonar el modal sin enviar la valoración.
 
-Mientras se envía la petición, se controla el estado de carga y se evita realizar envíos simultáneos.
+Mientras se envía la petición, se controla el estado de carga y se evitan envíos simultáneos.
 
 Si la operación termina correctamente:
 
@@ -63,6 +69,18 @@ Si la operación termina correctamente:
 3. Se cierra el modal.
 
 Si se produce un error, se muestra un mensaje informativo. También se contempla el caso de que el backend rechace una valoración por incumplir sus requisitos o por existir una valoración anterior.
+
+### Integración con Mi Actividad
+La integración posterior incorpora mejoras en la gestión de la pantalla:
+
+- Sincronización de la pestaña activa con los parámetros de navegación `?tab=reservas` y `?tab=viajes`.
+- Actualización de la interfaz después de las respuestas de los servicios.
+- Gestión de suscripciones y actualización de los datos de reservas y trayectos.
+- Comprobación de valoraciones existentes para evitar ofrecer nuevamente la acción de valorar.
+- Acceso al detalle del trayecto desde las reservas y los viajes publicados.
+- Uso de un componente compartido de confirmación para las acciones de la pantalla.
+
+Estas mejoras se documentan como evolución compartida de la integración frontend, sin atribuir todos sus cambios a la implementación inicial de FE-M07.
 
 ## 3. Pestaña Opiniones del perfil
 La funcionalidad está implementada en `PerfilComponent`, dentro de la pantalla de perfil del usuario.
@@ -125,18 +143,39 @@ La interfaz contempla:
 ## 4. Insignia de reputación en la búsqueda de trayectos
 Los resultados de búsqueda incorporan una presentación visual de la reputación del conductor.
 
-La interfaz utiliza los datos de puntuación media y número total de reseñas asociados al trayecto:
+La interfaz utiliza los datos asociados al trayecto:
 
 - `conductorPuntuacionMedia`
 - `conductorTotalResenas`
 
-Cuando existen reseñas, se muestra la insignia dorada de valoración junto a la información del conductor.
+Cuando existen reseñas (`conductorTotalResenas > 0`), se muestra una insignia dorada de valoración junto al avatar del conductor.
 
-**Dependencia del backend:** la presentación visual está preparada en el frontend, pero para mostrar la reputación real el endpoint de consulta de trayectos debe proporcionar correctamente los datos agregados de valoraciones del conductor.
+También se presenta su puntuación media sobre 5 y el número total de reseñas.
 
-Durante las pruebas de integración se observó que el endpoint de trayectos todavía devolvía puntuación media nula y total de reseñas igual a cero, aunque el endpoint específico de reseñas sí devolvía valoraciones existentes.
+Cuando el conductor todavía no tiene valoraciones, se muestra el mensaje:
 
-Por tanto, queda pendiente coordinar con el equipo de backend la incorporación de estos datos al DTO de los trayectos.
+**Conductor sin valoraciones todavía.**
+
+### Integración con backend
+La integración de estos datos ya está implementada en el backend.
+
+En `TrayectoService` se consulta la información de valoraciones del conductor mediante `ObtenerRatingConductorAsync`.
+
+El cálculo obtiene:
+
+- Número total de valoraciones.
+- Puntuación media, redondeada a un decimal.
+
+Los resultados se incorporan a los DTO de trayectos:
+
+- `TrayectoResumenDto`.
+- `TrayectoDetalleDto`.
+
+Los campos `ConductorPuntuacionMedia` y `ConductorTotalResenas` permiten que el frontend reciba los datos agregados y los presente en los resultados de búsqueda y en los detalles correspondientes.
+
+Por tanto, la insignia y la puntuación ya cuentan con integración de datos reales; no se trata únicamente de una preparación visual pendiente.
+
+**Responsabilidad backend:** esta parte depende del módulo BE-D09, desarrollado por David y Mario.
 
 ## 5. Servicio y comunicación con la API
 La comunicación con el backend está centralizada en `ValoracionesService`, que utiliza `HttpClient`.
@@ -146,6 +185,7 @@ La URL base se obtiene de:
 `environment.apiPropia`
 
 ### Endpoints utilizados
+
 | Operación | Método HTTP | Endpoint |
 |---|---|---|
 | Crear una valoración | POST | `/api/valoraciones` |
@@ -182,7 +222,6 @@ La respuesta incluye:
 La consulta de reseñas no requiere autenticación según la implementación actual del backend.
 
 ## 6. Modelos de datos
-
 ### CrearValoracion
 Archivo: `models/valoracion.ts`
 
@@ -194,6 +233,7 @@ Archivo: `models/valoracion.ts`
 | `tags` | string o null | Etiquetas seleccionadas. |
 
 ### Resena
+
 Archivo: `models/valoracion.ts`
 
 | Propiedad | Tipo | Descripción |
@@ -225,7 +265,32 @@ Archivo: `models/resumen-resenas.ts`
 | `desgloseEstrellas` | objeto | Cantidad de reseñas para cada puntuación. |
 | `resenas` | `Resena[]` | Listado de opiniones recibidas. |
 
-## 7. Estructura de archivos
+## 7. Diseño visual y paleta de colores
+La interfaz de valoración utiliza la identidad visual oscura de T-Llevo, con superficies azul marino, acentos azulados y turquesa, texto claro y elementos dorados para las estrellas.
+
+Los siguientes colores se han comprobado en `mi-actividad-component.css`:
+
+| Uso | Color |
+|---|---|
+| Fondo principal y degradados | `#0E1728`, `#172236`, `#101A2B` |
+| Paneles y modales | `#252D45` |
+| Controles y superficies secundarias | `#1B263B`, `#34445F` |
+| Acento principal y foco | `#AECFD0` |
+| Información secundaria | `#A3C1E2` |
+| Botones principales | `#49658F` |
+| Bordes y estados hover | `#5D7CA8` |
+| Texto principal | `#E5EEF5` |
+| Texto secundario | `#D0DCE8`, `#B5C4D3` |
+| Estrellas de valoración | `#F2C45D` |
+| Fondo de valoración pendiente | `#594D35` |
+| Estado correcto | `#294A48` |
+| Estado de error o cancelación | `#594044` |
+| Texto de éxito | `#C6E4DD` |
+| Texto de error | `#F2D2D2`, `#FFB8B8` |
+
+Esta tabla recoge los colores utilizados en el CSS comprobado de Mi Actividad, donde se integra el modal de valoración. No implica que todos los componentes utilicen cada color de la misma manera.
+
+## 8. Estructura de archivos
 
 ```text
 frontend/src/app/
@@ -253,10 +318,10 @@ frontend/src/app/
     └── valoraciones.ts
 ```
 
-## 8. Pruebas realizadas
+## 9. Pruebas y comprobaciones
 Durante la comprobación de la funcionalidad se realizaron las siguientes pruebas:
 
-- Compilación del frontend mediante `npx ng build`, completada correctamente.
+- Compilación del frontend mediante `npx ng build`, completada correctamente en la comprobación registrada.
 - Apertura y cierre del modal de valoración sin enviar datos.
 - Selección y cambio de puntuación mediante estrellas.
 - Selección y deselección de etiquetas.
@@ -265,22 +330,67 @@ Durante la comprobación de la funcionalidad se realizaron las siguientes prueba
 - Comprobación de la presentación del modal en pantallas pequeñas mediante las herramientas responsive del navegador.
 - Consulta de reseñas mediante el endpoint del backend.
 - Comprobación de la presentación de la pestaña Opiniones y del desglose de puntuaciones.
+- Revisión de los campos de reputación en los DTO de trayectos.
+- Comprobación en el código de la consulta backend de la media y el total de valoraciones y su incorporación a los DTO.
 
-La integración de la insignia de reputación en los resultados de búsqueda queda condicionada a que el backend proporcione los datos agregados de valoración en el endpoint de trayectos.
+La revisión del código confirma la integración de los datos agregados de reputación. Esta comprobación de implementación no debe confundirse con una prueba automatizada completa de todos los escenarios de extremo a extremo.
 
-## 9. Consideraciones técnicas
+## 10. Consideraciones técnicas
 - Los componentes utilizan el sistema de módulos de Angular (`standalone: false`).
 - La comunicación HTTP se realiza mediante `HttpClient`.
 - `ValoracionesService` devuelve `Observable` para gestionar las respuestas asíncronas.
 - `MiActividadComponent` utiliza `ChangeDetectorRef` para actualizar la interfaz después de las respuestas del servicio.
-- `PerfilComponent` utiliza `ChangeDetectorRef` para actualizar los estados de carga, error y resultados.
+- Se emplea `takeUntilDestroyed` en las suscripciones correspondientes para facilitar su limpieza al destruir el componente.
+- La navegación entre las pestañas de Mi Actividad se sincroniza con los parámetros de consulta de la URL.
 - El modal de valoración utiliza el estado del componente para gestionar su apertura, cierre y envío.
 - La selección de etiquetas se almacena como un array y se transforma en una cadena separada por comas antes de enviar la petición.
 - El backend mantiene las validaciones de elegibilidad y duplicidad de las valoraciones.
-- La puntuación y el número de reseñas mostrados en la búsqueda dependen de los datos proporcionados por el backend.
+- La puntuación y el número de reseñas mostrados en la búsqueda proceden de los datos agregados proporcionados por el backend.
+
+## 11. Responsabilidades e integración compartida
+
+La tarea frontend FE-M07 corresponde a Mónica. La evolución posterior incluye aportaciones de otros miembros del equipo.
+
+### Desarrollo frontend
+**Mónica – FE-M07**
+
+- Implementación frontend de la valoración de trayectos.
+- Integración inicial del modal de valoración.
+- Integración de la pestaña Opiniones y la presentación de reputación.
+- Integración general posterior con el resto del frontend.
+
+Commits relacionados:
+
+- `e78ff0c`: implementar valoraciones y opiniones de conductores.
+- `82c8901`: Integración del frontend.
+
+**Harry – Integraciones y mejoras compartidas**
+
+- `6a5fe9d`: integración de valoraciones, SOS y diseño editorial en Mi Actividad.
+- `e01a3e5`: integración de valoraciones y reseñas.
+- `3cd64fd`: ajustes posteriores en Mi Actividad, Perfil y componentes de trayectos.
+
+Entre los cambios identificados en `3cd64fd` se encuentran la sincronización de pestañas mediante parámetros de URL, mejoras de actualización de la interfaz, gestión de suscripciones, comprobación de reseñas y reutilización del modal de confirmación.
+
+El mismo commit incluye otros cambios en Perfil relacionados con el catálogo de medallas. Estos pertenecen a la integración de ranking y no se atribuyen a FE-M07.
+
+### Desarrollo backend
+**David y Mario – BE-D09**
+
+- Persistencia de valoraciones.
+- Validación de las condiciones para valorar.
+- Consulta pública de reseñas.
+- Cálculo de la puntuación media y el total de reseñas.
+- Incorporación de los datos agregados a los DTO de trayectos.
+
+La implementación frontend y backend se complementan para ofrecer la funcionalidad completa de valoraciones y reputación.
 
 ---
 
+**Tarea frontend:** FE-M07  
 **Módulo:** Valoraciones, Opiniones y Reputación de Conductores  
+**Responsable frontend:** Mónica  
+**Integración frontend:** Mónica y Harry  
+**Dependencia backend:** BE-D09, David y Mario  
 **Tecnología:** Angular, TypeScript, RxJS y HttpClient  
-**Componentes principales:** `MiActividadComponent` y `PerfilComponent`
+**Marca de la aplicación:** T-Llevo
