@@ -126,6 +126,14 @@ export class TrayectosService {
     );
   }
 
+  // Finalizar manualmente un trayecto propio (solo conductor).
+  finalizarTrayecto(id: number): Observable<{ mensaje: string }> {
+    return this.http.post<{ mensaje: string }>(
+      `${this.apiUrl}/${id}/finalizar`,
+      {}
+    );
+  }
+
   // Obtener los trayectos publicados por el usuario autenticado.
   getMisViajes(): Observable<TrayectoResumen[]> {
     return this.http.get<TrayectoResumen[]>(

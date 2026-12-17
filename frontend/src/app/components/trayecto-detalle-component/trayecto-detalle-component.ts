@@ -23,6 +23,7 @@ import {
 
 type AccionModalDetalle =
   | 'ELIMINAR_TRAYECTO'
+  | 'FINALIZAR_TRAYECTO'
   | 'CANCELAR_RESERVA'
   | 'SALIR_COLA'
   | 'UNIRSE_COLA'
@@ -103,7 +104,8 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
       UNIRSE_COLA: ['Entrar en lista de espera', 'Si se libera una plaza, se asignará por orden de llegada.', 'Unirme'],
       CANCELAR_RESERVA: ['Cancelar reserva', 'Tu plaza volverá a estar disponible.', 'Cancelar reserva'],
       SALIR_COLA: ['Salir de la cola', 'Perderás tu posición en la lista de espera.', 'Salir de la cola'],
-      ELIMINAR_TRAYECTO: ['Cancelar trayecto', 'Se cancelará el viaje para los pasajeros.', 'Cancelar trayecto']
+      ELIMINAR_TRAYECTO: ['Cancelar trayecto', 'Se cancelará el viaje para los pasajeros.', 'Cancelar trayecto'],
+      FINALIZAR_TRAYECTO: ['Finalizar trayecto', 'El viaje pasará a Finalizado y los pasajeros podrán valorarte.', 'Finalizar trayecto']
     };
     const [title, description, confirmText] = config[accion ?? 'RESERVAR_PLAZA'];
     return { title, description, confirmText, highlightTitle, highlightSubtitle };
@@ -404,6 +406,17 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
         return;
       }
 
+      if (accion === 'FINALIZAR_TRAYECTO') {
+        await firstValueFrom(this._serviceTrayectos.finalizarTrayecto(t.id));
+        this.modalAccion.set(null);
+        this._toast.success(
+          'El trayecto ha sido marcado como finalizado.',
+          'Trayecto finalizado'
+        );
+        await this.refrescarEstado(t.id);
+        return;
+      }
+
       if (accion === 'CANCELAR_RESERVA' && reserva?.idReserva != null) {
         await firstValueFrom(this._serviceReservas.cancelarReserva(reserva.idReserva));
         this.modalAccion.set(null);
@@ -446,6 +459,7 @@ export class TrayectoDetalleComponent implements OnInit, OnDestroy {
 
       const fallbacks: Record<Exclude<AccionModalDetalle, null>, string> = {
         ELIMINAR_TRAYECTO: 'No se pudo eliminar el trayecto.',
+        FINALIZAR_TRAYECTO: 'No se pudo finalizar el trayecto.',
         CANCELAR_RESERVA: 'No se pudo cancelar tu reserva.',
         SALIR_COLA: 'No se pudo salir de la lista de espera.',
         UNIRSE_COLA: 'No se pudo entrar en la lista de espera.',
