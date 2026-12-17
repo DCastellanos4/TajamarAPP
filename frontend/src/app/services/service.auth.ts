@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { LoginResponse } from '../models/loginResponse';
 import { UsuarioSesion } from '../models/usuarioSession';
 
@@ -15,6 +15,11 @@ export class ServiceAuth {
   public token = signal<string | null>(null);
   public currentUser = signal<UsuarioSesion | null>(null);
   public perfilCompletado = signal<boolean>(false);
+
+  readonly puedeCrearEventos = computed(() => {
+    const rol = this.currentUser()?.rol;
+    return rol === 'GestorEventos' || rol === 'Administrador';
+  });
 
   constructor() {
     this.checkInitialState();

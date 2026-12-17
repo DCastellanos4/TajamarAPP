@@ -1,16 +1,16 @@
 <section class="crear-trayecto-container">
 
-  <button type="button" class="volver" (click)="volver()">
+  <button *ngIf="!embedded" type="button" class="volver" (click)="volver()">
     ← Volver
   </button>
 
   <div class="formulario-card">
 
-    <span class="etiqueta">RUTATECH · MOVILIDAD COMPARTIDA</span>
+    <span *ngIf="!embedded" class="etiqueta">RUTATECH · MOVILIDAD COMPARTIDA</span>
 
-    <h1>Publica tu viaje</h1>
+    <h1 *ngIf="!embedded">{{ edicionId === null ? 'Publica tu viaje' : 'Edita tu viaje' }}</h1>
 
-    <p class="introduccion">
+    <p *ngIf="!embedded && edicionId === null" class="introduccion">
       Comparte tu coche y ayuda a otros alumnos a llegar a su destino.
     </p>
 
@@ -23,7 +23,7 @@
       {{ errorPerfil }}
     </div>
 
-    <form #formulario="ngForm" (ngSubmit)="publicarTrayecto()">
+    <form *ngIf="edicionId === null || perfilValido" #formulario="ngForm" (ngSubmit)="publicarTrayecto()">
 
       <!-- Tipo de trayecto -->
       <div class="campo">
@@ -31,6 +31,7 @@
 
         <select
           id="tipoTrayecto"
+          [disabled]="edicionId !== null"
           name="tipoTrayecto"
           [(ngModel)]="tipoTrayecto"
           (ngModelChange)="cambiarTipoTrayecto($event)"
@@ -46,28 +47,18 @@
       </div>
 
       <!-- Asociación a evento -->
-      <div *ngIf="tipoTrayecto === 'Puntual'" class="campo">
-        <label for="eventoSeleccionado">Asociar a un evento (opcional)</label>
+      <div *ngIf="edicionId === null && tipoTrayecto === 'Puntual'" class="campo">
+        <span>Asociar a un evento (opcional)</span>
+        <app-evento-selector-component [eventos]="eventos" [selectedId]="eventoSeleccionado"
+          [loading]="cargandoEventos" [errorMessage]="errorEventos"
+          (selectedChange)="seleccionarEvento($event?.id ?? null)" (retry)="cargarEventos()" />
 
-        <select
-          id="eventoSeleccionado"
-          name="eventoSeleccionado"
-          [ngModel]="eventoSeleccionado"
-          (ngModelChange)="seleccionarEvento($event === null ? null : +$event)">
-
-          <option [ngValue]="null">Viaje general, sin evento</option>
-
-          <option
-            *ngFor="let evento of eventos"
-            [ngValue]="evento.id">
-            {{ evento.nombre }} — {{ evento.lugar }}
-          </option>
-
-        </select>
-
-        <p *ngIf="cargandoEventos" class="texto-ayuda">
-          Cargando eventos...
-        </p>
+        <button *ngIf="destinoSugerido" type="button" class="boton-auxiliar" (click)="aplicarDestinoEvento()">
+          Usar destino del evento · {{ destinoSugerido }}
+        </button>
+        <button *ngIf="fechaSugerida" type="button" class="boton-auxiliar" (click)="aplicarFechaEvento()">
+          Usar fecha del evento · {{ fechaSugerida | date:'dd/MM/yyyy HH:mm' }}
+        </button>
 
         <p *ngIf="eventoSeleccionado !== null" class="texto-ayuda">
           El viaje estará asociado al evento seleccionado.
@@ -297,7 +288,7 @@
           (tipoTrayecto === 'Recurrente' && diasSemanaSeleccionados.length === 0)
         ">
 
-        {{ publicando ? 'Publicando viaje...' : 'Publicar mi viaje' }}
+        {{ publicando ? 'Guardando…' : edicionId !== null ? 'Guardar cambios' : 'Publicar mi viaje' }}
 
       </button>
 

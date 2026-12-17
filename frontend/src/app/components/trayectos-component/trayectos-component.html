@@ -163,6 +163,8 @@
 
     <article
       class="trayecto-card"
+      [class.plazas-actualizadas]="actualizados.has(trayecto.id)"
+      [class.retirando]="retirando.has(trayecto.id)"
       *ngFor="let trayecto of trayectos"
     >
 
@@ -184,6 +186,7 @@
 
       </div>
 
+      <a class="enlace-detalle" [routerLink]="['/trayectos', trayecto.id]">Ver trayecto</a>
       <div class="ruta">
 
         <div class="ruta-punto">

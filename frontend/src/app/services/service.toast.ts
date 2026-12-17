@@ -183,7 +183,7 @@ export class ToastService {
     this.startTimer(id, duration);
 
     if (options?.sound === true && this.soundEnabled()) {
-      playNotificationChime();
+      playNotificationChime(variant);
     }
 
     return id;

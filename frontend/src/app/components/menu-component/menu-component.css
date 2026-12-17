@@ -868,3 +868,13 @@
     transition-duration: 0.01ms !important;
   }
 }
+.menu-movil-control, .menu-fondo { display: none; }
+.aviso-perfil { padding: .6rem 5%; background: #252d45; color: #e5eef5; text-align: center; }
+.aviso-perfil a { text-decoration: underline; font-weight: 700; }
+@media (max-width: 600px) {
+  .main-navbar { z-index: 2; }
+  .menu-movil-control { display: block; grid-column: 1; grid-row: 2; color: #aecfd0; text-align: left; }
+  .main-navigation { display: none; }
+  .main-navigation.abierto { display: flex; grid-row: 3; flex-wrap: wrap; }
+  .menu-fondo { display: block; position: fixed; inset: 0; z-index: 1; background: rgb(0 0 0 / 45%); }
+}

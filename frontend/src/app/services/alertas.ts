@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment.development';
-import { AlertaSos } from '../models/alertas/alerta-sos';
+import { AlertaSos, AlertaSosCreada } from '../models/alertas/alerta-sos';
 import { RescateSos } from '../models/alertas/rescate-sos';
 
 @Injectable({
@@ -23,8 +23,8 @@ export class AlertasService {
   crearAlerta(datos: {
     zona: string;
     horaLimite: string;
-  }): Observable<AlertaSos> {
-    return this.http.post<AlertaSos>(`${this.apiUrl}/sos`, datos);
+  }): Observable<AlertaSosCreada> {
+    return this.http.post<AlertaSosCreada>(`${this.apiUrl}/sos`, datos);
   }
 
   // Rescatar una alerta utilizando un trayecto compatible.

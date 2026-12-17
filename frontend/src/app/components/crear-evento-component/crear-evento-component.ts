@@ -1,5 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
+import { ChangeDetectorRef, Component, Input, inject } from '@angular/core';
+import { AbstractControl, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
 import { CrearEventoDto } from '../../models/evento';
@@ -12,9 +12,11 @@ import { ToastService } from '../../services/service.toast';
   templateUrl: './crear-evento-component.html',
   styleUrl: './crear-evento-component.css',
 })
-export class CrearEventoComponent implements OnInit {
+export class CrearEventoComponent {
+  @Input() embedded = false;
 
   private fb = inject(FormBuilder);
+  private cdr = inject(ChangeDetectorRef);
   private eventosService = inject(EventosService);
   private toast = inject(ToastService);
   private router = inject(Router);
@@ -31,7 +33,9 @@ export class CrearEventoComponent implements OnInit {
       Validators.minLength(5),
       Validators.maxLength(100)
     ]],
-    inicio: ['', Validators.required],
+    inicio: ['', [Validators.required, (control: AbstractControl) =>
+      !control.value || Date.parse(control.value) > Date.now() ? null : { fechaPasada: true }
+    ]],
     lugar: ['', [
       Validators.required,
       Validators.minLength(3),
@@ -44,12 +48,6 @@ export class CrearEventoComponent implements OnInit {
       Validators.maxLength(2000)
     ]]
   });
-
-  ngOnInit(): void {
-    this.eventoForm.get('inicio')?.addValidators(
-      Validators.required
-    );
-  }
 
   get nombre() {
     return this.eventoForm.get('nombre');
@@ -108,6 +106,8 @@ export class CrearEventoComponent implements OnInit {
   }
 
   enviarEvento(): void {
+    if (this.cargando) return;
+    this.inicio?.updateValueAndValidity();
     this.enviado = true;
 
     if (this.eventoForm.invalid) {
@@ -132,7 +132,10 @@ export class CrearEventoComponent implements OnInit {
 
     this.eventosService.crearEvento(datos)
       .pipe(
-        finalize(() => this.cargando = false)
+        finalize(() => {
+          this.cargando = false;
+          this.cdr.markForCheck();
+        })
       )
       .subscribe({
         next: (respuesta) => {

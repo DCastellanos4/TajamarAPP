@@ -4,6 +4,7 @@ import {
   OnDestroy,
   ChangeDetectorRef
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { TrayectosService } from '../../services/trayectos';
 import { ServiceSignalR } from '../../services/service.signalr';
@@ -35,13 +36,21 @@ export class TrayectosComponent implements OnInit, OnDestroy {
   public tipoTrayecto = '';
   public modalidad = '';
   public turno = '';
-  public eventoId = '';
+  public eventoId: number | null = null;
   public soloConPlazas = true;
 
   private readonly suscripciones = new Subscription();
   private readonly trayectosSuscritos = new Set<number>();
 
+  private consulta?: Subscription;
+  private readonly campos = ['origen', 'destino', 'fecha', 'tipoTrayecto', 'modalidad', 'turno'] as const;
+  readonly retirando = new Set<number>();
+  readonly actualizados = new Set<number>();
+  private readonly temporizadores = new Map<number, ReturnType<typeof setTimeout>>();
+
   constructor(
+    private route: ActivatedRoute,
+    private router: Router,
     private trayectosService: TrayectosService,
     private signalR: ServiceSignalR,
     private cdr: ChangeDetectorRef
@@ -49,10 +58,21 @@ export class TrayectosComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.escucharCambiosEnTiempoReal();
-    this.buscarTrayectos();
+    this.suscripciones.add(this.route.queryParamMap.subscribe(params => {
+      for (const campo of this.campos) {
+        this[campo] = params.get(campo) ?? '';
+      }
+      const eventoId = Number(params.get('eventoId'));
+      this.eventoId = Number.isSafeInteger(eventoId) && eventoId > 0 ? eventoId : null;
+      this.soloConPlazas = params.get('soloConPlazas') !== 'false';
+      const pagina = Number(params.get('pagina'));
+      this.cargarPagina(Number.isSafeInteger(pagina) && pagina > 0 ? pagina : 1);
+    }));
   }
 
   ngOnDestroy(): void {
+    this.consulta?.unsubscribe();
+    this.limpiarAnimaciones();
     this.suscripciones.unsubscribe();
 
     for (const id of this.trayectosSuscritos) {
@@ -78,18 +98,8 @@ export class TrayectosComponent implements OnInit, OnDestroy {
         trayecto.plazasDisponibles = evento.plazasDisponibles;
         trayecto.estado = evento.estadoTrayecto;
 
-        if (
-          this.soloConPlazas &&
-          (evento.plazasDisponibles <= 0 ||
-            evento.estadoTrayecto === 'Cancelado')
-        ) {
-          this.trayectos = this.trayectos.filter(
-            item => item.id !== evento.trayectoId
-          );
-
-          this.actualizarPaginacionLocal();
-          this.actualizarSuscripciones();
-        }
+        this.animarCambio(trayecto.id, evento.estadoTrayecto === 'Cancelado' ||
+          (this.soloConPlazas && evento.plazasDisponibles <= 0));
 
         this.cdr.detectChanges();
       })
@@ -110,18 +120,50 @@ export class TrayectosComponent implements OnInit, OnDestroy {
           return;
         }
 
-        this.trayectos = this.trayectos.filter(
-          item => item.id !== id
-        );
-
-        this.actualizarPaginacionLocal();
-        this.actualizarSuscripciones();
+        this.animarCambio(id, true);
         this.cdr.detectChanges();
       })
     );
   }
 
-  buscarTrayectos(pagina: number = 1): void {
+  private limpiarAnimaciones(): void {
+    this.temporizadores.forEach(timer => clearTimeout(timer));
+    this.temporizadores.clear();
+    this.retirando.clear();
+    this.actualizados.clear();
+  }
+
+  private animarCambio(id: number, retirar: boolean): void {
+    clearTimeout(this.temporizadores.get(id));
+    this.actualizados.add(id);
+    if (retirar) this.retirando.add(id);
+    else this.retirando.delete(id);
+    this.temporizadores.set(id, setTimeout(() => {
+      this.actualizados.delete(id);
+      this.temporizadores.delete(id);
+      if (this.retirando.delete(id)) {
+        this.trayectos = this.trayectos.filter(item => item.id !== id);
+        this.actualizarPaginacionLocal();
+        this.actualizarSuscripciones();
+      }
+      this.cdr.markForCheck();
+    }, retirar ? 250 : 900));
+  }
+
+  buscarTrayectos(pagina = 1): void {
+    const queryParams: Record<string, string | number | null> = {};
+    for (const campo of this.campos) queryParams[campo] = this[campo].trim() || null;
+    queryParams['eventoId'] = this.eventoId;
+    queryParams['soloConPlazas'] = this.soloConPlazas ? null : 'false';
+    queryParams['pagina'] = pagina > 1 ? pagina : null;
+    const url = this.router.createUrlTree([], { relativeTo: this.route, queryParams });
+    if (this.router.serializeUrl(url) === this.router.url) this.cargarPagina(pagina);
+    else void this.router.navigateByUrl(url);
+  }
+
+  private cargarPagina(pagina: number): void {
+    this.consulta?.unsubscribe();
+    this.limpiarAnimaciones();
 
     this.cargando = true;
     this.error = '';
@@ -170,15 +212,11 @@ export class TrayectosComponent implements OnInit, OnDestroy {
       filtros.turno = this.turno;
     }
 
-    if (this.eventoId.trim()) {
-      const idEvento = Number(this.eventoId);
-
-      if (Number.isInteger(idEvento) && idEvento > 0) {
-        filtros.eventoId = idEvento;
-      }
+    if (this.eventoId !== null && Number.isSafeInteger(this.eventoId) && this.eventoId > 0) {
+      filtros.eventoId = this.eventoId;
     }
 
-    this.trayectosService.buscarTrayectos(filtros).subscribe({
+    this.consulta = this.trayectosService.buscarTrayectos(filtros).subscribe({
 
       next: (resultado: ResultadoPaginado<TrayectoResumen>) => {
 
@@ -253,7 +291,7 @@ export class TrayectosComponent implements OnInit, OnDestroy {
     this.tipoTrayecto = '';
     this.modalidad = '';
     this.turno = '';
-    this.eventoId = '';
+    this.eventoId = null;
     this.soloConPlazas = true;
 
     this.buscarTrayectos();

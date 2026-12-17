@@ -1,0 +1,67 @@
+<main class="detalle">
+  <div class="contenido">
+    <a routerLink="/trayectos">← Volver a trayectos</a>
+    @if (isLoading()) { <p role="status">Cargando trayecto…</p> }
+    @else if (notFound()) { <h1>Trayecto no encontrado</h1> }
+    @else if (loadError()) { <p role="alert">{{ loadError() }}</p><button (click)="reintentar()">Reintentar</button> }
+    @else if (trayecto(); as t) {
+      <header>
+        <p>{{ t.tipoTrayecto }} · {{ t.estado }}</p>
+        <h1>{{ t.origen }} → {{ t.destino }}</h1>
+        <p>{{ formatFecha(t.fechaHoraSalida) }} · {{ getModalidadTexto(t.modalidad) }}
+          @if (t.turno) { · {{ getTurnoTexto(t.turno) }} }
+          @if (t.diasSemana) { · {{ getDiasBadges(t.diasSemana).join(', ') }} }
+        </p>
+        @if (t.eventoId) { <a [routerLink]="['/eventos', t.eventoId]">{{ t.eventoTitulo || 'Ver evento' }}</a> }
+      </header>
+
+      <section class="panel">
+        <h2 [class.pulso]="seatsJustUpdated()" aria-live="polite">{{ t.plazasDisponibles }} de {{ t.plazasTotales }} plazas libres</h2>
+        <p>{{ t.conductor.nombre }} {{ t.conductor.apellidos }}
+          @if (t.conductor.modeloCoche) { · {{ t.conductor.marcaCoche }} {{ t.conductor.modeloCoche }} {{ t.conductor.colorCoche }} }
+        </p>
+        @if (t.conductor.bio) { <p>{{ t.conductor.bio }}</p> }
+        <div class="acciones">
+          @if (esPropietario()) {
+            <a routerLink="/mi-actividad" [queryParams]="{tab:'viajes'}">Ver pasajeros</a>
+            @if (trayectoDisponibleParaReservas()) {
+              <a [routerLink]="['/trayectos', t.id, 'editar']">Editar trayecto</a>
+              <button (click)="abrirModal('ELIMINAR_TRAYECTO')">Cancelar trayecto</button>
+            }
+          } @else if (trayectoDisponibleParaReservas()) {
+            @if (!logged()) { <a routerLink="/login" [queryParams]="{ returnUrl: currentUrl() }">Iniciar sesión para reservar</a> }
+            @else if (errorReserva()) {
+              <span role="alert">{{ errorReserva() }}</span><button (click)="cargarEstadoReservaUsuario(t.id)">Comprobar reserva</button>
+            } @else if (estaConfirmado()) { <span>Reserva confirmada</span><button (click)="abrirModal('CANCELAR_RESERVA')">Cancelar reserva</button> }
+            @else if (estaEnCola()) { <span>Posición en cola · {{ miReservaActiva()?.posicionCola }}</span><button (click)="abrirModal('SALIR_COLA')">Salir de la cola</button> }
+            @else if (t.plazasDisponibles > 0) { <button (click)="abrirModal('RESERVAR_PLAZA')">Reservar plaza</button> }
+            @else { <button (click)="abrirModal('UNIRSE_COLA')">Entrar en lista de espera</button> }
+          }
+        </div>
+      </section>
+
+      <app-coste-bizum-component [estimacionCoste]="t.estimacionCoste" [estadoTrayecto]="t.estado"
+        [plazasTotales]="t.plazasTotales" [puedePagarBizum]="logged() && estaConfirmado() && !esPropietario()"
+        [conductorNombre]="t.conductor.nombre + ' ' + t.conductor.apellidos" [destino]="t.destino" [fechaHoraSalida]="t.fechaHoraSalida" />
+
+      <section class="panel">
+        <h2>Opiniones sobre el conductor</h2>
+        @if (isLoadingResenas()) { <p>Cargando opiniones…</p> }
+        @else if (resenasError()) { <p role="alert">{{ resenasError() }}</p><button (click)="cargarResenasConductor(t.conductor.idUsuario)">Reintentar</button> }
+        @else if (totalResenasConductor()) {
+          <p>★ {{ puntuacionMediaConductor() | number:'1.1-1' }} / 5 · {{ totalResenasConductor() }} opiniones</p>
+          @for (resena of resumenResenas()?.resenas; track resena.id) {
+            <article><strong>{{ resena.pasajeroNombre }} · {{ resena.puntuacion }} / 5</strong>
+              <p>{{ resena.comentario }}</p>@if (resena.tags) { <small>{{ parseTags(resena.tags).join(' · ') }}</small> }
+            </article>
+          }
+        } @else { <p>Este conductor todavía no tiene opiniones.</p> }
+      </section>
+    }
+  </div>
+  <app-confirm-modal-component [open]="modalAccion() !== null" [title]="modalConfig().title"
+    [description]="modalConfig().description" [highlightTitle]="modalConfig().highlightTitle"
+    [highlightSubtitle]="modalConfig().highlightSubtitle" [confirmText]="modalConfig().confirmText"
+    [variant]="modalAccion() === 'RESERVAR_PLAZA' || modalAccion() === 'UNIRSE_COLA' ? 'info' : 'danger'"
+    [isLoading]="isProcessingAction()" (confirmed)="confirmarModal()" (cancelled)="cerrarModal()" />
+</main>

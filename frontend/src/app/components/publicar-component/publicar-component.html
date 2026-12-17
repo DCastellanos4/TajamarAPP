@@ -1,0 +1,18 @@
+<main class="min-h-screen bg-[#0e1728] text-[#e5eef5]">
+  <header class="mx-auto max-w-4xl px-6 pt-10">
+    <h1 class="mb-5 text-3xl font-bold">Publicar</h1>
+    @if (puedeCrearEventos()) {
+      <div role="group" aria-label="Tipo de publicación" class="flex gap-3">
+        <button type="button" class="rounded-xl border px-5 py-2 aria-pressed:bg-[#35445e]"
+          [attr.aria-pressed]="tipoActivo() === 'trayecto'" (click)="seleccionarTipo('trayecto')">Trayecto</button>
+        <button type="button" class="rounded-xl border px-5 py-2 aria-pressed:bg-[#35445e]"
+          [attr.aria-pressed]="tipoActivo() === 'evento'" (click)="seleccionarTipo('evento')">Evento</button>
+      </div>
+    }
+  </header>
+  @if (tipoActivo() === 'evento' && puedeCrearEventos()) {
+    <app-crear-evento-component [embedded]="true" />
+  } @else {
+    <app-crear-trayectos-component [embedded]="true" />
+  }
+</main>

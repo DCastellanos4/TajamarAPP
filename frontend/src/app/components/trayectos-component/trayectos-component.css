@@ -577,3 +577,9 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+.enlace-detalle { color: #aecfd0; text-decoration: underline; font-weight: 600; }
+.trayecto-card.plazas-actualizadas { border-color: #8edbc7; }
+.trayecto-card.retirando { opacity: 0; transition: opacity 240ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .trayecto-card.retirando { transition: none; }
+}

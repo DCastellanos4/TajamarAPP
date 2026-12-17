@@ -11,7 +11,7 @@
       *ngIf="puedeCrearEventos"
       type="button"
       class="boton-crear-evento"
-      routerLink="/crear-evento">
+      routerLink="/publicar" [queryParams]="{ tipo: 'evento' }">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 5v14M5 12h14"/>
       </svg>
@@ -84,7 +84,7 @@
         *ngIf="puedeCrearEventos"
         type="button"
         class="boton-crear-evento"
-        routerLink="/crear-evento">
+        routerLink="/publicar" [queryParams]="{ tipo: 'evento' }">
         Crear primer evento
       </button>
     </div>

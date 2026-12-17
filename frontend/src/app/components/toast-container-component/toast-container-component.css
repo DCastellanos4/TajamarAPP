@@ -209,6 +209,7 @@
   background: #5b9be0;
 }
 
+.toast-card:hover .toast-progress,
 .toast-progress-paused {
   animation-play-state: paused;
 }

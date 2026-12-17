@@ -1,4 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, Input, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, catchError, forkJoin, from, of, switchMap } from 'rxjs';
+import { ServiceAuth } from '../../services/service.auth';
+import { extractApiErrorMessage, isoUtcToDateTimeLocalInput, parseDiasSemana, toLocalIsoSeconds } from '../../utils/trayecto.helpers';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EventosService } from '../../services/eventos';
 import { ServicePerfil } from '../../services/perfil';
@@ -20,6 +24,13 @@ import { Evento } from '../../models/evento';
 })
 export class CrearTrayectosComponent implements OnInit {
 
+  @Input() embedded = false;
+  edicionId: number | null = null;
+  private readonly auth = inject(ServiceAuth);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private peticionCoste?: Subscription;
+  errorEventos = '';
   eventoId: number | null = null;
   eventos: Evento[] = [];
   eventoSeleccionado: number | null = null;
@@ -56,9 +67,11 @@ export class CrearTrayectosComponent implements OnInit {
   estimacionCoste: EstimacionCosteDto | null = null;
   errorCoste = '';
 
-  private origenModificado = false;
   private destinoModificado = false;
   private fechaModificada = false;
+  private datosAntesDelEvento?: { destino: string; fecha: string };
+  destinoSugerido = '';
+  fechaSugerida = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -80,8 +93,56 @@ export class CrearTrayectosComponent implements OnInit {
       this.eventoSeleccionado = id;
     }
 
-    this.cargarPerfil();
-    this.cargarEventos();
+    this.route.paramMap.pipe(
+      switchMap(params => {
+        const rawId = params.get('id');
+        this.edicionId = rawId === null ? null : Number(rawId);
+        this.perfilCargado = false;
+        this.perfilValido = false;
+        this.errorPerfil = '';
+        if (this.edicionId !== null && (!Number.isInteger(this.edicionId) || this.edicionId < 1)) {
+          return of({ error: 'El identificador del trayecto no es válido.' } as const);
+        }
+        return forkJoin({
+          perfil: from(this.perfilService.getMiPerfil()),
+          viaje: this.edicionId === null ? of(null) : this.trayectosService.getTrayectoPorId(this.edicionId)
+        }).pipe(catchError(error => of({ error: extractApiErrorMessage(error, 'No se ha podido cargar el formulario.') } as const)));
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(resultado => {
+      this.perfilCargado = true;
+      if ('error' in resultado) {
+        this.errorPerfil = resultado.error;
+      } else {
+        const { perfil, viaje } = resultado;
+        this.esConductor = !!perfil.perfilApp?.esConductor;
+        this.plazasMaximas = Math.min(9, perfil.perfilApp?.plazasCoche ?? 0);
+        if (!this.esConductor || !perfil.perfilCompletado) {
+          this.errorPerfil = 'Completa tu perfil de conductor para publicar o editar viajes.';
+        } else if (viaje && viaje.conductor.idUsuario !== this.auth.currentUser()?.idUsuario) {
+          this.errorPerfil = 'Solo el conductor puede editar este trayecto.';
+        } else if (viaje && !['Activo', 'Completo'].includes(viaje.estado)) {
+          this.errorPerfil = 'Este trayecto ya no admite cambios.';
+        } else {
+          this.perfilValido = true;
+          if (viaje) {
+            this.origen = viaje.origen;
+            this.destino = viaje.destino;
+            this.fechaHoraSalida = isoUtcToDateTimeLocalInput(viaje.fechaHoraSalida);
+            this.plazasTotales = viaje.plazasTotales;
+            this.modalidad = viaje.modalidad;
+            this.tipoTrayecto = viaje.tipoTrayecto;
+            this.turno = viaje.turno ?? 'Manana';
+            this.diasSemanaSeleccionados = parseDiasSemana(viaje.diasSemana);
+            this.eventoId = viaje.eventoId;
+            this.estimacionCoste = viaje.estimacionCoste;
+          } else {
+            this.cargarEventos();
+          }
+        }
+      }
+      this.cdr.markForCheck();
+    });
   }
 
   private establecerFechaMinima(): void {
@@ -97,43 +158,13 @@ export class CrearTrayectosComponent implements OnInit {
     }
   }
 
-  private cargarPerfil(): void {
-    this.perfilService.getMiPerfil()
-      .then((respuesta) => {
-        const perfil = respuesta.perfilApp;
-
-        this.esConductor = perfil?.esConductor === true;
-        this.perfilValido = !!perfil && this.esConductor;
-
-        if (perfil?.plazasCoche && perfil.plazasCoche > 0) {
-          this.plazasMaximas = Math.min(9, perfil.plazasCoche);
-        } else {
-          this.plazasMaximas = 0;
-        }
-
-        this.plazasTotales = this.plazasMaximas > 0 ? 1 : 0;
-
-        if (!this.perfilValido) {
-          this.errorPerfil =
-            'Necesitas completar tu perfil y activar la opción de conductor para publicar viajes.';
-        }
-      })
-      .catch((error) => {
-        console.error('Error al consultar el perfil:', error);
-        this.errorPerfil =
-          'No se ha podido comprobar tu perfil. Vuelve a intentarlo.';
-      })
-      .finally(() => {
-        this.perfilCargado = true;
-      });
-  }
-
-  private cargarEventos(): void {
+  cargarEventos(): void {
+    this.errorEventos = '';
     this.cargandoEventos = true;
 
-    this.eventosService.getEventos().subscribe({
+    this.eventosService.getEventosDisponibles().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (eventos) => {
-        this.eventos = eventos.filter((evento) => evento.activo);
+        this.eventos = eventos;
 
         if (this.eventoSeleccionado !== null) {
           const evento = this.eventos.find(
@@ -152,10 +183,13 @@ export class CrearTrayectosComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error al cargar eventos:', error);
-        this.error = 'No se han podido cargar los eventos.';
+        this.errorEventos = 'No se han podido cargar los eventos.';
+        this.cargandoEventos = false;
+        this.cdr.markForCheck();
       },
       complete: () => {
         this.cargandoEventos = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -167,7 +201,15 @@ export class CrearTrayectosComponent implements OnInit {
     this.eventoSeleccionado = id;
     this.eventoId = id;
 
+    this.destinoSugerido = '';
+    this.fechaSugerida = '';
     if (id === null) {
+      if (this.datosAntesDelEvento) {
+        if (!this.destinoModificado) this.destino = this.datosAntesDelEvento.destino;
+        if (!this.fechaModificada) this.fechaHoraSalida = this.datosAntesDelEvento.fecha;
+        this.datosAntesDelEvento = undefined;
+        this.actualizarCoste();
+      }
       return;
     }
 
@@ -179,34 +221,37 @@ export class CrearTrayectosComponent implements OnInit {
       return;
     }
 
+    this.datosAntesDelEvento ??= { destino: this.destino, fecha: this.fechaHoraSalida };
     if (!this.destinoModificado) {
       this.destino = evento.lugar || 'Tajamar';
+    } else if (evento.lugar !== this.destino) {
+      this.destinoSugerido = evento.lugar;
     }
 
     if (!this.fechaModificada && evento.inicio) {
-      this.fechaHoraSalida = this.convertirFechaLocal(evento.inicio);
+      this.fechaHoraSalida = isoUtcToDateTimeLocalInput(evento.inicio);
+    } else if (this.fechaHoraSalida !== isoUtcToDateTimeLocalInput(evento.inicio)) {
+      this.fechaSugerida = isoUtcToDateTimeLocalInput(evento.inicio);
     }
 
     this.actualizarCoste();
-  }
-
-  private convertirFechaLocal(fecha: string): string {
-    const valor = new Date(fecha);
-
-    if (Number.isNaN(valor.getTime())) {
-      return this.fechaHoraSalida;
-    }
-
-    const fechaLocal = new Date(
-      valor.getTime() - valor.getTimezoneOffset() * 60000
-    );
-
-    return fechaLocal.toISOString().slice(0, 16);
   }
 
   marcarOrigenModificado(): void {
-    this.origenModificado = true;
     this.actualizarCoste();
+  }
+
+  aplicarDestinoEvento(): void {
+    this.destino = this.destinoSugerido;
+    this.destinoSugerido = '';
+    this.destinoModificado = false;
+    this.actualizarCoste();
+  }
+
+  aplicarFechaEvento(): void {
+    this.fechaHoraSalida = this.fechaSugerida;
+    this.fechaSugerida = '';
+    this.fechaModificada = false;
   }
 
   marcarDestinoModificado(): void {
@@ -221,7 +266,6 @@ export class CrearTrayectosComponent implements OnInit {
   usarTajamar(campo: 'origen' | 'destino'): void {
     if (campo === 'origen') {
       this.origen = 'Tajamar';
-      this.origenModificado = false;
     } else {
       this.destino = 'Tajamar';
       this.destinoModificado = false;
@@ -234,8 +278,8 @@ export class CrearTrayectosComponent implements OnInit {
     this.tipoTrayecto = tipo;
 
     if (tipo === 'Recurrente') {
-      this.eventoSeleccionado = null;
-      this.eventoId = null;
+      this.seleccionarEvento(null);
+      return;
     }
 
     this.actualizarCoste();
@@ -267,6 +311,8 @@ export class CrearTrayectosComponent implements OnInit {
   }
 
   actualizarCoste(): void {
+    this.peticionCoste?.unsubscribe();
+    this.calculandoCoste = false;
     this.estimacionCoste = null;
     this.errorCoste = '';
 
@@ -280,16 +326,18 @@ export class CrearTrayectosComponent implements OnInit {
 
     this.calculandoCoste = true;
 
-    this.trayectosService.calcularCoste(
+    this.peticionCoste = this.trayectosService.calcularCoste(
       this.origen,
       this.destino,
       this.plazasTotales
-    ).subscribe({
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (estimacion) => {
+        this.cdr.markForCheck();
         this.estimacionCoste = estimacion;
         this.calculandoCoste = false;
       },
       error: (error) => {
+        this.cdr.markForCheck();
         console.error('Error al calcular el coste:', error);
         this.calculandoCoste = false;
         this.errorCoste =
@@ -299,6 +347,7 @@ export class CrearTrayectosComponent implements OnInit {
   }
 
   publicarTrayecto(): void {
+    if (this.publicando) return;
     this.mensaje = '';
     this.error = '';
 
@@ -330,7 +379,7 @@ export class CrearTrayectosComponent implements OnInit {
 
     const fechaSalida = new Date(this.fechaHoraSalida);
 
-    if (fechaSalida.getTime() <= Date.now()) {
+    if (!Number.isFinite(fechaSalida.getTime()) || fechaSalida.getTime() <= Date.now()) {
       this.error =
         'La fecha de salida debe ser posterior al momento actual.';
       return;
@@ -365,7 +414,7 @@ export class CrearTrayectosComponent implements OnInit {
     const datos: CrearTrayectoDto = {
       origen: this.origen.trim(),
       destino: this.destino.trim(),
-      fechaHoraSalida: this.fechaHoraSalida + ':00',
+      fechaHoraSalida: toLocalIsoSeconds(this.fechaHoraSalida),
       plazasTotales: this.plazasTotales,
       tipoTrayecto: this.tipoTrayecto,
       modalidad: this.modalidad,
@@ -382,31 +431,41 @@ export class CrearTrayectosComponent implements OnInit {
 
     this.publicando = true;
 
-    this.trayectosService.crearTrayecto(datos).subscribe({
+    const editarId = this.edicionId;
+    const peticion = editarId === null
+      ? this.trayectosService.crearTrayecto(datos)
+      : this.trayectosService.editarTrayecto(editarId, {
+          origen: datos.origen, destino: this.destino.trim(), fechaHoraSalida: fechaSalida.toISOString(),
+          plazasTotales: datos.plazasTotales, modalidad: datos.modalidad,
+          diasSemana: datos.diasSemana, turno: datos.turno
+        });
+    peticion.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.publicando = false;
         this.mensaje = '¡Tu viaje se ha publicado correctamente!';
 
-        if (this.eventoId !== null) {
+        if (editarId !== null) {
+          this.router.navigate(['/trayectos', editarId]);
+        } else if (this.eventoId !== null) {
           this.router.navigate(['/eventos', this.eventoId]);
         } else {
           this.router.navigate(['/trayectos']);
         }
       },
       error: (error) => {
+        this.cdr.markForCheck();
         console.error('Error al publicar el trayecto:', error);
 
         this.publicando = false;
-        this.error =
-          error.error?.message ||
-          error.error?.title ||
-          'No se ha podido publicar el viaje. Inténtalo de nuevo.';
+        this.error = extractApiErrorMessage(error, 'No se ha podido guardar el viaje.');
       }
     });
   }
 
   volver(): void {
-    if (this.eventoId !== null) {
+    if (this.edicionId !== null) {
+      this.router.navigate(['/trayectos', this.edicionId]);
+    } else if (this.eventoId !== null) {
       this.router.navigate(['/eventos', this.eventoId]);
     } else {
       this.router.navigate(['/trayectos']);

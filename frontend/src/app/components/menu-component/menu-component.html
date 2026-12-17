@@ -14,7 +14,9 @@
     </a>
 
     <!-- NAVEGACIÓN -->
-    <ul class="main-navigation">
+    <button #botonMenu type="button" class="menu-movil-control" aria-controls="menu-principal"
+      [attr.aria-expanded]="menuAbierto()" (click)="menuAbierto.set(!menuAbierto())">Menú</button>
+    <ul class="main-navigation" id="menu-principal" [class.abierto]="menuAbierto()" (click)="menuAbierto.set(false)">
 
       <li>
         <a
@@ -203,7 +205,7 @@
       }
 
       <!-- PUBLICAR TRAYECTO -->
-      <a [routerLink]="['/crear-trayecto']" class="publish-button">
+      <a [routerLink]="['/publicar']" class="publish-button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
           aria-hidden="true">
@@ -215,6 +217,12 @@
     </div>
   </div>
 </nav>
+@if (menuAbierto()) {
+  <button type="button" class="menu-fondo" aria-label="Cerrar menú" (click)="menuAbierto.set(false)"></button>
+}
+@if (logged() && !perfilCompletado()) {
+  <p class="aviso-perfil">Completa tu perfil para publicar o reservar un viaje. <a routerLink="/perfil">Ir a mi perfil</a></p>
+}
 
 <!-- MODAL PARA PUBLICAR UNA ALERTA S.O.S. -->
 <app-alerta-sos-modal
