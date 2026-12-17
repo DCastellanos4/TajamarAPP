@@ -6,6 +6,5 @@ export class UsuarioSesion {
         public email: string,
         public imagen: string,
         public rol: string
-
     ){}
 }
